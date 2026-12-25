@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   safeNextPath,
@@ -16,6 +17,12 @@ export type AccountState = { errors?: AccountErrors; message?: string };
 
 const INVALID_LINK = "このリンクは使えません。送ってくれた人に、新しいリンクを依頼してください。";
 const RETRY = "処理できませんでした。時間をおいて、もう一度お試しください。";
+
+/** 招待された役割の画面を開く。役割が増えるので、見出しの切り替えボタンも更新する */
+function openInvitedSide(kind: string): never {
+  revalidatePath("/", "layout");
+  redirect(kind === "guardian" ? "/family" : "/coach");
+}
 
 export async function login(_: AccountState, form: FormData): Promise<AccountState> {
   const supabase = await createClient();
@@ -86,18 +93,18 @@ export async function register(
 
   const supabase = await createClient();
   await supabase.auth.signInWithPassword({ email: input.email, password: input.password });
-  redirect("/");
+  openInvitedSide(kind);
 }
 
 export async function acceptWithCurrentAccount(token: string): Promise<AccountState> {
   const viewer = await getViewer();
   if (!viewer) redirect(`/login?next=${encodeURIComponent(`/invite/${token}`)}`);
-  const { error } = await createAdminClient().rpc("accept_invitation", {
+  const { data: kind, error } = await createAdminClient().rpc("accept_invitation", {
     p_token_hash: hashToken(token),
     p_user_id: viewer.id,
   });
   if (error) return { message: error.code === "P0002" ? INVALID_LINK : RETRY };
-  redirect("/");
+  openInvitedSide(kind);
 }
 
 export async function resetPassword(

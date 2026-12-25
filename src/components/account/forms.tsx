@@ -68,7 +68,15 @@ export function RegisterForm({ token }: { token: string }) {
   );
 }
 
-export function AcceptForm({ token, viewerName }: { token: string; viewerName: string }) {
+export function AcceptForm({
+  token,
+  viewerName,
+  staffWarning,
+}: {
+  token: string;
+  viewerName: string;
+  staffWarning: boolean;
+}) {
   const [message, setMessage] = useState<string>();
   const [pending, startTransition] = useTransition();
   return (
@@ -76,6 +84,15 @@ export function AcceptForm({ token, viewerName }: { token: string; viewerName: s
       <p>
         <strong>{viewerName}</strong>さんとしてログイン中です。このアカウントで招待を受け取りますか？
       </p>
+      {staffWarning && (
+        <div className="card space-y-2">
+          <p className="font-bold">これは保護者用のリンクです</p>
+          <p>
+            ログイン中のアカウントは、コーチまたは管理者です。保護者に送るリンクなら、ここでは受け取らず、そのまま保護者へ送ってください。受け取るとリンクは使用済みになります。
+          </p>
+          <p>自分の子どもの場合は、このまま受け取れます。</p>
+        </div>
+      )}
       <FieldError id="form-error" message={message} />
       <button
         type="button"

@@ -31,7 +31,11 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
       {kind === "password_reset" ? (
         <ResetForm token={token} />
       ) : viewer ? (
-        <AcceptForm token={token} viewerName={viewer.name} />
+        <AcceptForm
+          token={token}
+          viewerName={viewer.name}
+          staffWarning={kind === "guardian" && viewer.roles.some((role) => role !== "guardian")}
+        />
       ) : (
         <RegisterForm token={token} />
       )}

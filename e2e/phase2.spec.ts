@@ -293,6 +293,24 @@ test("登録済みの保護者が、2人目の招待を今のアカウントで�
   await expect(page.getByRole("link", { name: "上の子" })).toBeVisible();
 });
 
+test("コーチが保護者用のリンクを開くと注意が出て、受け取ると保護者の画面へ移る", async ({ page }) => {
+  const coach = await createUser("親でもあるコーチ", ["coach"]);
+  const player = await createPlayer("わが子", { coach });
+  const { token, hash } = newToken();
+  await coach.client.rpc("create_invitation", {
+    p_token_hash: hash,
+    p_kind: "guardian",
+    p_player_id: player,
+  });
+  await login(page, coach);
+  await page.goto(`/invite/${token}`);
+  await expect(page.getByText("これは保護者用のリンクです")).toBeVisible();
+  await page.getByRole("button", { name: "招待を受け取る" }).click();
+  await expect(page.getByRole("heading", { name: "わが子さんの練習" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "保護者・選手" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "コーチ", exact: true })).toBeVisible();
+});
+
 test("期限切れの招待は使えず、パスワードは再設定リンクで変更できる", async ({ page, browser }) => {
   const expired = newToken();
   await admin
