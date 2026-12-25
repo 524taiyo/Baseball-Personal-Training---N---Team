@@ -1,0 +1,23 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { Header } from "@/components/header";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "野球個別トレーニング",
+  description: "コーチが選手一人ひとりに合わせた練習メニューを届けるサービス",
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="ja">
+      <body className="flex min-h-dvh flex-col">
+        <Header />
+        <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">{children}</main>
+        <footer className="mx-auto w-full max-w-2xl px-4 py-6 text-sm text-slate-600">
+          動作確認版です。選手とメニューはすべて架空です。実在の選手の情報は入力しないでください。
+        </footer>
+      </body>
+    </html>
+  );
+}

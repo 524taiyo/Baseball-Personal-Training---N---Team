@@ -1,6 +1,6 @@
 # 要件定義書
 
-状態: **承認待ち（Phase 0）** ／ 関連: [ARCHITECTURE](ARCHITECTURE.md)・[ROADMAP](ROADMAP.md)・[PROGRESS](PROGRESS.md)
+状態: **承認済み（2026-12-25）** ／ 関連: [ARCHITECTURE](ARCHITECTURE.md)・[ROADMAP](ROADMAP.md)・[PROGRESS](PROGRESS.md)
 
 ## 1. 目的
 

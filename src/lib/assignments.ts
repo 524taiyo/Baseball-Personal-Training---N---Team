@@ -1,0 +1,107 @@
+import type { Assignment, AssignmentDraft } from "./types";
+
+export const COMMENT_MAX_LENGTH = 500;
+
+export type AssignmentStatus = "canceled" | "upcoming" | "active" | "ended";
+export type DraftErrors = Partial<Record<"menuIds" | "startDate" | "comment", string>>;
+
+const tokyoDate = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Tokyo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** 端末の時差設定に関わらず、日本時間の日付を YYYY-MM-DD で返す */
+export function todayInTokyo(now: Date = new Date()): string {
+  const parts = Object.fromEntries(
+    tokyoDate.formatToParts(now).map((part) => [part.type, part.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+export function isValidDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
+/** 開始日を1日目として、7日間または14日間の最終日を返す */
+export function endDateFor(startDate: string, weeks: 1 | 2): string {
+  const date = new Date(`${startDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + weeks * 7 - 1);
+  return date.toISOString().slice(0, 10);
+}
+
+export function formatDate(value: string): string {
+  return new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "UTC",
+    month: "long",
+    day: "numeric",
+    weekday: "short",
+  }).format(new Date(`${value}T00:00:00Z`));
+}
+
+export function formatPeriod(period: { startDate: string; endDate: string }): string {
+  return `${formatDate(period.startDate)}〜${formatDate(period.endDate)}`;
+}
+
+export function statusOf(assignment: Assignment, today: string): AssignmentStatus {
+  if (assignment.canceledAt) return "canceled";
+  if (today < assignment.startDate) return "upcoming";
+  if (today > assignment.endDate) return "ended";
+  return "active";
+}
+
+/** 選手の配信のうち、配信中の1件と配信予定（開始日順）を返す */
+export function currentAssignments(all: Assignment[], playerId: string, today: string) {
+  const own = all.filter((assignment) => assignment.playerId === playerId);
+  return {
+    active: own.find((assignment) => statusOf(assignment, today) === "active"),
+    upcoming: own
+      .filter((assignment) => statusOf(assignment, today) === "upcoming")
+      .sort((a, b) => a.startDate.localeCompare(b.startDate)),
+  };
+}
+
+export function findOverlap(
+  all: Assignment[],
+  playerId: string,
+  period: { startDate: string; endDate: string },
+): Assignment | undefined {
+  return all.find(
+    (assignment) =>
+      assignment.playerId === playerId &&
+      !assignment.canceledAt &&
+      assignment.startDate <= period.endDate &&
+      period.startDate <= assignment.endDate,
+  );
+}
+
+export function validateDraft(
+  draft: AssignmentDraft,
+  all: Assignment[],
+  today: string,
+): DraftErrors {
+  const errors: DraftErrors = {};
+  if (draft.menuIds.length === 0) {
+    errors.menuIds = "練習メニューを1つ以上選んでください。";
+  }
+  if (!isValidDate(draft.startDate)) {
+    errors.startDate = "開始日を選んでください。";
+  } else if (draft.startDate < today) {
+    errors.startDate = "開始日は今日以降の日付を選んでください。";
+  } else {
+    const overlap = findOverlap(all, draft.playerId, {
+      startDate: draft.startDate,
+      endDate: endDateFor(draft.startDate, draft.weeks),
+    });
+    if (overlap) {
+      errors.startDate = `${formatPeriod(overlap)}の配信と重なっています。期間を変えるか、選手の画面で先に配信を取り消してください。`;
+    }
+  }
+  if (draft.comment.trim().length > COMMENT_MAX_LENGTH) {
+    errors.comment = `コメントは${COMMENT_MAX_LENGTH}文字以内にしてください。`;
+  }
+  return errors;
+}
