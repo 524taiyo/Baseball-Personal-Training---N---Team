@@ -19,7 +19,7 @@
 | 保存 | localStorage → Supabase PostgreSQL | Phase 1 → 2 |
 | 認証・権限 | Supabase Auth、Row Level Security（RLS） | Phase 2 |
 | 動画・写真 | Supabase Storage（非公開） | Phase 4 |
-| 公開先 | Vercel | 確認用は Phase 1〜（Q1次第） |
+| 公開先 | Vercel | Phase 2〜（Phase 1 はPCで起動） |
 | LLM・音声認識 | 未定 | Phase 6 で選定 |
 
 - 状態管理、UI部品、フォームのライブラリは Phase 1 では導入しない。
@@ -44,6 +44,7 @@ flowchart LR
 ## 3. ディレクトリ構成（Phase 1）
 
 ```text
+README.md            # PCでの起動手順
 docs/
 src/
   app/
@@ -79,13 +80,13 @@ type Assignment = {
   id: string; playerId: string;
   startDate: string; endDate: string;   // YYYY-MM-DD（日本時間）
   comment: string;
-  items: { id: string; menuId: string; note: string }[]; // noteはQ3次第
+  items: { id: string; menuId: string }[];
   createdAt: string;
-  supersededAt?: string;                // Q2で「置き換え」の場合
+  canceledAt?: string;                  // 取り消した配信
 };
 ```
 
-「配信中・配信予定・終了」は保存せず、日付から計算する。
+「配信中・配信予定・終了」は保存せず、日付から計算する。取り消した配信は重複判定と保護者側の表示から除く。
 
 ### 最終形（論理設計）
 
