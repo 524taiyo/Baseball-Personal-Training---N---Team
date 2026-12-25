@@ -174,6 +174,7 @@ test("招待から配信まで、管理者・コーチ・保護者がつなが�
   // 管理者は全選手を見られる
   await page.goto("/admin");
   await page.getByRole("link", { name: new RegExp(name) }).click();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(page.getByText("保護者 花子")).toBeVisible();
   await expect(page.getByText("取り消した配信")).toBeVisible();
   await expectNoSidewaysScroll(page);
