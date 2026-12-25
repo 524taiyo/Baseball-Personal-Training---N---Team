@@ -1,8 +1,10 @@
 import { BackLink } from "@/components/back-link";
+import { SegmentPlayer } from "@/components/menu/segment-player";
 import { EmptyCard } from "@/components/ui";
 import { statusOf, todayInTokyo } from "@/lib/assignments";
 import { categoryLabels } from "@/lib/player-form";
 import { getFamilyItem } from "@/lib/queries";
+import { menuSegment } from "@/lib/video";
 import { requireRole } from "@/lib/viewer";
 
 export default async function MenuPage({ params }: PageProps<"/family/menus/[itemId]">) {
@@ -21,6 +23,7 @@ export default async function MenuPage({ params }: PageProps<"/family/menus/[ite
     );
   }
   const { menu, assignment } = item;
+  const segment = menuSegment(menu);
   const ended = status === "ended";
   return (
     <article className="space-y-6">
@@ -31,6 +34,7 @@ export default async function MenuPage({ params }: PageProps<"/family/menus/[ite
         <p className="text-sm text-slate-600">{categoryLabels[menu.category]}</p>
         <h1 className="text-2xl font-bold">{menu.name}</h1>
       </div>
+      {segment && <SegmentPlayer segment={segment} title={menu.name} />}
       <section className="card">
         <h2 className="font-bold">何のための練習？</h2>
         <p className="mt-2">{menu.purpose}</p>
@@ -38,8 +42,8 @@ export default async function MenuPage({ params }: PageProps<"/family/menus/[ite
       <section className="card">
         <h2 className="font-bold">やり方</h2>
         <ol className="mt-2 list-decimal space-y-2 pl-6">
-          {menu.instructions.map((step) => (
-            <li key={step}>{step}</li>
+          {menu.instructions.map((step, index) => (
+            <li key={index}>{step}</li>
           ))}
         </ol>
       </section>

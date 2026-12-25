@@ -2,13 +2,22 @@ import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { AssignForm } from "@/components/coach/assign-form";
 import { todayInTokyo } from "@/lib/assignments";
-import { getCoachPlayer, listMenus } from "@/lib/queries";
+import { getCoachPlayer, listActiveMenus, listTags } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
-export default async function AssignPage({ params }: PageProps<"/coach/players/[playerId]/assign">) {
+export default async function AssignPage({
+  params,
+  searchParams,
+}: PageProps<"/coach/players/[playerId]/assign">) {
   const viewer = await requireRole("coach");
   const player = await getCoachPlayer(viewer.id, (await params).playerId);
   if (!player) notFound();
+  const [menus, tags, { issue: issueId }] = await Promise.all([
+    listActiveMenus(),
+    listTags(),
+    searchParams,
+  ]);
+  const issue = player.issues.find(({ id }) => id === issueId);
   return (
     <div className="space-y-6">
       <div>
@@ -23,7 +32,9 @@ export default async function AssignPage({ params }: PageProps<"/coach/players/[
       <AssignForm
         playerId={player.id}
         playerName={player.name}
-        menus={await listMenus()}
+        menus={menus}
+        tags={tags}
+        initialTagIds={issue?.tags.map((tag) => tag.tag_id) ?? []}
         today={todayInTokyo()}
       />
     </div>

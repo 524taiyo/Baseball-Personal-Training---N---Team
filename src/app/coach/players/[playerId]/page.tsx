@@ -8,7 +8,7 @@ import { AssignmentSummary } from "@/components/player/assignment-summary";
 import { PlayerProfile } from "@/components/player/player-profile";
 import { Notice } from "@/components/ui";
 import { formatPeriod, groupAssignments, todayInTokyo } from "@/lib/assignments";
-import { getCoachPlayer, listAssignments, type AssignmentDetail } from "@/lib/queries";
+import { getCoachPlayer, listAssignments, listTags, type AssignmentDetail } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
 export default async function PlayerPage({
@@ -64,7 +64,7 @@ export default async function PlayerPage({
 
       <section className="space-y-3">
         <h2 className="text-lg font-bold">課題</h2>
-        <IssueEditor playerId={player.id} issues={player.issues} />
+        <IssueEditor playerId={player.id} issues={player.issues} tags={await listTags()} />
       </section>
 
       <section className="space-y-3">

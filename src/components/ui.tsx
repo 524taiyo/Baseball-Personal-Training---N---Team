@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 export const inputClass =
   "mt-2 block min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 text-base aria-invalid:border-red-700";
 
+export const textareaClass =
+  "mt-2 block w-full rounded-lg border border-slate-400 bg-white p-3 text-base aria-invalid:border-red-700";
+
 export function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (

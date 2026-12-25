@@ -113,6 +113,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"player_issue_tags": {
+                  Row: {
+                    "issue_id": string,"tag_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "issue_id": string,"tag_id": string
+                  }
+                  Update: {
+                    "issue_id"?: string,"tag_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "player_issue_tags_issue_id_fkey"
+      columns: ["issue_id"]
+isOneToOne: false
+      referencedRelation: "player_issues"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_issue_tags_tag_id_fkey"
+      columns: ["tag_id"]
+isOneToOne: false
+      referencedRelation: "tags"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"player_issues": {
                   Row: {
                     "category": Database["public"]['Enums']["menu_category"],"created_at": string,"description": string,"id": string,"player_id": string
@@ -157,6 +183,20 @@ isOneToOne: false
                   }
                   Update: {
                     "created_at"?: string,"display_name"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"tags": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string
                   }
                   Relationships: [
                     
@@ -213,19 +253,51 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"training_menus": {
+                },"training_menu_tags": {
                   Row: {
-                    "category": Database["public"]['Enums']["menu_category"],"created_at": string,"id": string,"instructions": (string)[],"name": string,"purpose": string,"updated_at": string
+                    "menu_id": string,"tag_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category": Database["public"]['Enums']["menu_category"],"created_at"?: string,"id"?: string,"instructions": (string)[],"name": string,"purpose": string,"updated_at"?: string
+                    "menu_id": string,"tag_id": string
                   }
                   Update: {
-                    "category"?: Database["public"]['Enums']["menu_category"],"created_at"?: string,"id"?: string,"instructions"?: (string)[],"name"?: string,"purpose"?: string,"updated_at"?: string
+                    "menu_id"?: string,"tag_id"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "training_menu_tags_menu_id_fkey"
+      columns: ["menu_id"]
+isOneToOne: false
+      referencedRelation: "training_menus"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "training_menu_tags_tag_id_fkey"
+      columns: ["tag_id"]
+isOneToOne: false
+      referencedRelation: "tags"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"training_menus": {
+                  Row: {
+                    "archived_at": string | null,"category": Database["public"]['Enums']["menu_category"],"created_at": string,"end_seconds": number | null,"id": string,"instructions": (string)[],"name": string,"purpose": string,"start_seconds": number | null,"updated_at": string,"video_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"category": Database["public"]['Enums']["menu_category"],"created_at"?: string,"end_seconds"?: number | null,"id"?: string,"instructions": (string)[],"name": string,"purpose": string,"start_seconds"?: number | null,"updated_at"?: string,"video_id"?: string | null
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"category"?: Database["public"]['Enums']["menu_category"],"created_at"?: string,"end_seconds"?: number | null,"id"?: string,"instructions"?: (string)[],"name"?: string,"purpose"?: string,"start_seconds"?: number | null,"updated_at"?: string,"video_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "training_menus_video_id_fkey"
+      columns: ["video_id"]
+isOneToOne: false
+      referencedRelation: "videos"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"user_roles": {
                   Row: {
@@ -247,6 +319,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"videos": {
+                  Row: {
+                    "created_at": string,"id": string,"source": Database["public"]['Enums']["video_source"],"terms_confirmed": boolean,"title": string,"updated_at": string,"youtube_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"source": Database["public"]['Enums']["video_source"],"terms_confirmed"?: boolean,"title": string,"updated_at"?: string,"youtube_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"source"?: Database["public"]['Enums']["video_source"],"terms_confirmed"?: boolean,"title"?: string,"updated_at"?: string,"youtube_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
@@ -267,10 +353,16 @@ isOneToOne: false
                            },
 "create_player":
 { Args: { "p_bats": Database["public"]['Enums']["batting_side"],"p_current_speed_kmh": number,"p_height_cm": number,"p_injury_notes": string,"p_name": string,"p_positions": (string)[],"p_target_speed_kmh": number,"p_throws": Database["public"]['Enums']["throwing_hand"],"p_weight_kg": number }; Returns: string
+                           },
+"save_issue":
+{ Args: { "p_category": Database["public"]['Enums']["menu_category"],"p_description": string,"p_issue_id"?: string,"p_player_id": string,"p_tag_ids": (string)[] }; Returns: string
+                           },
+"save_menu":
+{ Args: { "p_category": Database["public"]['Enums']["menu_category"],"p_end_seconds"?: number,"p_instructions": (string)[],"p_menu_id"?: string,"p_name": string,"p_purpose": string,"p_start_seconds"?: number,"p_tag_ids": (string)[],"p_video_id"?: string }; Returns: string
                            }
           }
           Enums: {
-            "app_role": "admin"|"coach"|"guardian","batting_side": "right"|"left"|"both","invitation_kind": "owner"|"coach"|"guardian"|"password_reset","menu_category": "technical"|"physical","throwing_hand": "right"|"left"
+            "app_role": "admin"|"coach"|"guardian","batting_side": "right"|"left"|"both","invitation_kind": "owner"|"coach"|"guardian"|"password_reset","menu_category": "technical"|"physical","throwing_hand": "right"|"left","video_source": "own"|"other"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -390,7 +482,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["admin", "coach", "guardian"],"batting_side": ["right", "left", "both"],"invitation_kind": ["owner", "coach", "guardian", "password_reset"],"menu_category": ["technical", "physical"],"throwing_hand": ["right", "left"]
+            "app_role": ["admin", "coach", "guardian"],"batting_side": ["right", "left", "both"],"invitation_kind": ["owner", "coach", "guardian", "password_reset"],"menu_category": ["technical", "physical"],"throwing_hand": ["right", "left"],"video_source": ["own", "other"]
           }
         }
 } as const

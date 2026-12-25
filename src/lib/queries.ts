@@ -12,6 +12,12 @@ const ASSIGNMENTS = `
   )
 ` as const;
 
+const MENU = `
+  id, name, category, purpose, instructions, start_seconds, end_seconds, archived_at,
+  video:videos (id, youtube_id, title),
+  tags:training_menu_tags (tag_id)
+` as const;
+
 export async function listCoachPlayers(coachId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -47,7 +53,7 @@ export async function getPlayer(playerId: string) {
     .select(
       `id, name, positions, throws, bats, height_cm, weight_kg,
        current_speed_kmh, target_speed_kmh, injury_notes,
-       issues:player_issues (id, category, description, created_at),
+       issues:player_issues (id, category, description, created_at, tags:player_issue_tags (tag_id)),
        coaches:coach_players (profile:profiles (id, display_name)),
        guardians:guardian_players (profile:profiles (id, display_name))`,
     )
@@ -88,7 +94,10 @@ export async function getFamilyItem(guardianId: string, itemId: string) {
     .from("training_assignment_items")
     .select(
       `id,
-       menu:training_menus (name, category, purpose, instructions),
+       menu:training_menus (
+         name, category, purpose, instructions, start_seconds, end_seconds,
+         video:videos (youtube_id)
+       ),
        assignment:training_assignments!inner (player_id, start_date, end_date, comment, canceled_at)`,
     )
     .eq("id", itemId)
@@ -103,12 +112,79 @@ export async function listMenus() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("training_menus")
-    .select("id, name, category, purpose")
+    .select(MENU)
     .order("name");
   if (error) throw error;
   return data;
 }
 export type MenuSummary = Awaited<ReturnType<typeof listMenus>>[number];
+
+export async function listActiveMenus() {
+  return (await listMenus()).filter((menu) => !menu.archived_at);
+}
+
+export async function getMenu(menuId: string) {
+  if (!isUuid(menuId)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("training_menus")
+    .select(MENU)
+    .eq("id", menuId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function listTags() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("tags").select("id, name").order("name");
+  if (error) throw error;
+  return data;
+}
+
+export async function listTagsWithUsage() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tags")
+    .select("id, name, menus:training_menu_tags (count), issues:player_issue_tags (count)")
+    .order("name");
+  if (error) throw error;
+  return data.map(({ menus, issues, ...tag }) => ({
+    ...tag,
+    menuCount: menus[0]?.count ?? 0,
+    issueCount: issues[0]?.count ?? 0,
+  }));
+}
+
+const VIDEO = `
+  id, youtube_id, title, source,
+  menus:training_menus (id, name, start_seconds, end_seconds, archived_at)
+` as const;
+
+export async function listVideos() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("videos")
+    .select(VIDEO)
+    .order("title")
+    .order("start_seconds", { referencedTable: "training_menus" });
+  if (error) throw error;
+  return data;
+}
+export type VideoDetail = Awaited<ReturnType<typeof listVideos>>[number];
+
+export async function getVideo(videoId: string) {
+  if (!isUuid(videoId)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("videos")
+    .select(VIDEO)
+    .eq("id", videoId)
+    .order("start_seconds", { referencedTable: "training_menus" })
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
 
 export async function listUsers() {
   const supabase = await createClient();

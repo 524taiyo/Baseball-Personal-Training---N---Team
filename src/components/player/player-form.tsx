@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
 import type { PlayerState } from "@/actions/players";
 import { TextField } from "@/components/account/fields";
-import { FieldError } from "@/components/ui";
+import { optionClass, RadioGroup } from "@/components/choices";
+import { FieldError, textareaClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import {
   batsLabels,
@@ -13,9 +13,6 @@ import {
   throwsLabels,
   type PlayerValues,
 } from "@/lib/player-form";
-
-const optionClass =
-  "flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-slate-400 bg-white px-3 font-bold has-checked:border-brand has-checked:bg-brand-soft";
 
 export function PlayerForm({
   action,
@@ -28,18 +25,11 @@ export function PlayerForm({
   submitLabel: string;
   cancelHref: string;
 }) {
-  const { state, pending, onSubmit } = useFormAction(action, {} as PlayerState);
-  const form = useRef<HTMLFormElement>(null);
+  const { state, pending, onSubmit, formRef } = useFormAction(action, {} as PlayerState);
   const errors = state.errors ?? {};
 
-  useEffect(() => {
-    if (state.errors) {
-      form.current?.querySelector<HTMLElement>("[aria-invalid=true], [data-invalid=true]")?.focus();
-    }
-  }, [state]);
-
   return (
-    <form ref={form} onSubmit={onSubmit} noValidate className="space-y-6">
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-6">
       <p className="text-slate-700">「怪我・痛み」以外は、すべて入力してください。</p>
       <TextField name="name" label="氏名" defaultValue={initial?.name} error={errors.name} />
 
@@ -103,7 +93,7 @@ export function PlayerForm({
           defaultValue={initial?.injury_notes}
           aria-invalid={Boolean(errors.injury_notes)}
           aria-describedby={errors.injury_notes ? "injury_notes-error" : undefined}
-          className="mt-2 block w-full rounded-lg border border-slate-400 bg-white p-3 text-base"
+          className={textareaClass}
         />
         <FieldError id="injury_notes-error" message={errors.injury_notes} />
       </div>
@@ -118,41 +108,5 @@ export function PlayerForm({
         </Link>
       </div>
     </form>
-  );
-}
-
-function RadioGroup({
-  name,
-  legend,
-  labels,
-  initial,
-  error,
-}: {
-  name: string;
-  legend: string;
-  labels: Record<string, string>;
-  initial?: string;
-  error?: string;
-}) {
-  return (
-    <fieldset aria-describedby={error ? `${name}-error` : undefined}>
-      <legend className="font-bold">{legend}</legend>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {Object.entries(labels).map(([value, label]) => (
-          <label key={value} className={optionClass}>
-            <input
-              type="radio"
-              name={name}
-              value={value}
-              defaultChecked={initial === value}
-              data-invalid={Boolean(error)}
-              className="size-5 accent-brand"
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-      <FieldError id={`${name}-error`} message={error} />
-    </fieldset>
   );
 }

@@ -18,7 +18,7 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
   return (
     <div className="space-y-8">
       <div>
-        <BackLink href="/admin">管理</BackLink>
+        <BackLink href="/admin">利用者・選手</BackLink>
         <h1 className="text-2xl font-bold">{player.name}</h1>
       </div>
       <section className="space-y-3">

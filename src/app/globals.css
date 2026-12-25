@@ -13,6 +13,15 @@
     @apply bg-slate-50 text-slate-900 antialiased;
     overflow-wrap: anywhere;
   }
+  /* summary を flex にすると標準の印が消えるため付け直す。"/" の後ろは読み上げない指定 */
+  summary::before {
+    content: "▶" / "";
+    margin-right: 0.5rem;
+    font-size: 0.75em;
+  }
+  details[open] > summary::before {
+    content: "▼" / "";
+  }
   :focus-visible {
     outline: 3px solid var(--color-brand);
     outline-offset: 2px;

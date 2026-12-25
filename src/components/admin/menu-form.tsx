@@ -1,0 +1,182 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import type { MenuState } from "@/actions/menus";
+import { TextField } from "@/components/account/fields";
+import { RadioGroup, TagChips, type Tag } from "@/components/choices";
+import { SegmentPlayer } from "@/components/menu/segment-player";
+import { FieldError, inputClass, textareaClass } from "@/components/ui";
+import { useFormAction } from "@/components/use-form-action";
+import { parseSegmentTimes } from "@/lib/menu-form";
+import { categoryLabels } from "@/lib/player-form";
+import type { MenuSummary } from "@/lib/queries";
+import { formatTime } from "@/lib/video";
+
+export function MenuForm({
+  action,
+  initial,
+  initialVideoId = "",
+  tags,
+  videos,
+  submitLabel,
+  cancelHref,
+}: {
+  action: (state: MenuState, form: FormData) => Promise<MenuState>;
+  initial?: MenuSummary;
+  initialVideoId?: string;
+  tags: Tag[];
+  videos: { id: string; title: string; youtube_id: string }[];
+  submitLabel: string;
+  cancelHref: string;
+}) {
+  const { state, pending, onSubmit, formRef } = useFormAction(action, {} as MenuState);
+  const [videoId, setVideoId] = useState(initial?.video?.id ?? initialVideoId);
+  const [startText, setStartText] = useState(toText(initial?.start_seconds));
+  const [endText, setEndText] = useState(toText(initial?.end_seconds));
+  const errors = state.errors ?? {};
+
+  const video = videos.find(({ id }) => id === videoId);
+  const times = parseSegmentTimes(startText, endText);
+  const segment =
+    video && !times.errors.start && !times.errors.end
+      ? { youtubeId: video.youtube_id, start: times.start!, end: times.end! }
+      : null;
+
+  return (
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-6">
+      <TextField
+        name="name"
+        label="メニュー名"
+        autoComplete="off"
+        defaultValue={initial?.name}
+        error={errors.name}
+      />
+      <RadioGroup
+        name="category"
+        legend="分類"
+        labels={categoryLabels}
+        initial={initial?.category}
+        error={errors.category}
+      />
+      <div>
+        <label htmlFor="purpose" className="font-bold">
+          目的
+        </label>
+        <p id="purpose-hint" className="text-sm text-slate-600">
+          「何のための練習？」として、選手に表示されます。
+        </p>
+        <textarea
+          id="purpose"
+          name="purpose"
+          rows={2}
+          defaultValue={initial?.purpose}
+          aria-invalid={Boolean(errors.purpose)}
+          aria-describedby="purpose-hint purpose-error"
+          className={textareaClass}
+        />
+        <FieldError id="purpose-error" message={errors.purpose} />
+      </div>
+      <div>
+        <label htmlFor="instructions" className="font-bold">
+          やり方
+        </label>
+        <p id="instructions-hint" className="text-sm text-slate-600">
+          1行に1つずつ書くと、番号が付きます。
+        </p>
+        <textarea
+          id="instructions"
+          name="instructions"
+          rows={5}
+          defaultValue={initial?.instructions.join("\n")}
+          aria-invalid={Boolean(errors.instructions)}
+          aria-describedby="instructions-hint instructions-error"
+          className={textareaClass}
+        />
+        <FieldError id="instructions-error" message={errors.instructions} />
+      </div>
+      <TagChips
+        legend="タグ（任意・複数選べます）"
+        tags={tags}
+        defaultIds={initial?.tags.map((tag) => tag.tag_id)}
+      />
+
+      <fieldset className="space-y-4">
+        <legend className="font-bold">動画（任意）</legend>
+        <div>
+          <label htmlFor="video_id" className="text-sm font-bold">
+            使う動画
+          </label>
+          <select
+            id="video_id"
+            name="video_id"
+            value={videoId}
+            onChange={(event) => setVideoId(event.target.value)}
+            className={inputClass}
+          >
+            <option value="">動画なし</option>
+            {videos.map(({ id, title }) => (
+              <option key={id} value={id}>
+                {title}
+              </option>
+            ))}
+          </select>
+          {videos.length === 0 && (
+            <p className="mt-2 text-sm text-slate-700">
+              動画を付けるには、先に「動画」画面でURLを登録してください。
+            </p>
+          )}
+        </div>
+        {videoId && (
+          <>
+            <div className="grid grid-cols-2 gap-4">
+              <TextField
+                name="start"
+                label="開始（分:秒）"
+                placeholder="0:15"
+                autoComplete="off"
+                value={startText}
+                onChange={(event) => setStartText(event.target.value)}
+                error={errors.start}
+              />
+              <TextField
+                name="end"
+                label="終了（分:秒）"
+                placeholder="0:40"
+                autoComplete="off"
+                value={endText}
+                onChange={(event) => setEndText(event.target.value)}
+                error={errors.end}
+              />
+            </div>
+            {segment ? (
+              <SegmentPlayer
+                key={`${segment.youtubeId}-${segment.start}-${segment.end}`}
+                segment={segment}
+                title="確認用"
+              />
+            ) : (
+              <p className="text-sm text-slate-700">
+                開始と終了を正しく入れると、ここで再生して確かめられます。
+              </p>
+            )}
+          </>
+        )}
+      </fieldset>
+
+      <FieldError id="form-error" message={state.message} />
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" className="btn-primary flex-1" disabled={pending}>
+          {pending ? "保存中…" : submitLabel}
+        </button>
+        <Link href={cancelHref} className="btn-secondary">
+          保存せずに戻る
+        </Link>
+      </div>
+    </form>
+  );
+}
+
+function toText(seconds: number | null | undefined): string {
+  return typeof seconds === "number" ? formatTime(seconds) : "";
+}

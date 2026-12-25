@@ -11,7 +11,7 @@ export default async function AdminPage() {
   const [users, players] = await Promise.all([listUsers(), listAllPlayers()]);
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-bold">管理</h1>
+      <h1 className="text-2xl font-bold">利用者・選手</h1>
       <section className="space-y-3">
         <h2 className="text-lg font-bold">コーチの招待</h2>
         <div className="card">

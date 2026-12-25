@@ -2,7 +2,9 @@
 
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { deliverAssignment } from "@/actions/assignments";
-import { FieldError, inputClass } from "@/components/ui";
+import { optionClass, TagChips, type Tag } from "@/components/choices";
+import { SegmentPlayer } from "@/components/menu/segment-player";
+import { FieldError, inputClass, textareaClass } from "@/components/ui";
 import {
   COMMENT_MAX_LENGTH,
   endDateFor,
@@ -10,31 +12,52 @@ import {
   isValidDate,
   type DraftErrors,
 } from "@/lib/assignments";
+import { searchMenus, type MenuFilter } from "@/lib/menu-search";
 import { categoryLabels } from "@/lib/player-form";
 import type { MenuSummary } from "@/lib/queries";
+import { menuSegment } from "@/lib/video";
 
-const categories = ["technical", "physical"] as const;
+const categories = [null, "technical", "physical"] as const;
 const weekOptions = [1, 2] as const;
 
 export function AssignForm({
   playerId,
   playerName,
   menus,
+  tags,
+  initialTagIds,
   today,
 }: {
   playerId: string;
   playerName: string;
   menus: MenuSummary[];
+  tags: Tag[];
+  initialTagIds: string[];
   today: string;
 }) {
   const [pending, startTransition] = useTransition();
   const form = useRef<HTMLFormElement>(null);
   const [menuIds, setMenuIds] = useState<string[]>([]);
+  const [filter, setFilter] = useState<MenuFilter>({ category: null, tagIds: initialTagIds });
   const [startDate, setStartDate] = useState(today);
   const [weeks, setWeeks] = useState<1 | 2>(1);
   const [comment, setComment] = useState("");
   const [errors, setErrors] = useState<DraftErrors>({});
   const [saveError, setSaveError] = useState("");
+
+  const found = searchMenus(menus, filter, menuIds);
+  // どのメニューにも付いていないタグは、選んでも見つからないので出さない
+  const usefulTags = tags.filter(
+    ({ id }) =>
+      filter.tagIds.includes(id) || menus.some((menu) => menu.tags.some((tag) => tag.tag_id === id)),
+  );
+
+  function toggleTag(id: string) {
+    setFilter(({ category, tagIds }) => ({
+      category,
+      tagIds: tagIds.includes(id) ? tagIds.filter((other) => other !== id) : [...tagIds, id],
+    }));
+  }
 
   function toggleMenu(id: string) {
     setMenuIds((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
@@ -46,10 +69,10 @@ export function AssignForm({
     if (pending) return;
     startTransition(async () => {
       const result = await deliverAssignment(playerId, { menuIds, startDate, weeks, comment });
-      const found = result.errors ?? {};
-      setErrors(found);
+      const problems = result.errors ?? {};
+      setErrors(problems);
       setSaveError(result.message ?? "");
-      const field = (["menuIds", "startDate", "comment"] as const).find((key) => found[key]);
+      const field = (["menuIds", "startDate", "comment"] as const).find((key) => problems[key]);
       if (field) form.current?.querySelector<HTMLElement>(`[data-field="${field}"]`)?.focus();
     });
   }
@@ -63,36 +86,74 @@ export function AssignForm({
             {menuIds.length}件を選択中
           </p>
         </div>
+        <details open={initialTagIds.length > 0} className="card">
+          <summary className="flex min-h-11 cursor-pointer items-center font-bold">
+            メニューを絞り込む
+          </summary>
+          <div className="space-y-4 pt-2">
+            <fieldset>
+              <legend className="font-bold">分類</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {categories.map((category) => (
+                  <label key={category ?? "all"} className={optionClass}>
+                    <input
+                      type="radio"
+                      name="filter-category"
+                      checked={filter.category === category}
+                      onChange={() => setFilter({ ...filter, category })}
+                      className="size-5 accent-brand"
+                    />
+                    {category ? categoryLabels[category] : "すべて"}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <TagChips
+              legend="タグ（どれか1つでも合うもの）"
+              tags={usefulTags}
+              isChecked={(id) => filter.tagIds.includes(id)}
+              onToggle={toggleTag}
+            />
+          </div>
+        </details>
         <FieldError id="menu-error" message={errors.menuIds} />
-        {categories.map((category, categoryIndex) => (
-          <fieldset
-            key={category}
-            aria-describedby={errors.menuIds ? "menu-error" : undefined}
-            className="space-y-2"
-          >
-            <legend className="mb-2 font-bold text-slate-700">{categoryLabels[category]}</legend>
-            {menus
-              .filter((menu) => menu.category === category)
-              .map((menu, menuIndex) => (
-                <label
-                  key={menu.id}
-                  className="card flex cursor-pointer gap-3 hover:border-brand has-checked:border-brand has-checked:bg-brand-soft"
-                >
-                  <input
-                    type="checkbox"
-                    checked={menuIds.includes(menu.id)}
-                    onChange={() => toggleMenu(menu.id)}
-                    data-field={categoryIndex === 0 && menuIndex === 0 ? "menuIds" : undefined}
-                    className="mt-0.5 size-5 shrink-0 accent-brand"
-                  />
-                  <span>
-                    <span className="block font-bold">{menu.name}</span>
-                    <span className="mt-1 block text-sm text-slate-700">{menu.purpose}</span>
-                  </span>
-                </label>
-              ))}
-          </fieldset>
-        ))}
+        <p role="status" className="text-sm text-slate-700">
+          {found.length}件のメニューを表示中
+        </p>
+        {found.length === 0 && (
+          <div className="card space-y-3">
+            <p className="font-bold">
+              {menus.length === 0
+                ? "使えるメニューがありません。管理者に登録を依頼してください。"
+                : "条件に合うメニューがありません。"}
+            </p>
+            {menus.length > 0 && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setFilter({ category: null, tagIds: [] })}
+              >
+                絞り込みをやめる
+              </button>
+            )}
+          </div>
+        )}
+        <fieldset aria-describedby={errors.menuIds ? "menu-error" : undefined}>
+          <legend className="sr-only">練習メニュー</legend>
+          <ul className="space-y-2">
+            {found.map((menu) => (
+              <MenuChoice
+                key={menu.id}
+                menu={menu}
+                tagNames={tags
+                  .filter(({ id }) => menu.tags.some((tag) => tag.tag_id === id))
+                  .map(({ name }) => name)}
+                checked={menuIds.includes(menu.id)}
+                onToggle={() => toggleMenu(menu.id)}
+              />
+            ))}
+          </ul>
+        </fieldset>
       </section>
 
       <section className="space-y-4">
@@ -166,7 +227,7 @@ export function AssignForm({
             setComment(event.target.value);
             setErrors((current) => ({ ...current, comment: undefined }));
           }}
-          className="block w-full rounded-lg border border-slate-400 bg-white p-3 text-base"
+          className={textareaClass}
         />
         <FieldError id="comment-error" message={errors.comment} />
       </section>
@@ -180,5 +241,52 @@ export function AssignForm({
         {pending ? "配信中…" : `${playerName}さんに配信する`}
       </button>
     </form>
+  );
+}
+
+function MenuChoice({
+  menu,
+  tagNames,
+  checked,
+  onToggle,
+}: {
+  menu: MenuSummary;
+  tagNames: string[];
+  checked: boolean;
+  onToggle: () => void;
+}) {
+  const segment = menuSegment(menu);
+  return (
+    <li className="card has-checked:border-brand has-checked:bg-brand-soft">
+      <label className="flex cursor-pointer gap-3">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={onToggle}
+          data-field="menuIds"
+          className="mt-0.5 size-5 shrink-0 accent-brand"
+        />
+        <span>
+          <span className="block font-bold">{menu.name}</span>
+          <span className="mt-1 block text-sm text-slate-700">{menu.purpose}</span>
+          <span className="mt-1 block text-sm text-slate-600">
+            {[categoryLabels[menu.category], ...tagNames].join("・")}
+          </span>
+        </span>
+      </label>
+      <details className="pl-8">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-brand">
+          やり方{segment && "と動画"}を見る
+        </summary>
+        <div className="space-y-3">
+          <ol className="list-decimal space-y-1 pl-5">
+            {menu.instructions.map((step, index) => (
+              <li key={index}>{step}</li>
+            ))}
+          </ol>
+          {segment && <SegmentPlayer segment={segment} title={menu.name} />}
+        </div>
+      </details>
+    </li>
   );
 }

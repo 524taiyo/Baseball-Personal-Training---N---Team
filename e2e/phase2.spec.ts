@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { formatDate } from "../src/lib/assignments";
 import {
   admin,
@@ -11,37 +11,7 @@ import {
   PASSWORD,
   type TestUser,
 } from "../tests/local-supabase";
-
-async function login(page: Page, user: { email: string }, password = PASSWORD) {
-  await page.goto("/login");
-  await page.getByLabel("メールアドレス").fill(user.email);
-  await page.getByLabel("パスワード").fill(password);
-  await page.getByRole("button", { name: "ログインする" }).click();
-  await expect(page.getByRole("button", { name: "ログアウト" })).toBeVisible();
-}
-
-async function register(page: Page, link: string, name: string) {
-  const email = `${randomUUID()}@example.com`;
-  await page.goto(link);
-  await page.getByLabel("お名前").fill(name);
-  await page.getByLabel("メールアドレス").fill(email);
-  await page.getByLabel("新しいパスワード").fill(PASSWORD);
-  await page.getByRole("button", { name: "アカウントを作成する" }).click();
-  await expect(page.getByRole("button", { name: "ログアウト" })).toBeVisible();
-  return { email };
-}
-
-/** 別の端末を想定した、Cookieを共有しない画面 */
-async function otherDevice(browser: Browser) {
-  return (await browser.newContext({ viewport: { width: 375, height: 812 }, locale: "ja-JP" })).newPage();
-}
-
-async function expectNoSidewaysScroll(page: Page) {
-  const extra = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(extra).toBe(0);
-}
+import { expectNoSidewaysScroll, login, otherDevice, register } from "./helpers";
 
 async function insertAssignment(player: string, coach: TestUser, startsIn: number, canceled = false) {
   const { data, error } = await admin
@@ -106,13 +76,17 @@ test("招待から配信まで、管理者・コーチ・保護者がつなが�
   await expect(coach.getByRole("heading", { name, exact: true })).toBeVisible();
 
   // 課題の追加と削除
-  await coach.getByLabel("課題の内容").fill("上半身が早く開く");
-  await coach.getByRole("button", { name: "課題を追加する" }).click();
-  await expect(coach.getByLabel("課題の内容")).toHaveValue("");
-  await coach.getByLabel("課題の内容").fill("消す課題");
-  await coach.getByRole("button", { name: "課題を追加する" }).click();
-  await coach.getByRole("listitem").filter({ hasText: "消す課題" }).getByRole("button", { name: "削除", exact: true }).click();
-  await coach.getByRole("button", { name: "削除する" }).click();
+  const newIssue = coach.getByLabel("課題の内容").last();
+  for (const description of ["上半身が早く開く", "消す課題"]) {
+    await newIssue.fill(description);
+    await coach.getByRole("button", { name: "課題を追加する" }).click();
+    await expect(coach.getByRole("listitem").filter({ hasText: description })).toBeVisible();
+    await expect(newIssue).toHaveValue("");
+  }
+  const unwanted = coach.getByRole("listitem").filter({ hasText: "消す課題" });
+  await unwanted.getByText("編集・タグ付け").click();
+  await unwanted.getByRole("button", { name: "この課題を削除する" }).click();
+  await coach.getByRole("button", { name: "削除する", exact: true }).click();
   await expect(coach.getByRole("listitem").filter({ hasText: "消す課題" })).toHaveCount(0);
 
   await coach.getByRole("button", { name: "保護者の招待リンクを発行する" }).click();
@@ -123,7 +97,9 @@ test("招待から配信まで、管理者・コーチ・保護者がつなが�
   await coach.getByRole("link", { name: "練習メニューを作成する" }).click();
   await coach.getByRole("button", { name: `${name}さんに配信する` }).click();
   await expect(coach.getByText("練習メニューを1つ以上選んでください。")).toBeVisible();
-  await expect(coach.getByRole("checkbox").first()).toBeFocused();
+  await expect(
+    coach.getByRole("group", { name: "練習メニュー" }).getByRole("checkbox").first(),
+  ).toBeFocused();
   await coach.getByRole("checkbox", { name: /ヒップヒンジ/ }).check();
   await coach.getByRole("checkbox", { name: /片ひざ立ちスロー/ }).check();
   await expect(coach.getByText("2件を選択中")).toBeVisible();

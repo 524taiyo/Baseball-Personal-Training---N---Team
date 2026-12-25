@@ -37,6 +37,12 @@ export async function deliverAssignment(
   if (error?.code === "23P01") {
     return { errors: { startDate: "ほかの配信と期間が重なっています。期間を変えてください。" } };
   }
+  if (error?.code === "42501") {
+    return {
+      message:
+        "配信できませんでした。選んだメニューが使えなくなった可能性があります。画面を読み込み直してください。",
+    };
+  }
   if (error) return { message: "配信できませんでした。もう一度お試しください。" };
   redirect(`/coach/players/${playerId}?delivered=1`);
 }

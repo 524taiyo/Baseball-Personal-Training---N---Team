@@ -53,8 +53,9 @@ export async function updatePlayer(
 
 export type IssueState = { error?: string; savedAt?: number };
 
-export async function addIssue(
+export async function saveIssue(
   playerId: string,
+  issueId: string | null,
   _: IssueState,
   form: FormData,
 ): Promise<IssueState> {
@@ -64,10 +65,12 @@ export async function addIssue(
   if (!description) return { error: "課題を入力してください。" };
   if (description.length > 200) return { error: "課題は200文字以内にしてください。" };
   const supabase = await createClient();
-  const { error } = await supabase.from("player_issues").insert({
-    player_id: playerId,
-    category: category as Enums<"menu_category">,
-    description,
+  const { error } = await supabase.rpc("save_issue", {
+    p_player_id: playerId,
+    p_category: category as Enums<"menu_category">,
+    p_description: description,
+    p_tag_ids: form.getAll("tags").map(String),
+    ...(issueId && { p_issue_id: issueId }),
   });
   if (error) return { error: SAVE_FAILED };
   revalidatePath(`/coach/players/${playerId}`);

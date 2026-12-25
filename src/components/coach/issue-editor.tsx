@@ -1,79 +1,138 @@
 "use client";
 
-import { addIssue, deleteIssue } from "@/actions/players";
+import Link from "next/link";
+import { deleteIssue, saveIssue } from "@/actions/players";
+import { TagChips, type Tag } from "@/components/choices";
 import { ConfirmButton } from "@/components/confirm-button";
 import { FieldError, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import { categoryLabels } from "@/lib/player-form";
 import type { PlayerDetail } from "@/lib/queries";
 
+type Issue = PlayerDetail["issues"][number];
+
 export function IssueEditor({
   playerId,
   issues,
+  tags,
 }: {
   playerId: string;
-  issues: PlayerDetail["issues"];
+  issues: Issue[];
+  tags: Tag[];
 }) {
-  const { state, pending, onSubmit } = useFormAction(addIssue.bind(null, playerId), {});
   return (
     <div className="card space-y-4">
-      <p className="text-sm text-slate-600">保護者と選手にも表示されます。</p>
+      <p className="text-sm text-slate-600">
+        保護者と選手にも表示されます（タグはコーチと管理者だけに表示）。
+      </p>
       {issues.length > 0 && (
         <ul className="divide-y divide-slate-200">
-          {issues.map((issue) => (
-            <li key={issue.id} className="flex items-center justify-between gap-3 py-2">
-              <span>
-                <span className="block text-sm text-slate-600">{categoryLabels[issue.category]}</span>
-                {issue.description}
-              </span>
-              <ConfirmButton
-                label="削除"
-                className="min-h-11 shrink-0 cursor-pointer rounded-lg px-3 font-bold text-red-700 hover:bg-red-50"
-                title="この課題を削除しますか？"
-                body={`「${issue.description}」を削除します。元に戻すことはできません。`}
-                confirmLabel="削除する"
-                keepLabel="残す"
-                onConfirm={() => deleteIssue(playerId, issue.id)}
-              />
-            </li>
-          ))}
+          {issues.map((issue) => {
+            const names = tags.filter(({ id }) => issue.tags.some((tag) => tag.tag_id === id));
+            return (
+              <li key={issue.id} className="space-y-2 py-3">
+                <p>
+                  <span className="block text-sm text-slate-600">
+                    {categoryLabels[issue.category]}
+                  </span>
+                  {issue.description}
+                </p>
+                {names.length > 0 && (
+                  <>
+                    <p className="text-sm text-slate-700">
+                      タグ：{names.map(({ name }) => name).join("、")}
+                    </p>
+                    <Link
+                      href={`/coach/players/${playerId}/assign?issue=${issue.id}`}
+                      className="btn-secondary"
+                    >
+                      この課題に合うメニューを探す
+                    </Link>
+                  </>
+                )}
+                <details>
+                  <summary className="flex min-h-11 cursor-pointer items-center font-bold text-brand">
+                    編集・タグ付け
+                  </summary>
+                  <div className="space-y-4 pt-2">
+                    <IssueForm playerId={playerId} issue={issue} tags={tags} />
+                    <ConfirmButton
+                      label="この課題を削除する"
+                      title="この課題を削除しますか？"
+                      body={`「${issue.description}」を削除します。元に戻すことはできません。`}
+                      confirmLabel="削除する"
+                      keepLabel="残す"
+                      onConfirm={() => deleteIssue(playerId, issue.id)}
+                    />
+                  </div>
+                </details>
+              </li>
+            );
+          })}
         </ul>
       )}
-      {/* 保存できたら key を変えて入力欄を空にする */}
-      <form key={state.savedAt} onSubmit={onSubmit} noValidate className="space-y-3">
-        <fieldset>
-          <legend className="font-bold">課題を追加</legend>
-          <div className="mt-2 flex gap-4">
-            {Object.entries(categoryLabels).map(([value, label], index) => (
-              <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2">
-                <input
-                  type="radio"
-                  name="category"
-                  value={value}
-                  defaultChecked={index === 0}
-                  className="size-5 accent-brand"
-                />
-                {label}
-              </label>
-            ))}
-          </div>
-          <label htmlFor="description" className="sr-only">
-            課題の内容
-          </label>
-          <input
-            id="description"
-            name="description"
-            placeholder="例：上半身が早く開く"
-            aria-invalid={Boolean(state.error)}
-            aria-describedby={state.error ? "issue-error" : undefined}
-            className={inputClass}
-          />
-          <FieldError id="issue-error" message={state.error} />
-        </fieldset>
-        <button type="submit" className="btn-secondary" disabled={pending}>
-          {pending ? "保存中…" : "課題を追加する"}
-        </button>
-      </form>
+      <IssueForm playerId={playerId} tags={tags} />
     </div>
+  );
+}
+
+function IssueForm({ playerId, issue, tags }: { playerId: string; issue?: Issue; tags: Tag[] }) {
+  const { state, pending, onSubmit } = useFormAction(
+    saveIssue.bind(null, playerId, issue?.id ?? null),
+    {},
+  );
+  const id = `issue-${issue?.id ?? "new"}`;
+  return (
+    // 追加できたら key を変えて入力欄を空にする
+    <form
+      key={issue ? undefined : state.savedAt}
+      onSubmit={onSubmit}
+      noValidate
+      className="space-y-3"
+    >
+      <fieldset>
+        <legend className="font-bold">{issue ? "課題を編集" : "課題を追加"}</legend>
+        <div className="mt-2 flex gap-4">
+          {Object.entries(categoryLabels).map(([value, label], index) => (
+            <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2">
+              <input
+                type="radio"
+                name="category"
+                value={value}
+                defaultChecked={issue ? issue.category === value : index === 0}
+                className="size-5 accent-brand"
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+        <label htmlFor={id} className="text-sm font-bold">
+          課題の内容
+        </label>
+        <input
+          id={id}
+          name="description"
+          placeholder="例：上半身が早く開く"
+          defaultValue={issue?.description}
+          aria-invalid={Boolean(state.error)}
+          aria-describedby={state.error ? `${id}-error` : undefined}
+          className={inputClass}
+        />
+        <FieldError id={`${id}-error`} message={state.error} />
+      </fieldset>
+      <TagChips
+        legend="タグ（任意）"
+        tags={tags}
+        defaultIds={issue?.tags.map((tag) => tag.tag_id)}
+      />
+      <button type="submit" className="btn-secondary" disabled={pending}>
+        {pending ? "保存中…" : issue ? "課題を保存する" : "課題を追加する"}
+      </button>
+      {issue && state.savedAt && (
+        <p role="status" className="font-bold text-brand-dark">
+          保存しました。
+        </p>
+      )}
+    </form>
   );
 }

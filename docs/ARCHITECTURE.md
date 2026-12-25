@@ -92,7 +92,7 @@ erDiagram
 | 導入 | テーブル |
 |---|---|
 | Phase 2 | Users, Coaches, Guardians, Players, 両Relationships, Invitations, PlayerIssues, TrainingMenus（初期データ）, TrainingAssignments, TrainingAssignmentItems |
-| Phase 3 | Tags, TrainingMenuTags |
+| Phase 3 | Tags, Videos（1本を複数のメニューで使う）, TrainingMenuTags, PlayerIssueTags |
 | Phase 4 | VideoSubmissions, VideoReviews |
 | Phase 5 | BodyPhotos（評価記録の持ち方もここで設計） |
 
