@@ -1,6 +1,6 @@
 # 野球個別トレーニング
 
-コーチが選手一人ひとりに合わせた練習メニューを配信するWebアプリ。現在は Phase 1（最小MVP・架空データのみ）。
+コーチが選手一人ひとりに合わせた練習メニューを配信するWebアプリ。現在は Phase 2（ログイン・データベース）の動作確認版で、架空データだけを使う。
 
 ## PCでの起動
 
@@ -9,25 +9,29 @@
 
    ```bash
    npm install
-   npm run dev
+   cp .env.example .env.local
    ```
 
-3. ブラウザで <http://localhost:3000> を開く。終了するときはターミナルで `Ctrl + C`。
-
-スマートフォン表示は、Chromeの開発者ツール（F12）で端末アイコンを押して確認する。
-
-配信データは使用中のブラウザだけに保存される。実在の選手の情報は入力しないこと。
+3. [SupabaseのAPIキー画面](https://supabase.com/dashboard/project/neqevuigepdxkhkdaedt/settings/api-keys)で、Secret key（`sb_secret_` で始まる値）をコピーする。
+4. `.env.local` をテキストエディタで開き、`SUPABASE_SECRET_KEY=` の直後に貼り付けて保存する。このファイルとキーは、他人に渡さない。
+5. `npm run dev` を実行し、ブラウザで <http://localhost:3000> を開く。終了するときはターミナルで `Ctrl + C`。
 
 ## テスト
+
+DBのテストには Docker が必要。PC内のテスト用DBだけを使い、Supabase上のデータには触れない。
 
 ```bash
 npm run typecheck
 npm run lint
-npm test
+npm test                          # 計算と入力検証
+npm run db:start                  # テスト用DBの起動
+npm run test:access               # DBの権限
 npx playwright install chromium   # 初回のみ
-npm run build && npm run test:e2e
+npm run build && npm run test:e2e # 画面の通し操作
 ```
+
+DBの構造を変えたら `npm run db:reset` と `npm run db:types` を実行する。
 
 ## 文書
 
-[要件定義](docs/REQUIREMENTS.md)・[技術構成](docs/ARCHITECTURE.md)・[ロードマップ](docs/ROADMAP.md)・[進捗](docs/PROGRESS.md)・[Phase 1 確認リスト](docs/PHASE1_CHECKLIST.md)
+[要件定義](docs/REQUIREMENTS.md)・[技術構成](docs/ARCHITECTURE.md)・[ロードマップ](docs/ROADMAP.md)・[進捗](docs/PROGRESS.md)・[Phase 2 確認リスト](docs/PHASE2_CHECKLIST.md)

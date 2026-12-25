@@ -1,20 +1,31 @@
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { AssignForm } from "@/components/coach/assign-form";
-import { findPlayer } from "@/data/players";
+import { todayInTokyo } from "@/lib/assignments";
+import { getCoachPlayer, listMenus } from "@/lib/queries";
+import { requireRole } from "@/lib/viewer";
 
-export default async function AssignPage({ params }: { params: Promise<{ playerId: string }> }) {
-  const player = findPlayer((await params).playerId);
+export default async function AssignPage({ params }: PageProps<"/coach/players/[playerId]/assign">) {
+  const viewer = await requireRole("coach");
+  const player = await getCoachPlayer(viewer.id, (await params).playerId);
   if (!player) notFound();
-
   return (
     <div className="space-y-6">
       <div>
         <BackLink href={`/coach/players/${player.id}`}>{player.name}</BackLink>
         <h1 className="text-2xl font-bold">練習メニューの作成</h1>
-        <p className="mt-1 text-slate-700">課題：{player.issues.join("、")}</p>
+        {player.issues.length > 0 && (
+          <p className="mt-1 text-slate-700">
+            課題：{player.issues.map((issue) => issue.description).join("、")}
+          </p>
+        )}
       </div>
-      <AssignForm player={player} />
+      <AssignForm
+        playerId={player.id}
+        playerName={player.name}
+        menus={await listMenus()}
+        today={todayInTokyo()}
+      />
     </div>
   );
 }

@@ -1,24 +1,16 @@
-import Link from "next/link";
+import { redirect } from "next/navigation";
+import { EmptyCard } from "@/components/ui";
+import { getViewer } from "@/lib/viewer";
 
-const sides = [
-  { href: "/coach", title: "コーチ", body: "選手を選んで、練習メニューを配信します。" },
-  { href: "/family", title: "保護者・選手", body: "コーチから届いた練習メニューを確認します。" },
-];
-
-export default function HomePage() {
+export default async function HomePage() {
+  const viewer = await getViewer();
+  if (!viewer) redirect("/login");
+  if (viewer.roles.includes("coach")) redirect("/coach");
+  if (viewer.roles.includes("guardian")) redirect("/family");
+  if (viewer.roles.includes("admin")) redirect("/admin");
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">どちらの画面を使いますか？</h1>
-      <ul className="space-y-4">
-        {sides.map(({ href, title, body }) => (
-          <li key={href}>
-            <Link href={href} className="card block hover:border-brand">
-              <span className="block text-lg font-bold text-brand">{title}</span>
-              <span className="mt-1 block text-slate-700">{body}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <EmptyCard title="使える画面がまだありません">
+      コーチまたは管理者から届いた招待リンクを、このブラウザで開いてください。
+    </EmptyCard>
   );
 }

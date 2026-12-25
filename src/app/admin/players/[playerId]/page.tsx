@@ -1,0 +1,61 @@
+import { notFound } from "next/navigation";
+import { BackLink } from "@/components/back-link";
+import { InviteButton } from "@/components/invite-button";
+import { AssignmentHistory, AssignmentSummary } from "@/components/player/assignment-summary";
+import { IssueList, PlayerProfile } from "@/components/player/player-profile";
+import { groupAssignments, todayInTokyo } from "@/lib/assignments";
+import { getPlayer, listAssignments } from "@/lib/queries";
+import { requireRole } from "@/lib/viewer";
+
+export default async function AdminPlayerPage({ params }: PageProps<"/admin/players/[playerId]">) {
+  await requireRole("admin");
+  const player = await getPlayer((await params).playerId);
+  if (!player) notFound();
+  const today = todayInTokyo();
+  const assignments = await listAssignments(player.id);
+  const { active, upcoming } = groupAssignments(assignments, today);
+  const current = active ? [active, ...upcoming] : upcoming;
+  return (
+    <div className="space-y-8">
+      <div>
+        <BackLink href="/admin">管理</BackLink>
+        <h1 className="text-2xl font-bold">{player.name}</h1>
+      </div>
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">プロフィール</h2>
+        <PlayerProfile player={player} />
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">課題</h2>
+        <IssueList issues={player.issues} />
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">配信中・配信予定</h2>
+        {current.length === 0 && <p className="card text-slate-700">配信はありません。</p>}
+        {current.map((assignment) => (
+          <article key={assignment.id} className="card space-y-3">
+            <AssignmentSummary assignment={assignment} />
+          </article>
+        ))}
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">過去の配信</h2>
+        <AssignmentHistory assignments={assignments} today={today} />
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">保護者</h2>
+        <div className="card space-y-4">
+          <p>
+            {player.guardians.map(({ profile }) => profile?.display_name).join("、") ||
+              "まだ登録されていません。"}
+          </p>
+          <InviteButton
+            target={{ kind: "guardian", playerId: player.id }}
+            label="保護者の招待リンクを発行する"
+            note={`${player.name}さんの保護者に送るリンク`}
+          />
+        </div>
+      </section>
+    </div>
+  );
+}

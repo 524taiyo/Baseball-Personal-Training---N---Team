@@ -15,7 +15,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Header />
         <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">{children}</main>
         <footer className="mx-auto w-full max-w-2xl px-4 py-6 text-sm text-slate-600">
-          動作確認版です。選手とメニューはすべて架空です。実在の選手の情報は入力しないでください。
+          動作確認版です。架空の選手だけを登録し、実在の選手の情報は入力しないでください。
         </footer>
       </body>
     </html>

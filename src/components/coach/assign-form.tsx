@@ -1,9 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
-import { StoreGate } from "@/components/store-gate";
-import { categoryLabels, menus } from "@/data/menus";
+import { useRef, useState, useTransition, type FormEvent } from "react";
+import { deliverAssignment } from "@/actions/assignments";
+import { FieldError, inputClass } from "@/components/ui";
 import {
   COMMENT_MAX_LENGTH,
   endDateFor,
@@ -11,18 +10,24 @@ import {
   isValidDate,
   type DraftErrors,
 } from "@/lib/assignments";
-import { createAssignment } from "@/lib/storage";
-import type { MenuCategory, Player } from "@/lib/types";
+import { categoryLabels } from "@/lib/player-form";
+import type { MenuSummary } from "@/lib/queries";
 
-const categories: MenuCategory[] = ["technical", "physical"];
+const categories = ["technical", "physical"] as const;
 const weekOptions = [1, 2] as const;
 
-export function AssignForm({ player }: { player: Player }) {
-  return <StoreGate>{(_, today) => <Form player={player} today={today} />}</StoreGate>;
-}
-
-function Form({ player, today }: { player: Player; today: string }) {
-  const router = useRouter();
+export function AssignForm({
+  playerId,
+  playerName,
+  menus,
+  today,
+}: {
+  playerId: string;
+  playerName: string;
+  menus: MenuSummary[];
+  today: string;
+}) {
+  const [pending, startTransition] = useTransition();
   const form = useRef<HTMLFormElement>(null);
   const [menuIds, setMenuIds] = useState<string[]>([]);
   const [startDate, setStartDate] = useState(today);
@@ -38,15 +43,15 @@ function Form({ player, today }: { player: Player; today: string }) {
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const result = createAssignment({ playerId: player.id, menuIds, startDate, weeks, comment });
-    if (result.ok) {
-      router.push(`/coach/players/${player.id}?delivered=1`);
-      return;
-    }
-    setErrors(result.errors);
-    setSaveError(result.message ?? "");
-    const field = (["menuIds", "startDate", "comment"] as const).find((key) => result.errors[key]);
-    if (field) form.current?.querySelector<HTMLElement>(`[data-field="${field}"]`)?.focus();
+    if (pending) return;
+    startTransition(async () => {
+      const result = await deliverAssignment(playerId, { menuIds, startDate, weeks, comment });
+      const found = result.errors ?? {};
+      setErrors(found);
+      setSaveError(result.message ?? "");
+      const field = (["menuIds", "startDate", "comment"] as const).find((key) => found[key]);
+      if (field) form.current?.querySelector<HTMLElement>(`[data-field="${field}"]`)?.focus();
+    });
   }
 
   return (
@@ -108,7 +113,7 @@ function Form({ player, today }: { player: Player; today: string }) {
               setStartDate(event.target.value);
               setErrors((current) => ({ ...current, startDate: undefined }));
             }}
-            className="mt-2 block min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 text-base"
+            className={inputClass}
           />
           <FieldError id="date-error" message={errors.startDate} />
         </div>
@@ -138,7 +143,7 @@ function Form({ player, today }: { player: Player; today: string }) {
         {isValidDate(startDate) && (
           <p>
             配信期間：
-            <strong>{formatPeriod({ startDate, endDate: endDateFor(startDate, weeks) })}</strong>
+            <strong>{formatPeriod({ start_date: startDate, end_date: endDateFor(startDate, weeks) })}</strong>
           </p>
         )}
       </section>
@@ -171,18 +176,9 @@ function Form({ player, today }: { player: Player; today: string }) {
           {saveError}
         </p>
       )}
-      <button type="submit" className="btn-primary w-full">
-        {player.name}さんに配信する
+      <button type="submit" className="btn-primary w-full" disabled={pending}>
+        {pending ? "配信中…" : `${playerName}さんに配信する`}
       </button>
     </form>
-  );
-}
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null;
-  return (
-    <p id={id} role="alert" className="mt-2 font-bold text-red-700">
-      {message}
-    </p>
   );
 }

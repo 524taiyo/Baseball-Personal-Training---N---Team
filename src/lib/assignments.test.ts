@@ -1,33 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { menus } from "@/data/menus";
 import {
-  currentAssignments,
   endDateFor,
   findOverlap,
+  groupAssignments,
   isValidDate,
   statusOf,
   todayInTokyo,
   validateDraft,
+  type AssignmentDraft,
 } from "./assignments";
-import { parseAssignments } from "./storage";
-import type { Assignment, AssignmentDraft } from "./types";
 
-const base: Assignment = {
-  id: "a",
-  playerId: "p1",
-  startDate: "2026-07-01",
-  endDate: "2026-07-07",
-  comment: "",
-  items: [{ id: "i", menuId: "m" }],
-  createdAt: "2026-07-01T00:00:00Z",
-};
-const draft: AssignmentDraft = {
-  playerId: "p1",
-  menuIds: ["m"],
-  startDate: "2026-07-08",
-  weeks: 1,
-  comment: "",
-};
+const base = { start_date: "2026-07-01", end_date: "2026-07-07", canceled_at: null };
+const draft: AssignmentDraft = { menuIds: ["m"], startDate: "2026-07-08", weeks: 1, comment: "" };
 
 describe("日付", () => {
   it("日本時間の0時で日付が変わる", () => {
@@ -55,22 +39,28 @@ describe("配信状態", () => {
   ])("%s は %s", (today, expected) => {
     expect(statusOf(base, today)).toBe(expected);
   });
-  it("取り消した配信と他の選手の配信は表示しない", () => {
-    const all = [{ ...base, canceledAt: "2026-07-01T01:00:00Z" }, { ...base, playerId: "p2" }];
-    expect(currentAssignments(all, "p1", "2026-07-01")).toEqual({ active: undefined, upcoming: [] });
+  it("取り消した配信は期間中でも過去に入り、過去は新しい順に並ぶ", () => {
+    const canceled = { ...base, canceled_at: "2026-07-01T01:00:00Z" };
+    const older = { ...base, start_date: "2026-06-01", end_date: "2026-06-07" };
+    const next = { ...base, start_date: "2026-07-08", end_date: "2026-07-14" };
+    const later = { ...base, start_date: "2026-08-01", end_date: "2026-08-07" };
+    expect(groupAssignments([later, older, canceled, next], "2026-07-01")).toEqual({
+      active: undefined,
+      upcoming: [next, later],
+      past: [canceled, older],
+    });
   });
 });
 
 describe("期間の重複", () => {
   it("終了日と開始日が同じ日なら重複、翌日なら重複しない", () => {
-    expect(findOverlap([base], "p1", { startDate: "2026-07-07", endDate: "2026-07-13" })).toBe(base);
+    expect(findOverlap([base], { start_date: "2026-07-07", end_date: "2026-07-13" })).toBe(base);
     expect(
-      findOverlap([base], "p1", { startDate: "2026-07-08", endDate: "2026-07-14" }),
+      findOverlap([base], { start_date: "2026-07-08", end_date: "2026-07-14" }),
     ).toBeUndefined();
   });
-  it("別の選手や取り消した配信とは重複しない", () => {
-    expect(findOverlap([base], "p2", base)).toBeUndefined();
-    expect(findOverlap([{ ...base, canceledAt: "x" }], "p1", base)).toBeUndefined();
+  it("取り消した配信とは重複しない", () => {
+    expect(findOverlap([{ ...base, canceled_at: "x" }], base)).toBeUndefined();
   });
 });
 
@@ -90,21 +80,4 @@ describe("入力の検証", () => {
     const errors = validateDraft({ ...draft, startDate: "2026-07-05" }, [base], "2026-07-01");
     expect(errors.startDate).toContain("7月1日");
   });
-});
-
-describe("保存データ", () => {
-  it("未保存なら空、壊れたデータならエラーにする", () => {
-    expect(parseAssignments(null)).toEqual({ status: "ready", assignments: [] });
-    expect(parseAssignments(JSON.stringify([base]))).toEqual({
-      status: "ready",
-      assignments: [base],
-    });
-    for (const raw of ["{", "{}", "[1]", '[{"id":"a"}]']) {
-      expect(parseAssignments(raw).status).toBe("error");
-    }
-  });
-});
-
-it("メニューのIDは重複しない", () => {
-  expect(new Set(menus.map((menu) => menu.id)).size).toBe(menus.length);
 });

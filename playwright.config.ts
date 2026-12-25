@@ -1,8 +1,10 @@
 import { defineConfig } from "@playwright/test";
+import { LOCAL_PUBLISHABLE_KEY, LOCAL_SECRET_KEY, LOCAL_URL } from "./tests/local-supabase";
 
 const url = "http://localhost:3100";
 
-// 事前に npm run build が必要
+// 事前に npm run db:start と npm run build が必要。
+// 接続先はローカルのDBに固定し、.env.local の本物のDBは使わない。
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -12,5 +14,13 @@ export default defineConfig({
     locale: "ja-JP",
     timezoneId: "Asia/Tokyo",
   },
-  webServer: { command: "npm run start -- -p 3100", url },
+  webServer: {
+    command: "npm run start -- -p 3100",
+    url: `${url}/login`,
+    env: {
+      SUPABASE_URL: LOCAL_URL,
+      SUPABASE_PUBLISHABLE_KEY: LOCAL_PUBLISHABLE_KEY,
+      SUPABASE_SECRET_KEY: LOCAL_SECRET_KEY,
+    },
+  },
 });

@@ -1,8 +1,14 @@
-import type { Assignment, AssignmentDraft } from "./types";
-
 export const COMMENT_MAX_LENGTH = 500;
 
+export type Period = { start_date: string; end_date: string };
+export type AssignmentLike = Period & { canceled_at: string | null };
 export type AssignmentStatus = "canceled" | "upcoming" | "active" | "ended";
+export type AssignmentDraft = {
+  menuIds: string[];
+  startDate: string;
+  weeks: 1 | 2;
+  comment: string;
+};
 export type DraftErrors = Partial<Record<"menuIds" | "startDate" | "comment", string>>;
 
 const tokyoDate = new Intl.DateTimeFormat("en-CA", {
@@ -12,7 +18,7 @@ const tokyoDate = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
-/** 端末の時差設定に関わらず、日本時間の日付を YYYY-MM-DD で返す */
+/** サーバーや端末の時差設定に関わらず、日本時間の日付を YYYY-MM-DD で返す */
 export function todayInTokyo(now: Date = new Date()): string {
   const parts = Object.fromEntries(
     tokyoDate.formatToParts(now).map((part) => [part.type, part.value]),
@@ -42,45 +48,40 @@ export function formatDate(value: string): string {
   }).format(new Date(`${value}T00:00:00Z`));
 }
 
-export function formatPeriod(period: { startDate: string; endDate: string }): string {
-  return `${formatDate(period.startDate)}〜${formatDate(period.endDate)}`;
+export function formatPeriod(period: Period): string {
+  return `${formatDate(period.start_date)}〜${formatDate(period.end_date)}`;
 }
 
-export function statusOf(assignment: Assignment, today: string): AssignmentStatus {
-  if (assignment.canceledAt) return "canceled";
-  if (today < assignment.startDate) return "upcoming";
-  if (today > assignment.endDate) return "ended";
+export function statusOf(assignment: AssignmentLike, today: string): AssignmentStatus {
+  if (assignment.canceled_at) return "canceled";
+  if (today < assignment.start_date) return "upcoming";
+  if (today > assignment.end_date) return "ended";
   return "active";
 }
 
-/** 選手の配信のうち、配信中の1件と配信予定（開始日順）を返す */
-export function currentAssignments(all: Assignment[], playerId: string, today: string) {
-  const own = all.filter((assignment) => assignment.playerId === playerId);
+/** 1人の選手の配信を、配信中・配信予定（近い順）・過去（新しい順、取り消しを含む）に分ける */
+export function groupAssignments<T extends AssignmentLike>(assignments: T[], today: string) {
+  const by = (...statuses: AssignmentStatus[]) =>
+    assignments.filter((assignment) => statuses.includes(statusOf(assignment, today)));
   return {
-    active: own.find((assignment) => statusOf(assignment, today) === "active"),
-    upcoming: own
-      .filter((assignment) => statusOf(assignment, today) === "upcoming")
-      .sort((a, b) => a.startDate.localeCompare(b.startDate)),
+    active: by("active")[0],
+    upcoming: by("upcoming").sort((a, b) => a.start_date.localeCompare(b.start_date)),
+    past: by("ended", "canceled").sort((a, b) => b.start_date.localeCompare(a.start_date)),
   };
 }
 
-export function findOverlap(
-  all: Assignment[],
-  playerId: string,
-  period: { startDate: string; endDate: string },
-): Assignment | undefined {
-  return all.find(
+export function findOverlap<T extends AssignmentLike>(assignments: T[], period: Period) {
+  return assignments.find(
     (assignment) =>
-      assignment.playerId === playerId &&
-      !assignment.canceledAt &&
-      assignment.startDate <= period.endDate &&
-      period.startDate <= assignment.endDate,
+      !assignment.canceled_at &&
+      assignment.start_date <= period.end_date &&
+      period.start_date <= assignment.end_date,
   );
 }
 
 export function validateDraft(
   draft: AssignmentDraft,
-  all: Assignment[],
+  existing: AssignmentLike[],
   today: string,
 ): DraftErrors {
   const errors: DraftErrors = {};
@@ -92,9 +93,9 @@ export function validateDraft(
   } else if (draft.startDate < today) {
     errors.startDate = "開始日は今日以降の日付を選んでください。";
   } else {
-    const overlap = findOverlap(all, draft.playerId, {
-      startDate: draft.startDate,
-      endDate: endDateFor(draft.startDate, draft.weeks),
+    const overlap = findOverlap(existing, {
+      start_date: draft.startDate,
+      end_date: endDateFor(draft.startDate, draft.weeks),
     });
     if (overlap) {
       errors.startDate = `${formatPeriod(overlap)}の配信と重なっています。期間を変えるか、選手の画面で先に配信を取り消してください。`;

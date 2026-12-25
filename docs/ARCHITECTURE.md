@@ -23,70 +23,48 @@
 | LLM・音声認識 | 未定 | Phase 6 で選定 |
 
 - 状態管理、UI部品、フォームのライブラリは Phase 1 では導入しない。
-- VercelとSupabaseの料金・商用利用条件・容量上限は未確認。Phase 2 の前に最新情報を確認する。
+- Supabaseは有料プラン（月25ドル〜）を実データ投入前に契約する。Vercelの料金・商用利用条件は未確認で、公開の前に確認する。
 
 ## 2. 画面構成
 
 ```mermaid
 flowchart LR
-  Top[画面切り替え・仮] --> C[コーチ: 選手一覧]
-  Top --> F[保護者・選手: ホーム]
-  C --> P[選手詳細・現在の配信] --> A[メニュー作成・配信]
-  F --> M[メニュー詳細]
-  C -.Phase 4.-> R[動画レビュー]
-  F -.Phase 2.-> H[履歴]
-  M -.Phase 4.-> V[動画提出]
-  Admin[管理者画面・Phase 3]
+  I[招待リンク] --> L[ログイン]
+  L --> C[コーチ: 担当選手] --> P[選手詳細・課題・招待] --> A[メニュー作成・配信]
+  C --> N[選手の登録]
+  P --> CH[過去の配信]
+  L --> F[保護者・選手: いまの練習] --> M[メニュー詳細]
+  F --> H[これまで]
+  F --> R[プロフィール]
+  L --> Admin[管理: 利用者・全選手]
 ```
 
-実線が Phase 1。
+動画の提出・レビューは Phase 4 で加える。
 
-## 3. ディレクトリ構成（Phase 1）
+## 3. ディレクトリ構成
 
 ```text
-README.md            # PCでの起動手順
-docs/
+supabase/migrations/   # DBの構造と権限（RLS）
 src/
-  app/
-    page.tsx                                 # 画面切り替え
-    coach/page.tsx                           # 選手一覧
-    coach/players/[playerId]/page.tsx        # 選手詳細
-    coach/players/[playerId]/assign/page.tsx # メニュー作成・配信
-    family/page.tsx                          # 選手切り替え・現在のメニュー
-    family/menus/[itemId]/page.tsx           # メニュー詳細
-  components/        # 共通の画面部品
-  data/              # 架空の選手・メニュー
+  proxy.ts             # 未ログインならログイン画面へ移す
+  app/                 # 画面（login, invite, coach, family, admin）
+  actions/             # 保存・更新の処理
+  components/          # 画面部品
   lib/
-    types.ts         # 型定義
-    assignments.ts   # 期間・状態の計算、入力検証
-    storage.ts       # 保存・読み込み（Phase 2でSupabaseに差し替え）
-e2e/                 # 主要操作のテスト
+    queries.ts         # DBからの読み込み
+    viewer.ts          # ログイン中の利用者と役割
+    assignments.ts     # 期間・状態の計算、入力検証
+    supabase/          # DBへの接続。admin.ts は秘密キーを使う
+    database.types.ts  # DBから自動生成した型
+tests/                 # DBの権限テスト
+e2e/                   # 画面の通しテスト
 ```
 
-- 画面はlocalStorageを直接触らず、必ず `storage.ts` を通す。差し替え箇所を1か所に限定するためである。
-- Phase 2 で `supabase/migrations/` を追加する。
+- 秘密キーを使うのは、招待の確認・登録とパスワード再設定だけ。それ以外は利用者本人の権限で読み書きし、DBのRLSが可否を決める。
 
 ## 4. データ構造
 
-### Phase 1（ブラウザ内）
-
-```ts
-type Player = { id: string; name: string; positions: string[]; issues: string[] };
-type TrainingMenu = {
-  id: string; name: string; category: "technical" | "physical";
-  purpose: string; instructions: string;
-};
-type Assignment = {
-  id: string; playerId: string;
-  startDate: string; endDate: string;   // YYYY-MM-DD（日本時間）
-  comment: string;
-  items: { id: string; menuId: string }[];
-  createdAt: string;
-  canceledAt?: string;                  // 取り消した配信
-};
-```
-
-「配信中・配信予定・終了」は保存せず、日付から計算する。取り消した配信は重複判定と保護者側の表示から除く。
+「配信中・配信予定・終了」は保存せず、日付から計算する。期間の重複はDBの制約でも防ぐ。役割（管理者・コーチ・保護者）は `user_roles` 1つの表で持ち、兼任できる。
 
 ### 最終形（論理設計）
 
