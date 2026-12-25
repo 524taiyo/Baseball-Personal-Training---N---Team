@@ -30,4 +30,4 @@ npm run build && npm run test:e2e
 
 ## 文書
 
-[要件定義](docs/REQUIREMENTS.md)・[技術構成](docs/ARCHITECTURE.md)・[ロードマップ](docs/ROADMAP.md)・[進捗](docs/PROGRESS.md)
+[要件定義](docs/REQUIREMENTS.md)・[技術構成](docs/ARCHITECTURE.md)・[ロードマップ](docs/ROADMAP.md)・[進捗](docs/PROGRESS.md)・[Phase 1 確認リスト](docs/PHASE1_CHECKLIST.md)
