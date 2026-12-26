@@ -34,6 +34,7 @@ export default async function AssignPage({
         playerName={player.name}
         menus={menus}
         tags={tags}
+        issues={player.issues.map(({ description }) => description)}
         initialTagIds={issue?.tags.map((tag) => tag.tag_id) ?? []}
         today={todayInTokyo()}
       />

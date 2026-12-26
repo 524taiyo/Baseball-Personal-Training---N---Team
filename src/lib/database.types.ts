@@ -503,6 +503,9 @@ isOneToOne: false
 "submit_video":
 { Args: { "p_path": string }; Returns: string
                            },
+"use_ai_search":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "withdraw_photo_consent":
 { Args: { "p_player_id": string }; Returns: undefined
                            }

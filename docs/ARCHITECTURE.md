@@ -20,7 +20,8 @@
 | 認証・権限 | Supabase Auth、Row Level Security（RLS） | Phase 2 |
 | 動画・写真 | Supabase Storage（非公開） | Phase 4 |
 | 公開先 | Vercel | Phase 2〜（Phase 1 はPCで起動） |
-| LLM・音声認識 | 未定 | Phase 6 で選定 |
+| LLM | Cloudflare Workers AI（`@cf/google/gemma-4-26b-a4b-it`） | 無料枠内は0円。学習に使われない。課題の文章とタグ名だけを、名前を伏せて送る |
+| 音声認識 | 未定 | Phase 6-2 で選定 |
 
 - 状態管理、UI部品、フォームのライブラリは Phase 1 では導入しない。
 - Supabaseは有料プラン（月25ドル〜）を実データ投入前に契約する。Vercelは無料プランで試験公開する。無料プランは個人の非商用向けとされるため、指導の仕事で使い始める前に条件を確かめ、有料プランへの切り替えを判断する。

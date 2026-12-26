@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { deliverAssignment } from "@/actions/assignments";
 import { optionClass, TagChips, type Tag } from "@/components/choices";
+import { AiSearch } from "@/components/coach/ai-search";
 import { SegmentPlayer } from "@/components/menu/segment-player";
 import { FieldError, inputClass, textareaClass } from "@/components/ui";
 import {
@@ -25,6 +26,7 @@ export function AssignForm({
   playerName,
   menus,
   tags,
+  issues,
   initialTagIds,
   today,
 }: {
@@ -32,6 +34,7 @@ export function AssignForm({
   playerName: string;
   menus: MenuSummary[];
   tags: Tag[];
+  issues: string[];
   initialTagIds: string[];
   today: string;
 }) {
@@ -39,6 +42,7 @@ export function AssignForm({
   const form = useRef<HTMLFormElement>(null);
   const [menuIds, setMenuIds] = useState<string[]>([]);
   const [filter, setFilter] = useState<MenuFilter>({ category: null, tagIds: initialTagIds });
+  const [filterOpen, setFilterOpen] = useState(initialTagIds.length > 0);
   const [startDate, setStartDate] = useState(today);
   const [weeks, setWeeks] = useState<1 | 2>(1);
   const [comment, setComment] = useState("");
@@ -86,7 +90,18 @@ export function AssignForm({
             {menuIds.length}件を選択中
           </p>
         </div>
-        <details open={initialTagIds.length > 0} className="card">
+        <AiSearch
+          issues={issues}
+          onFound={(tagIds) => {
+            setFilter({ category: null, tagIds });
+            setFilterOpen(true);
+          }}
+        />
+        <details
+          open={filterOpen}
+          onToggle={(event) => setFilterOpen(event.currentTarget.open)}
+          className="card"
+        >
           <summary className="flex min-h-11 cursor-pointer items-center font-bold">
             メニューを絞り込む
           </summary>

@@ -14,7 +14,8 @@
 
 3. [SupabaseのAPIキー画面](https://supabase.com/dashboard/project/neqevuigepdxkhkdaedt/settings/api-keys)で、Secret key（`sb_secret_` で始まる値）をコピーする。
 4. `.env.local` をテキストエディタで開き、`SUPABASE_SECRET_KEY=` の直後に貼り付けて保存する。このファイルとキーは、他人に渡さない。
-5. `npm run dev` を実行し、ブラウザで <http://localhost:3000> を開く。終了するときはターミナルで `Ctrl + C`。
+5. AI検索も使う場合は、同じように `CLOUDFLARE_ACCOUNT_ID` と `CLOUDFLARE_API_TOKEN` に値を入れる。[CloudflareのWorkers AI画面](https://dash.cloudflare.com/?to=/:account/ai/workers-ai)の「Use REST API」で得られる。
+6. `npm run dev` を実行し、ブラウザで <http://localhost:3000> を開く。終了するときはターミナルで `Ctrl + C`。
 
 ## テスト
 

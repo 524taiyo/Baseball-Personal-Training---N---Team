@@ -14,13 +14,19 @@ export default defineConfig({
     locale: "ja-JP",
     timezoneId: "Asia/Tokyo",
   },
-  webServer: {
-    command: "npm run start -- -p 3100",
-    url: `${url}/login`,
-    env: {
-      SUPABASE_URL: LOCAL_URL,
-      SUPABASE_PUBLISHABLE_KEY: LOCAL_PUBLISHABLE_KEY,
-      SUPABASE_SECRET_KEY: LOCAL_SECRET_KEY,
+  webServer: [
+    // 本物のAIの代わりに、決まった答えを返す
+    { command: "node e2e/fake-ai.mjs", url: "http://localhost:3101" },
+    {
+      command: "npm run start -- -p 3100",
+      url: `${url}/login`,
+      env: {
+        SUPABASE_URL: LOCAL_URL,
+        SUPABASE_PUBLISHABLE_KEY: LOCAL_PUBLISHABLE_KEY,
+        SUPABASE_SECRET_KEY: LOCAL_SECRET_KEY,
+        CLOUDFLARE_AI_URL: "http://localhost:3101",
+        CLOUDFLARE_API_TOKEN: "test",
+      },
     },
-  },
+  ],
 });

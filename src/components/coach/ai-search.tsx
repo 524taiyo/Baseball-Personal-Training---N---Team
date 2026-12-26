@@ -1,0 +1,88 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { suggestTags } from "@/actions/ai-search";
+import { FieldError, textareaClass } from "@/components/ui";
+import { AI_TEXT_MAX_LENGTH } from "@/lib/ai-search";
+
+/** 課題の文章から、登録済みのタグを選ぶ。メニューを決めるのはコーチ */
+export function AiSearch({
+  issues,
+  onFound,
+}: {
+  issues: string[];
+  onFound: (tagIds: string[]) => void;
+}) {
+  const [text, setText] = useState("");
+  const [message, setMessage] = useState("");
+  const [found, setFound] = useState(0);
+  const [pending, startTransition] = useTransition();
+
+  function search() {
+    if (pending) return;
+    setMessage("");
+    setFound(0);
+    startTransition(async () => {
+      const result = await suggestTags(text).catch(() => ({
+        tagIds: undefined,
+        message: "AIで探せませんでした。電波を確かめるか、下のタグから選んで探してください。",
+      }));
+      setMessage(result.message ?? "");
+      if (!result.tagIds) return;
+      setFound(result.tagIds.length);
+      onFound(result.tagIds);
+    });
+  }
+
+  return (
+    <section className="card space-y-3">
+      <div>
+        <label htmlFor="ai-text" className="font-bold">
+          課題からAIで探す
+        </label>
+        <p id="ai-note" className="mt-1 text-sm text-slate-700">
+          課題の文章を外部のAIへ送ります。登録済みの名前は自動で伏せますが、
+          <strong>愛称や学校名など、個人が分かることは書かないでください。</strong>
+        </p>
+      </div>
+      {issues.length > 0 && (
+        <div>
+          <p className="text-sm font-bold">登録済みの課題を使う</p>
+          <ul className="mt-1 flex flex-wrap gap-2">
+            {issues.map((issue, index) => (
+              <li key={index}>
+                <button
+                  type="button"
+                  className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-left text-sm hover:bg-slate-100"
+                  onClick={() => setText(issue)}
+                >
+                  {issue}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <textarea
+        id="ai-text"
+        rows={2}
+        value={text}
+        maxLength={AI_TEXT_MAX_LENGTH}
+        placeholder="例：投げるときに体が早く開いてしまう"
+        onChange={(event) => setText(event.target.value)}
+        aria-invalid={Boolean(message)}
+        aria-describedby={message ? "ai-note ai-error" : "ai-note"}
+        className={textareaClass}
+      />
+      <FieldError id="ai-error" message={message} />
+      <button type="button" className="btn-secondary w-full" disabled={pending} onClick={search}>
+        {pending ? "探しています…" : "AIで探す"}
+      </button>
+      {found > 0 && (
+        <p role="status" className="font-bold text-brand-dark">
+          AIがタグを{found}件選びました。合わないタグは下で外せます。
+        </p>
+      )}
+    </section>
+  );
+}

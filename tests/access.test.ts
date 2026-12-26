@@ -693,3 +693,22 @@ describe("身体写真と指導の終了", () => {
     expect(runSql("select count(*) from cron.job where jobname = 'purge-ended-players'")).toBe("1");
   });
 });
+
+describe("AI検索の上限", () => {
+  const use = (client: Client) => client.rpc("use_ai_search");
+  it("コーチだけが使え、1日の上限で止まる", async () => {
+    runSql("delete from private.ai_usage");
+    for (const user of [guardian, manager, nobody, { client: anonymous() }]) {
+      expect((await use(user.client)).error?.code).toBe(DENIED);
+    }
+    expect((await use(coach.client)).data).toBe(true);
+    runSql("update private.ai_usage set count = 199");
+    expect((await use(coach.client)).data).toBe(true);
+    expect((await use(otherCoach.client)).data).toBe(false);
+    expect(runSql("select count from private.ai_usage")).toBe("200");
+    // 日が変われば、また使える
+    runSql("update private.ai_usage set day = day - 1");
+    expect((await use(coach.client)).data).toBe(true);
+    runSql("delete from private.ai_usage");
+  });
+});
