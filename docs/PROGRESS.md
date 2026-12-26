@@ -65,6 +65,7 @@
 - 実装: 動画の提出（長さ・大きさ・形式の確認、進み具合、再送、削除）、コーチの未確認一覧と返信、最新と前回の並べて表示、未読の印
 - DB: `phase4_submissions` をSupabaseに適用。権限設定がテスト用DBと一致することを確認
 - テスト: 単体、DBと動画ファイルの権限、幅375pxのChromiumでの通し操作（短い見本動画を使用）
+- 試験公開: <https://baseball-personal-training.vercel.app>（Vercel無料プラン、東京）。プッシュすると自動で更新される。秘密キーは発注者がVercelの画面で設定
 - 未確認: iPhone・Androidの実機での撮影と再生、Safari、iPhoneの動画（HEVC）がWindowsで再生できるか
 - 残る課題: 10秒の上限は画面側だけの確認。選手を削除する機能を作るときは、動画ファイルも消す必要がある（判断E）
 
