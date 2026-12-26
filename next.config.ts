@@ -5,7 +5,11 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // next dev による AGENTS.md の自動生成を止める
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // 縮小した身体写真（3MBまで）をサーバーで受け取る
+    serverActions: { bodySizeLimit: "4mb" },
+  },
 };
 
 export default nextConfig;

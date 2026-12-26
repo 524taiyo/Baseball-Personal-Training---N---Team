@@ -8,6 +8,7 @@ import {
   menuIds,
   newToken,
   playerFields,
+  runSql,
   type Client,
   type TestUser,
 } from "./local-supabase";
@@ -69,6 +70,9 @@ const TABLES = [
   "training_menu_tags",
   "player_issue_tags",
   "video_submissions",
+  "photo_consents",
+  "photo_sessions",
+  "body_photos",
 ] as const;
 
 describe("未ログイン", () => {
@@ -513,5 +517,179 @@ describe("練習動画", () => {
       .select("id, storage_path, feedback")
       .in("id", [second.id, third.id]);
     expect(left.data).toEqual([{ id: third.id, storage_path: null, feedback: "よい" }]);
+  });
+});
+
+describe("身体写真と指導の終了", () => {
+  const photos = (user: { client: Client }) => user.client.storage.from("photos");
+  const image = new Blob(["dummy"], { type: "image/jpeg" });
+  const pathFor = (playerId: string) => `${playerId}/${crypto.randomUUID()}.jpg`;
+  const consent = (user: TestUser, id: string) =>
+    user.client.rpc("give_photo_consent", { p_player_id: id, p_version: 1 });
+  const save = (user: { client: Client }, path: string, takenOn = dateFromToday(0)) =>
+    user.client.rpc("save_photo", { p_path: path, p_taken_on: takenOn, p_angle: "front" });
+  async function newPlayer(agree = true) {
+    const id = await createPlayer("写真の選手", { coach, guardian });
+    if (agree) expect((await consent(guardian, id)).error).toBeNull();
+    return id;
+  }
+  async function addPhoto(user: TestUser, playerId: string) {
+    const path = pathFor(playerId);
+    expect((await photos(user).upload(path, image)).error).toBeNull();
+    expect((await save(user, path)).error).toBeNull();
+    const { data } = await admin
+      .from("photo_sessions")
+      .select("id")
+      .eq("player_id", playerId)
+      .single();
+    return { path, session: data!.id };
+  }
+
+  it("同意できるのは保護者だけで、同意がなければ登録できない", async () => {
+    const id = await newPlayer(false);
+    for (const user of [guardian, coach]) {
+      expect((await photos(user).upload(pathFor(id), image)).error).not.toBeNull();
+      expect((await save(user, pathFor(id))).error?.code).toBe(DENIED);
+    }
+    for (const user of [coach, manager, otherGuardian, nobody]) {
+      expect((await consent(user, id)).error?.code).toBe(DENIED);
+    }
+    await consent(guardian, id);
+    await addPhoto(guardian, id);
+    await addPhoto(coach, id);
+    for (const user of [manager, otherCoach, otherGuardian, nobody, { client: anonymous() }]) {
+      expect((await photos(user).upload(pathFor(id), image)).error).not.toBeNull();
+    }
+    const png = new Blob(["x"], { type: "image/png" });
+    expect((await photos(guardian).upload(pathFor(id), png)).error).not.toBeNull();
+    // 写真を送らずに記録だけを作れず、未来の日付も使えない
+    expect((await save(guardian, pathFor(id))).error?.code).toBe("P0002");
+    expect((await save(guardian, pathFor(id), dateFromToday(1))).error?.code).toBe("22023");
+  });
+
+  it("写真と評価を見られるのは担当コーチと保護者だけ。管理者も見られない", async () => {
+    const id = await newPlayer();
+    const { path, session } = await addPhoto(guardian, id);
+    for (const user of [guardian, coach]) {
+      expect((await photos(user).createSignedUrl(path, 60)).error).toBeNull();
+      expect((await user.client.from("body_photos").select("angle").eq("session_id", session)).data).toHaveLength(1);
+    }
+    for (const user of [manager, otherCoach, otherGuardian, nobody]) {
+      expect((await photos(user).createSignedUrl(path, 60)).error).not.toBeNull();
+      expect((await photos(user).download(path)).error).not.toBeNull();
+      expect((await photos(user).remove([path])).data ?? []).toEqual([]);
+      expect((await user.client.from("photo_sessions").select("id").eq("id", session)).data).toEqual([]);
+      expect((await user.client.from("body_photos").select("angle").eq("session_id", session)).data).toEqual([]);
+      const remove = await user.client.rpc("delete_session_photos", { p_session_id: session });
+      expect(remove.error?.code).toBe(DENIED);
+    }
+    expect((await photos({ client: anonymous() }).download(path)).error).not.toBeNull();
+  });
+
+  it("評価は担当コーチだけが書け、写真を消しても残る", async () => {
+    const id = await newPlayer();
+    const { path, session } = await addPhoto(coach, id);
+    const evaluate = (user: TestUser) =>
+      user.client.rpc("save_evaluation", { p_session_id: session, p_evaluation: "姿勢がよい" });
+    for (const user of [guardian, manager, otherCoach]) {
+      expect((await evaluate(user)).error?.code).toBe(DENIED);
+    }
+    expect((await evaluate(coach)).error).toBeNull();
+    const remove = () => guardian.client.rpc("delete_session_photos", { p_session_id: session });
+    // ファイルが残っているうちは、消えたことにしない
+    expect((await remove()).error?.code).toBe("55000");
+    await photos(guardian).remove([path]);
+    expect((await remove()).error).toBeNull();
+    const { data } = await guardian.client
+      .from("photo_sessions")
+      .select("evaluation, photos:body_photos (angle)")
+      .eq("id", session);
+    expect(data).toEqual([{ evaluation: "姿勢がよい", photos: [] }]);
+  });
+
+  it("同意の取り消しは保護者だけができ、写真が残っていれば完了しない", async () => {
+    const id = await newPlayer();
+    const { path } = await addPhoto(guardian, id);
+    const withdraw = (user: TestUser) =>
+      user.client.rpc("withdraw_photo_consent", { p_player_id: id });
+    for (const user of [coach, manager, otherGuardian]) {
+      expect((await withdraw(user)).error?.code).toBe(DENIED);
+    }
+    expect((await withdraw(guardian)).error?.code).toBe("55000");
+    await photos(guardian).remove([path]);
+    expect((await withdraw(guardian)).error).toBeNull();
+    expect((await photos(guardian).upload(pathFor(id), image)).error).not.toBeNull();
+    const left = await admin.from("photo_sessions").select("id").eq("player_id", id);
+    expect(left.data).toEqual([]);
+  });
+
+  it("指導を終えると新しい配信・動画・写真が止まり、ファイルを消すまで再開できない", async () => {
+    const id = await newPlayer();
+    await deliver(coach.client, id, 0);
+    const { path: photo } = await addPhoto(guardian, id);
+    const video = `${id}/${menus[0]}/${crypto.randomUUID()}.mp4`;
+    const clip = new Blob(["x"], { type: "video/mp4" });
+    const videos = (user: TestUser) => user.client.storage.from("submissions");
+    expect((await videos(guardian).upload(video, clip)).error).toBeNull();
+    expect((await guardian.client.rpc("submit_video", { p_path: video })).error).toBeNull();
+    // 終了する前は、コーチは動画を消せない
+    expect((await videos(coach).remove([video])).data).toEqual([]);
+
+    const end = (user: TestUser) => user.client.rpc("end_coaching", { p_player_id: id });
+    const resume = (user: TestUser) => user.client.rpc("resume_coaching", { p_player_id: id });
+    for (const user of [guardian, manager, otherCoach]) {
+      expect((await end(user)).error?.code).toBe(DENIED);
+    }
+    expect((await end(coach)).error).toBeNull();
+    await expect(deliver(coach.client, id, 7)).rejects.toMatchObject({ code: DENIED });
+    expect((await photos(coach).upload(pathFor(id), image)).error).not.toBeNull();
+    const again = `${id}/${menus[0]}/${crypto.randomUUID()}.mp4`;
+    expect((await videos(guardian).upload(again, clip)).error).not.toBeNull();
+    expect((await consent(guardian, id)).error?.code).toBe(DENIED);
+    expect((await guardian.client.from("players").update({ ended_at: null } as never).eq("id", id)).error?.code).toBe(DENIED);
+
+    expect((await coach.client.rpc("player_files_remain", { p_player_id: id })).data).toBe(true);
+    expect((await resume(coach)).error?.code).toBe("55000");
+    expect((await videos(otherCoach).remove([video])).data).toEqual([]);
+    expect((await photos(coach).remove([photo])).data).toHaveLength(1);
+    expect((await videos(coach).remove([video])).data).toHaveLength(1);
+    expect((await coach.client.rpc("player_files_remain", { p_player_id: id })).data).toBe(false);
+    for (const user of [guardian, manager]) {
+      expect((await resume(user)).error?.code).toBe(DENIED);
+    }
+    expect((await resume(coach)).error).toBeNull();
+    // 再開しても、写真への同意はもう一度必要
+    expect((await photos(coach).upload(pathFor(id), image)).error).not.toBeNull();
+  });
+
+  it("終了から1年たった選手と、ほかに選手のいない保護者だけが自動で消える", async () => {
+    const [alone, shared] = await Promise.all([
+      createUser("1人だけの保護者", ["guardian"]),
+      createUser("きょうだいの保護者", ["guardian"]),
+    ]);
+    const yearsAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const create = async (guardianUser: TestUser, endedAt: string | null) => {
+      const id = await createPlayer("終了した選手", { coach, guardian: guardianUser });
+      await admin.from("players").update({ ended_at: endedAt }).eq("id", id);
+      return id;
+    };
+    const [old, oldShared, recent, current] = await Promise.all([
+      create(alone, yearsAgo(367)),
+      create(shared, yearsAgo(367)),
+      create(shared, yearsAgo(360)),
+      create(shared, null),
+    ]);
+    const withFile = await createPlayer("消し残し", { coach, guardian });
+    await admin.storage.from("photos").upload(pathFor(withFile), image);
+    await admin.from("players").update({ ended_at: yearsAgo(367) }).eq("id", withFile);
+
+    runSql("select private.purge_ended_players()");
+    const ids = [old, oldShared, recent, current, withFile];
+    const { data } = await admin.from("players").select("id").in("id", ids);
+    expect(data!.map((row) => row.id).sort()).toEqual([recent, current, withFile].sort());
+    expect((await admin.auth.admin.getUserById(alone.id)).data.user).toBeNull();
+    expect((await admin.auth.admin.getUserById(shared.id)).data.user).not.toBeNull();
+    expect((await admin.auth.admin.getUserById(coach.id)).data.user).not.toBeNull();
+    expect(runSql("select count(*) from cron.job where jobname = 'purge-ended-players'")).toBe("1");
   });
 });

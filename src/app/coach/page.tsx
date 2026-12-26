@@ -7,10 +7,12 @@ import { requireRole } from "@/lib/viewer";
 
 export default async function CoachPage() {
   const viewer = await requireRole("coach");
-  const [players, waiting] = await Promise.all([
+  const [allPlayers, waiting] = await Promise.all([
     listCoachPlayers(viewer.id),
     listUnreviewed(viewer.id),
   ]);
+  const players = allPlayers.filter((player) => !player.ended_at);
+  const ended = allPlayers.filter((player) => player.ended_at);
   const today = todayInTokyo();
   return (
     <div className="space-y-6">
@@ -79,6 +81,23 @@ export default async function CoachPage() {
           );
         })}
       </ul>
+      {ended.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold">指導を終了した選手</h2>
+          <ul className="card divide-y divide-slate-200">
+            {ended.map(({ id, name }) => (
+              <li key={id}>
+                <Link
+                  href={`/coach/players/${id}`}
+                  className="flex min-h-11 items-center font-bold text-brand underline"
+                >
+                  {name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

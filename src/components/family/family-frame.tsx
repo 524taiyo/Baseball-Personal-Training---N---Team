@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { EmptyCard } from "@/components/ui";
+import { EmptyCard, Notice } from "@/components/ui";
 import { listGuardianPlayers } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
@@ -8,6 +8,7 @@ const tabs = [
   { path: "/family", label: "いまの練習" },
   { path: "/family/history", label: "これまで" },
   { path: "/family/videos", label: "動画" },
+  { path: "/family/photos", label: "写真" },
   { path: "/family/profile", label: "プロフィール" },
 ] as const;
 
@@ -19,7 +20,7 @@ export async function FamilyFrame({
 }: {
   path: (typeof tabs)[number]["path"];
   requested: string | string[] | undefined;
-  children: (player: { id: string; name: string }) => Promise<ReactNode>;
+  children: (player: { id: string; name: string; ended_at: string | null }) => Promise<ReactNode>;
 }) {
   const viewer = await requireRole("guardian");
   const players = await listGuardianPlayers(viewer.id);
@@ -68,6 +69,11 @@ export async function FamilyFrame({
           </Link>
         ))}
       </nav>
+      {player.ended_at && (
+        <Notice>
+          指導は終了しました。写真と動画は消去し、その他の情報は終了から1年後に消えます。
+        </Notice>
+      )}
       {await children(player)}
     </div>
   );

@@ -86,7 +86,9 @@ erDiagram
   TRAINING_MENUS ||--o{ TRAINING_ASSIGNMENT_ITEMS : used_in
   PLAYERS ||--o{ VIDEO_SUBMISSIONS : has
   TRAINING_MENUS ||--o{ VIDEO_SUBMISSIONS : for
-  PLAYERS ||--o{ BODY_PHOTOS : has
+  PLAYERS ||--o{ PHOTO_CONSENTS : has
+  PLAYERS ||--o{ PHOTO_SESSIONS : has
+  PHOTO_SESSIONS ||--o{ BODY_PHOTOS : contains
 ```
 
 | 導入 | テーブル |
@@ -94,10 +96,13 @@ erDiagram
 | Phase 2 | Users, Coaches, Guardians, Players, 両Relationships, Invitations, PlayerIssues, TrainingMenus（初期データ）, TrainingAssignments, TrainingAssignmentItems |
 | Phase 3 | Tags, Videos（1本を複数のメニューで使う）, TrainingMenuTags, PlayerIssueTags |
 | Phase 4 | VideoSubmissions（コーチの返信を含む） |
-| Phase 5 | BodyPhotos（評価記録の持ち方もここで設計） |
+| Phase 5 | PhotoConsents（説明文の版と日時）, PhotoSessions（撮影日と評価）, BodyPhotos（向きごとの写真） |
 
 - 動画は選手とメニューの組に紐付ける。別の週に配信しても続きとして扱い、最新と前回の2本だけを残す。返信は1本に1つなので、提出と同じ表に持つ。
 - 動画は期限付きの送り先へブラウザから直接送る。再生用のURLは15分で無効になる。大きさ・形式・配信中かどうかはDBと保存場所でも確かめる。10秒の上限だけは画面側の確認による。
+- 写真はブラウザで縮小し、サーバーで付加情報（撮影場所など）を取り除いてから保存する。写真を見られるのは担当コーチと保護者だけで、管理者という役割だけでは見られない。
+- 写真を消すときは、先にファイルを消し、残っていないことをDBが確かめてから記録を消す。
+- 指導の終了は `players.ended_at` で表す。終了から1年後に、毎日動く処理（pg_cron）が選手の情報と、ほかに選手のいない保護者のアカウントを消す。ファイルが残る選手は対象にしない。
 - 共通メニューを編集すると、過去の配信の表示も変わる（決定）。配信時の内容は複製しない。
 
 ## 5. セキュリティ方針（Phase 2〜）

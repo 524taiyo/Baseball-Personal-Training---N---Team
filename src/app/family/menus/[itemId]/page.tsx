@@ -59,7 +59,7 @@ export default async function MenuPage({ params }: PageProps<"/family/menus/[ite
           <p className="mt-2 whitespace-pre-wrap">{assignment.comment}</p>
         </section>
       )}
-      {status === "active" && (
+      {status === "active" && !assignment.player.ended_at && (
         <SubmitVideo
           itemId={item.id}
           replaces={replaced && formatDateTime(replaced.created_at)}

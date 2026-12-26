@@ -99,3 +99,13 @@ export function dateFromToday(days: number): string {
   today.setUTCDate(today.getUTCDate() + days);
   return today.toISOString().slice(0, 10);
 }
+
+/** 画面やAPIから呼べない処理を、テスト用DBの中で直接動かす */
+export function runSql(sql: string): string {
+  const container = execFileSync("docker", ["ps", "--filter", "name=supabase_db_", "--format", "{{.Names}}"], {
+    encoding: "utf8",
+  }).trim();
+  return execFileSync("docker", ["exec", container, "psql", "-U", "postgres", "-Atc", sql], {
+    encoding: "utf8",
+  }).trim();
+}

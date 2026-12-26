@@ -6,11 +6,11 @@ import {
   useId,
   useRef,
   useState,
-  useSyncExternalStore,
   type ChangeEvent,
 } from "react";
 import { completeUpload, prepareUpload } from "@/actions/submissions";
 import { FieldError, Notice } from "@/components/ui";
+import { usePrepared } from "@/components/use-prepared";
 import { MAX_SECONDS, validateDuration, validateFile } from "@/lib/submissions";
 
 type State =
@@ -23,12 +23,7 @@ const FAILED = "送信できませんでした。電波のよい場所で、も�
 export function SubmitVideo({ itemId, replaces }: { itemId: string; replaces?: string }) {
   const router = useRouter();
   const inputId = useId();
-  // 画面の準備が終わる前に選んだ動画は受け取れないため、それまで選べないようにする
-  const prepared = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
+  const prepared = usePrepared();
   const previewUrl = useRef<string>(undefined);
   const [state, setState] = useState<State>({ step: "idle" });
   const [error, setError] = useState<string>();

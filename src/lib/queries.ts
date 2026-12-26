@@ -23,7 +23,7 @@ export async function listCoachPlayers(coachId: string) {
   const { data, error } = await supabase
     .from("players")
     .select(
-      `id, name, positions,
+      `id, name, positions, ended_at,
        coach_players!inner (coach_id),
        issues:player_issues (id, description),
        assignments:training_assignments (start_date, end_date, canceled_at)`,
@@ -38,7 +38,7 @@ export async function listGuardianPlayers(guardianId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("players")
-    .select("id, name, guardian_players!inner (guardian_id)")
+    .select("id, name, ended_at, guardian_players!inner (guardian_id)")
     .eq("guardian_players.guardian_id", guardianId)
     .order("name");
   if (error) throw error;
@@ -52,7 +52,7 @@ export async function getPlayer(playerId: string) {
     .from("players")
     .select(
       `id, name, positions, throws, bats, height_cm, weight_kg,
-       current_speed_kmh, target_speed_kmh, injury_notes,
+       current_speed_kmh, target_speed_kmh, injury_notes, ended_at,
        issues:player_issues (id, category, description, created_at, tags:player_issue_tags (tag_id)),
        coaches:coach_players (profile:profiles (id, display_name)),
        guardians:guardian_players (profile:profiles (id, display_name))`,
@@ -98,7 +98,10 @@ export async function getFamilyItem(guardianId: string, itemId: string) {
          name, category, purpose, instructions, start_seconds, end_seconds,
          video:videos (youtube_id)
        ),
-       assignment:training_assignments!inner (player_id, start_date, end_date, comment, canceled_at)`,
+       assignment:training_assignments!inner (
+         player_id, start_date, end_date, comment, canceled_at,
+         player:players (ended_at)
+       )`,
     )
     .eq("id", itemId)
     .maybeSingle();
@@ -239,6 +242,51 @@ export async function listUnreviewed(coachId: string) {
     .is("feedback", null)
     .not("storage_path", "is", null)
     .order("created_at");
+  if (error) throw error;
+  return data;
+}
+
+export async function getPhotoConsent(playerId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("photo_consents")
+    .select("version, agreed_at")
+    .eq("player_id", playerId)
+    .is("withdrawn_at", null)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+/** 撮影日ごとの写真と評価（新しい順）。写真には15分だけ有効なURLを付ける */
+export async function listPhotoSessions(playerId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("photo_sessions")
+    .select("id, taken_on, evaluation, photos:body_photos (angle, storage_path)")
+    .eq("player_id", playerId)
+    .order("taken_on", { ascending: false });
+  if (error) throw error;
+  const paths = data.flatMap(({ photos }) => photos.map(({ storage_path }) => storage_path));
+  const signed =
+    paths.length > 0
+      ? await supabase.storage.from("photos").createSignedUrls(paths, 15 * 60)
+      : { data: [], error: null };
+  if (signed.error) throw signed.error;
+  return data.map((session) => ({
+    ...session,
+    photos: session.photos.map(({ angle, storage_path }) => ({
+      angle,
+      url: signed.data.find(({ path }) => path === storage_path)?.signedUrl,
+    })),
+  }));
+}
+export type PhotoSession = Awaited<ReturnType<typeof listPhotoSessions>>[number];
+
+/** 指導を終えた選手の写真・動画ファイルが、消し切れずに残っているか */
+export async function playerFilesRemain(playerId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("player_files_remain", { p_player_id: playerId });
   if (error) throw error;
   return data;
 }

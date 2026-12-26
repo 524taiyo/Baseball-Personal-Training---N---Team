@@ -4,12 +4,14 @@ import { BackLink } from "@/components/back-link";
 import { CancelButton } from "@/components/coach/cancel-button";
 import { IssueEditor } from "@/components/coach/issue-editor";
 import { InviteButton } from "@/components/invite-button";
+import { EndCoachingButton, EndedActions } from "@/components/photo/photo-controls";
 import { AssignmentSummary } from "@/components/player/assignment-summary";
 import { PlayerProfile } from "@/components/player/player-profile";
 import { DrillLinks } from "@/components/video/submissions";
 import { Notice } from "@/components/ui";
 import { formatPeriod, groupAssignments, todayInTokyo } from "@/lib/assignments";
-import { getCoachPlayer, listAssignments, listSubmissions, listTags, type AssignmentDetail } from "@/lib/queries";
+import { getCoachPlayer, listAssignments, listSubmissions, listTags, playerFilesRemain, type AssignmentDetail } from "@/lib/queries";
+import { formatDateTime } from "@/lib/submissions";
 import { requireRole } from "@/lib/viewer";
 
 export default async function PlayerPage({
@@ -21,6 +23,8 @@ export default async function PlayerPage({
   if (!player) notFound();
   const { delivered, canceled } = await searchParams;
   const { active, upcoming } = groupAssignments(await listAssignments(player.id), todayInTokyo());
+
+  const filesRemain = player.ended_at !== null && (await playerFilesRemain(player.id));
 
   const card = (assignment: AssignmentDetail) => (
     <article key={assignment.id} className="card space-y-4">
@@ -41,9 +45,22 @@ export default async function PlayerPage({
       </div>
       {delivered === "1" && <Notice>{player.name}さんに練習メニューを配信しました。</Notice>}
       {canceled === "1" && <Notice>配信を取り消しました。</Notice>}
-      <Link href={`/coach/players/${player.id}/assign`} className="btn-primary w-full">
-        練習メニューを作成する
-      </Link>
+      {player.ended_at ? (
+        <section className="card space-y-3">
+          <h2 className="font-bold">指導を終了しています</h2>
+          <p>
+            {formatDateTime(player.ended_at)}に終了しました。
+            {filesRemain
+              ? "写真か動画の一部が、まだ消えていません。下のボタンでもう一度消してください。"
+              : "写真と動画は消去済みです。その他の情報は、終了から1年後に自動で消えます。"}
+          </p>
+          <EndedActions playerId={player.id} filesRemain={filesRemain} />
+        </section>
+      ) : (
+        <Link href={`/coach/players/${player.id}/assign`} className="btn-primary w-full">
+          練習メニューを作成する
+        </Link>
+      )}
 
       <section className="space-y-3">
         <h2 className="text-lg font-bold">配信中のメニュー</h2>
@@ -71,6 +88,10 @@ export default async function PlayerPage({
           href={(menuId) => `/coach/players/${player.id}/videos/${menuId}`}
         />
       </section>
+
+      <Link href={`/coach/players/${player.id}/photos`} className="btn-secondary w-full">
+        身体写真と評価を見る
+      </Link>
 
       <section className="space-y-3">
         <h2 className="text-lg font-bold">課題</h2>
@@ -109,6 +130,12 @@ export default async function PlayerPage({
           />
         </div>
       </section>
+      {!player.ended_at && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold">指導の終了</h2>
+          <EndCoachingButton playerId={player.id} playerName={player.name} />
+        </section>
+      )}
     </div>
   );
 }
