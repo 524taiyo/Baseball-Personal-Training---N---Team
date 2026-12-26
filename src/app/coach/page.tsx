@@ -1,15 +1,39 @@
 import Link from "next/link";
 import { EmptyCard } from "@/components/ui";
 import { formatDate, groupAssignments, todayInTokyo } from "@/lib/assignments";
-import { listCoachPlayers } from "@/lib/queries";
+import { listCoachPlayers, listUnreviewed } from "@/lib/queries";
+import { formatDateTime } from "@/lib/submissions";
 import { requireRole } from "@/lib/viewer";
 
 export default async function CoachPage() {
   const viewer = await requireRole("coach");
-  const players = await listCoachPlayers(viewer.id);
+  const [players, waiting] = await Promise.all([
+    listCoachPlayers(viewer.id),
+    listUnreviewed(viewer.id),
+  ]);
   const today = todayInTokyo();
   return (
     <div className="space-y-6">
+      {waiting.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold">未確認の動画（{waiting.length}件）</h2>
+          <ul className="card divide-y divide-slate-200">
+            {waiting.map(({ id, menu_id, created_at, menu, player }) => (
+              <li key={id}>
+                <Link
+                  href={`/coach/players/${player.id}/videos/${menu_id}`}
+                  className="block py-3 hover:bg-slate-50"
+                >
+                  <span className="block font-bold text-brand underline">
+                    {player.name}：{menu?.name}
+                  </span>
+                  <span className="text-sm text-slate-600">{formatDateTime(created_at)}に提出</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">担当選手</h1>
         <Link href="/coach/players/new" className="btn-primary">

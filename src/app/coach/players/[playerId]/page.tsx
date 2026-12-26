@@ -6,9 +6,10 @@ import { IssueEditor } from "@/components/coach/issue-editor";
 import { InviteButton } from "@/components/invite-button";
 import { AssignmentSummary } from "@/components/player/assignment-summary";
 import { PlayerProfile } from "@/components/player/player-profile";
+import { DrillLinks } from "@/components/video/submissions";
 import { Notice } from "@/components/ui";
 import { formatPeriod, groupAssignments, todayInTokyo } from "@/lib/assignments";
-import { getCoachPlayer, listAssignments, listTags, type AssignmentDetail } from "@/lib/queries";
+import { getCoachPlayer, listAssignments, listSubmissions, listTags, type AssignmentDetail } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
 export default async function PlayerPage({
@@ -61,6 +62,15 @@ export default async function PlayerPage({
       <Link href={`/coach/players/${player.id}/history`} className="btn-secondary w-full">
         過去の配信を見る
       </Link>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">提出された動画</h2>
+        <DrillLinks
+          submissions={await listSubmissions(player.id)}
+          side="coach"
+          href={(menuId) => `/coach/players/${player.id}/videos/${menuId}`}
+        />
+      </section>
 
       <section className="space-y-3">
         <h2 className="text-lg font-bold">課題</h2>

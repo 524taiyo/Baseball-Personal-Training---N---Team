@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/viewer";
 const tabs = [
   { path: "/family", label: "いまの練習" },
   { path: "/family/history", label: "これまで" },
+  { path: "/family/videos", label: "動画" },
   { path: "/family/profile", label: "プロフィール" },
 ] as const;
 
@@ -57,7 +58,7 @@ export async function FamilyFrame({
             key={tab.path}
             href={`${tab.path}?player=${player.id}`}
             aria-current={tab.path === path ? "page" : undefined}
-            className={`flex min-h-11 flex-1 items-center justify-center border-b-4 text-sm font-bold ${
+            className={`flex min-h-11 flex-auto items-center justify-center border-b-4 text-sm font-bold ${
               tab.path === path
                 ? "border-brand text-brand-dark"
                 : "border-transparent text-slate-600 hover:bg-slate-100"

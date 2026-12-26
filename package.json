@@ -1,6 +1,6 @@
 {
   "name": "baseball-personal-training",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "engines": {
     "node": ">=20.9.0"
@@ -14,7 +14,7 @@
     "test": "vitest run src",
     "test:e2e": "playwright test",
     "test:access": "vitest run tests",
-    "db:start": "supabase start -x studio,imgproxy,logflare,vector,edge-runtime,realtime,storage-api,mailpit,supavisor",
+    "db:start": "supabase start -x studio,imgproxy,logflare,vector,edge-runtime,realtime,mailpit,supavisor",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts"
   },

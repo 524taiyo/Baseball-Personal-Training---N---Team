@@ -1,9 +1,12 @@
 import { BackLink } from "@/components/back-link";
 import { SegmentPlayer } from "@/components/menu/segment-player";
+import { SubmitVideo } from "@/components/video/submit-video";
+import { Submissions } from "@/components/video/submissions";
 import { EmptyCard } from "@/components/ui";
 import { statusOf, todayInTokyo } from "@/lib/assignments";
 import { categoryLabels } from "@/lib/player-form";
-import { getFamilyItem } from "@/lib/queries";
+import { getFamilyItem, listDrillSubmissions } from "@/lib/queries";
+import { formatDateTime } from "@/lib/submissions";
 import { menuSegment } from "@/lib/video";
 import { requireRole } from "@/lib/viewer";
 
@@ -24,6 +27,9 @@ export default async function MenuPage({ params }: PageProps<"/family/menus/[ite
   }
   const { menu, assignment } = item;
   const segment = menuSegment(menu);
+  const submissions = await listDrillSubmissions(assignment.player_id, item.menu_id);
+  // すでに2本あるときは、次に送ると前回の動画が消える
+  const replaced = submissions.filter(({ storage_path }) => storage_path)[1];
   const ended = status === "ended";
   return (
     <article className="space-y-6">
@@ -51,6 +57,18 @@ export default async function MenuPage({ params }: PageProps<"/family/menus/[ite
         <section className="card">
           <h2 className="font-bold">コーチから</h2>
           <p className="mt-2 whitespace-pre-wrap">{assignment.comment}</p>
+        </section>
+      )}
+      {status === "active" && (
+        <SubmitVideo
+          itemId={item.id}
+          replaces={replaced && formatDateTime(replaced.created_at)}
+        />
+      )}
+      {(status === "active" || submissions.length > 0) && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold">送った動画とコーチの返信</h2>
+          <Submissions submissions={submissions} side="family" />
         </section>
       )}
     </article>

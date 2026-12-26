@@ -93,7 +93,7 @@ export async function getFamilyItem(guardianId: string, itemId: string) {
   const { data, error } = await supabase
     .from("training_assignment_items")
     .select(
-      `id,
+      `id, menu_id,
        menu:training_menus (
          name, category, purpose, instructions, start_seconds, end_seconds,
          video:videos (youtube_id)
@@ -182,6 +182,63 @@ export async function getVideo(videoId: string) {
     .eq("id", videoId)
     .order("start_seconds", { referencedTable: "training_menus" })
     .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+const SUBMISSION = `
+  id, player_id, menu_id, storage_path, created_at, feedback, feedback_at, feedback_read_at,
+  menu:training_menus (name)
+` as const;
+
+export async function listSubmissions(playerId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("video_submissions")
+    .select(SUBMISSION)
+    .eq("player_id", playerId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+/** 1つのドリルへの提出（新しい順）。動画には15分だけ有効なURLを付ける */
+export async function listDrillSubmissions(playerId: string, menuId: string) {
+  if (!isUuid(menuId)) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("video_submissions")
+    .select(SUBMISSION)
+    .eq("player_id", playerId)
+    .eq("menu_id", menuId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  const paths = data.flatMap(({ storage_path }) => storage_path ?? []);
+  const signed =
+    paths.length > 0
+      ? await supabase.storage.from("submissions").createSignedUrls(paths, 15 * 60)
+      : { data: [], error: null };
+  if (signed.error) throw signed.error;
+  return data.map((submission) => ({
+    ...submission,
+    url: signed.data.find(({ path }) => path && path === submission.storage_path)?.signedUrl,
+  }));
+}
+export type Submission = Awaited<ReturnType<typeof listDrillSubmissions>>[number];
+
+export async function listUnreviewed(coachId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("video_submissions")
+    .select(
+      `id, menu_id, created_at,
+       menu:training_menus (name),
+       player:players!inner (id, name, coach_players!inner (coach_id))`,
+    )
+    .eq("player.coach_players.coach_id", coachId)
+    .is("feedback", null)
+    .not("storage_path", "is", null)
+    .order("created_at");
   if (error) throw error;
   return data;
 }

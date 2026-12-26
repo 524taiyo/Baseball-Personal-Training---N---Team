@@ -23,7 +23,7 @@
 | LLM・音声認識 | 未定 | Phase 6 で選定 |
 
 - 状態管理、UI部品、フォームのライブラリは Phase 1 では導入しない。
-- Supabaseは有料プラン（月25ドル〜）を実データ投入前に契約する。Vercelの料金・商用利用条件は未確認で、公開の前に確認する。
+- Supabaseは有料プラン（月25ドル〜）を実データ投入前に契約する。Vercelは無料プランで試験公開する。無料プランは個人の非商用向けとされるため、指導の仕事で使い始める前に条件を確かめ、有料プランへの切り替えを判断する。
 
 ## 2. 画面構成
 
@@ -39,7 +39,7 @@ flowchart LR
   L --> Admin[管理: 利用者・全選手]
 ```
 
-動画の提出・レビューは Phase 4 で加える。
+保護者のメニュー詳細から動画を提出し、コーチは未確認の一覧から開いて返信する。返信は保護者のトップに印が付く。
 
 ## 3. ディレクトリ構成
 
@@ -84,8 +84,8 @@ erDiagram
   COACHES ||--o{ TRAINING_ASSIGNMENTS : creates
   TRAINING_ASSIGNMENTS ||--|{ TRAINING_ASSIGNMENT_ITEMS : contains
   TRAINING_MENUS ||--o{ TRAINING_ASSIGNMENT_ITEMS : used_in
-  TRAINING_ASSIGNMENT_ITEMS ||--o{ VIDEO_SUBMISSIONS : for
-  VIDEO_SUBMISSIONS ||--o{ VIDEO_REVIEWS : has
+  PLAYERS ||--o{ VIDEO_SUBMISSIONS : has
+  TRAINING_MENUS ||--o{ VIDEO_SUBMISSIONS : for
   PLAYERS ||--o{ BODY_PHOTOS : has
 ```
 
@@ -93,10 +93,11 @@ erDiagram
 |---|---|
 | Phase 2 | Users, Coaches, Guardians, Players, 両Relationships, Invitations, PlayerIssues, TrainingMenus（初期データ）, TrainingAssignments, TrainingAssignmentItems |
 | Phase 3 | Tags, Videos（1本を複数のメニューで使う）, TrainingMenuTags, PlayerIssueTags |
-| Phase 4 | VideoSubmissions, VideoReviews |
+| Phase 4 | VideoSubmissions（コーチの返信を含む） |
 | Phase 5 | BodyPhotos（評価記録の持ち方もここで設計） |
 
-- 動画は配信項目に紐付ける。選手とメニューの両方をたどれ、どの指導への提出かも残る。
+- 動画は選手とメニューの組に紐付ける。別の週に配信しても続きとして扱い、最新と前回の2本だけを残す。返信は1本に1つなので、提出と同じ表に持つ。
+- 動画は期限付きの送り先へブラウザから直接送る。再生用のURLは15分で無効になる。大きさ・形式・配信中かどうかはDBと保存場所でも確かめる。10秒の上限だけは画面側の確認による。
 - 共通メニューを編集すると、過去の配信の表示も変わる（決定）。配信時の内容は複製しない。
 
 ## 5. セキュリティ方針（Phase 2〜）

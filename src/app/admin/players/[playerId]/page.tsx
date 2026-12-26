@@ -3,8 +3,9 @@ import { BackLink } from "@/components/back-link";
 import { InviteButton } from "@/components/invite-button";
 import { AssignmentHistory, AssignmentSummary } from "@/components/player/assignment-summary";
 import { IssueList, PlayerProfile } from "@/components/player/player-profile";
+import { DrillLinks } from "@/components/video/submissions";
 import { groupAssignments, todayInTokyo } from "@/lib/assignments";
-import { getPlayer, listAssignments } from "@/lib/queries";
+import { getPlayer, listAssignments, listSubmissions } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
 export default async function AdminPlayerPage({ params }: PageProps<"/admin/players/[playerId]">) {
@@ -37,6 +38,14 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
             <AssignmentSummary assignment={assignment} />
           </article>
         ))}
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">提出された動画</h2>
+        <DrillLinks
+          submissions={await listSubmissions(player.id)}
+          side="admin"
+          href={(menuId) => `/admin/players/${player.id}/videos/${menuId}`}
+        />
       </section>
       <section className="space-y-3">
         <h2 className="text-lg font-bold">過去の配信</h2>

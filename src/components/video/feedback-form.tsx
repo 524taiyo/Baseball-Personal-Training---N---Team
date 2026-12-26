@@ -1,0 +1,62 @@
+"use client";
+
+import { useEffect } from "react";
+import { deleteSubmission, markFeedbackRead, saveFeedback } from "@/actions/submissions";
+import { ConfirmButton } from "@/components/confirm-button";
+import { FieldError, textareaClass } from "@/components/ui";
+import { useFormAction } from "@/components/use-form-action";
+
+export function FeedbackForm({ id, label, feedback }: { id: string; label: string; feedback: string | null }) {
+  const { state, pending, onSubmit } = useFormAction(saveFeedback.bind(null, id), {});
+  return (
+    <form onSubmit={onSubmit} noValidate className="space-y-2">
+      <label htmlFor={`feedback-${id}`} className="font-bold">
+        {label}への返信
+      </label>
+      <textarea
+        id={`feedback-${id}`}
+        name="feedback"
+        rows={3}
+        defaultValue={feedback ?? ""}
+        aria-invalid={Boolean(state.error)}
+        aria-describedby={state.error ? `feedback-${id}-error` : undefined}
+        className={textareaClass}
+      />
+      <FieldError id={`feedback-${id}-error`} message={state.error} />
+      <button
+        type="submit"
+        className={feedback ? "btn-secondary" : "btn-primary"}
+        disabled={pending}
+      >
+        {pending ? "送信中…" : feedback ? "返信を直して送る" : "返信を送る"}
+      </button>
+      {state.savedAt && !state.error && (
+        <p role="status" className="font-bold text-brand-dark">
+          返信を送りました。
+        </p>
+      )}
+    </form>
+  );
+}
+
+export function DeleteSubmissionButton({ id, label, hasFeedback }: { id: string; label: string; hasFeedback: boolean }) {
+  return (
+    <ConfirmButton
+      label="この動画を消す"
+      title={`${label}の動画を消しますか？`}
+      body={`元に戻すことはできません。${hasFeedback ? "コーチの返信は残ります。" : ""}`}
+      confirmLabel="消す"
+      keepLabel="残す"
+      onConfirm={() => deleteSubmission(id)}
+    />
+  );
+}
+
+/** 返信が画面に出たら既読にする */
+export function MarkRead({ ids }: { ids: string[] }) {
+  const key = ids.join();
+  useEffect(() => {
+    if (key) void markFeedbackRead(key.split(","));
+  }, [key]);
+  return null;
+}

@@ -319,6 +319,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"video_submissions": {
+                  Row: {
+                    "created_at": string,"feedback": string | null,"feedback_at": string | null,"feedback_by": string | null,"feedback_read_at": string | null,"id": string,"menu_id": string,"player_id": string,"storage_path": string | null,"submitted_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"feedback"?: string | null,"feedback_at"?: string | null,"feedback_by"?: string | null,"feedback_read_at"?: string | null,"id"?: string,"menu_id": string,"player_id": string,"storage_path"?: string | null,"submitted_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"feedback"?: string | null,"feedback_at"?: string | null,"feedback_by"?: string | null,"feedback_read_at"?: string | null,"id"?: string,"menu_id"?: string,"player_id"?: string,"storage_path"?: string | null,"submitted_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "video_submissions_feedback_by_fkey"
+      columns: ["feedback_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "video_submissions_menu_id_fkey"
+      columns: ["menu_id"]
+isOneToOne: false
+      referencedRelation: "training_menus"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "video_submissions_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: false
+      referencedRelation: "players"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "video_submissions_submitted_by_fkey"
+      columns: ["submitted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"videos": {
                   Row: {
                     "created_at": string,"id": string,"source": Database["public"]['Enums']["video_source"],"terms_confirmed": boolean,"title": string,"updated_at": string,"youtube_id": string
@@ -354,11 +392,23 @@ isOneToOne: false
 "create_player":
 { Args: { "p_bats": Database["public"]['Enums']["batting_side"],"p_current_speed_kmh": number,"p_height_cm": number,"p_injury_notes": string,"p_name": string,"p_positions": (string)[],"p_target_speed_kmh": number,"p_throws": Database["public"]['Enums']["throwing_hand"],"p_weight_kg": number }; Returns: string
                            },
+"delete_submission":
+{ Args: { "p_submission_id": string }; Returns: undefined
+                           },
+"mark_feedback_read":
+{ Args: { "p_submission_ids": (string)[] }; Returns: undefined
+                           },
+"save_feedback":
+{ Args: { "p_feedback": string,"p_submission_id": string }; Returns: undefined
+                           },
 "save_issue":
 { Args: { "p_category": Database["public"]['Enums']["menu_category"],"p_description": string,"p_issue_id"?: string,"p_player_id": string,"p_tag_ids": (string)[] }; Returns: string
                            },
 "save_menu":
 { Args: { "p_category": Database["public"]['Enums']["menu_category"],"p_end_seconds"?: number,"p_instructions": (string)[],"p_menu_id"?: string,"p_name": string,"p_purpose": string,"p_start_seconds"?: number,"p_tag_ids": (string)[],"p_video_id"?: string }; Returns: string
+                           },
+"submit_video":
+{ Args: { "p_path": string }; Returns: string
                            }
           }
           Enums: {

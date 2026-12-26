@@ -3,18 +3,38 @@ import { FamilyFrame } from "@/components/family/family-frame";
 import { EmptyCard } from "@/components/ui";
 import { formatDate, formatPeriod, groupAssignments, todayInTokyo } from "@/lib/assignments";
 import { categoryLabels } from "@/lib/player-form";
-import { listFamilyAssignments } from "@/lib/queries";
+import { listFamilyAssignments, listSubmissions } from "@/lib/queries";
+import { groupByMenu, isUnread } from "@/lib/submissions";
 
 export default async function FamilyPage({ searchParams }: PageProps<"/family">) {
   return (
     <FamilyFrame path="/family" requested={(await searchParams).player}>
       {async (player) => {
-        const { active, upcoming } = groupAssignments(
-          await listFamilyAssignments(player.id),
-          todayInTokyo(),
-        );
+        const [assignments, submissions] = await Promise.all([
+          listFamilyAssignments(player.id),
+          listSubmissions(player.id),
+        ]);
+        const { active, upcoming } = groupAssignments(assignments, todayInTokyo());
+        const unread = groupByMenu(submissions.filter(isUnread)).map(([first]) => first!);
         return (
           <>
+            {unread.length > 0 && (
+              <section className="rounded-xl bg-brand-soft p-4">
+                <h2 className="font-bold text-brand-dark">コーチから返信が届いています</h2>
+                <ul>
+                  {unread.map(({ menu_id, menu }) => (
+                    <li key={menu_id}>
+                      <Link
+                        href={`/family/videos/${menu_id}?player=${player.id}`}
+                        className="inline-flex min-h-11 items-center font-bold text-brand underline"
+                      >
+                        {menu?.name}の返信を読む
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {active ? (
               <>
                 <section className="card space-y-3">

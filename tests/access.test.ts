@@ -68,6 +68,7 @@ const TABLES = [
   "videos",
   "training_menu_tags",
   "player_issue_tags",
+  "video_submissions",
 ] as const;
 
 describe("未ログイン", () => {
@@ -408,5 +409,109 @@ describe("メニュー・動画・タグ", () => {
     expect((await guardian.client.from("tags").select("id")).data).toEqual([]);
     expect((await save(coach, [])).error).toBeNull();
     expect((await read(coach)).data).toEqual([]);
+  });
+});
+
+describe("練習動画", () => {
+  const bucket = (user: { client: Client }) => user.client.storage.from("submissions");
+  const video = new Blob(["dummy"], { type: "video/mp4" });
+  const pathFor = (playerId: string, menuId: string) =>
+    `${playerId}/${menuId}/${crypto.randomUUID()}.mp4`;
+  const upload = (user: { client: Client }, path: string, body = video) =>
+    bucket(user).upload(path, body, { contentType: body.type });
+  async function submit(user: TestUser) {
+    const path = pathFor(player, menus[0]!);
+    expect((await upload(user, path)).error).toBeNull();
+    const { data, error } = await user.client.rpc("submit_video", { p_path: path });
+    expect(error).toBeNull();
+    return { id: data!, path };
+  }
+
+  it("自分の子の配信中のドリルにだけ、決めた形式で送れる", async () => {
+    for (const user of [otherGuardian, coach, manager, nobody, { client: anonymous() }]) {
+      expect((await upload(user, pathFor(player, menus[0]!))).error).not.toBeNull();
+    }
+    const denied = [
+      pathFor(player, menus[2]!), // 配信していないドリル
+      pathFor(otherPlayer, menus[0]!),
+      `${player}/x.mp4`,
+      `${player}/${menus[0]}/../../${otherPlayer}/${crypto.randomUUID()}.mp4`,
+    ];
+    for (const path of denied) expect((await upload(guardian, path)).error).not.toBeNull();
+    const image = new Blob(["x"], { type: "image/png" });
+    expect((await upload(guardian, pathFor(player, menus[0]!), image)).error).not.toBeNull();
+    // 動画を送らずに、記録だけを作ることはできない
+    const missing = await guardian.client.rpc("submit_video", { p_path: pathFor(player, menus[0]!) });
+    expect(missing.error?.code).toBe("P0002");
+  });
+
+  it("関係者だけが動画と記録を見られ、他の人は消すこともできない", async () => {
+    const { id, path } = await submit(guardian);
+    for (const user of [guardian, coach, manager]) {
+      expect((await bucket(user).createSignedUrl(path, 60)).error).toBeNull();
+      expect((await user.client.from("video_submissions").select("id").eq("id", id)).data).toHaveLength(1);
+    }
+    for (const user of [otherGuardian, otherCoach, nobody]) {
+      expect((await bucket(user).createSignedUrl(path, 60)).error).not.toBeNull();
+      expect((await bucket(user).download(path)).error).not.toBeNull();
+      expect((await user.client.from("video_submissions").select("id").eq("id", id)).data).toEqual([]);
+    }
+    expect((await bucket({ client: anonymous() }).download(path)).error).not.toBeNull();
+    for (const user of [otherGuardian, otherCoach, coach, manager]) {
+      expect((await bucket(user).remove([path])).data ?? []).toEqual([]);
+      const remove = await user.client.rpc("delete_submission", { p_submission_id: id });
+      expect(remove.error?.code).toBe(DENIED);
+    }
+    expect((await bucket(guardian).download(path)).error).toBeNull();
+  });
+
+  it("返信できるのは担当コーチだけで、既読にできるのは保護者だけ", async () => {
+    const { id } = await submit(guardian);
+    const reply = (user: TestUser) =>
+      user.client.rpc("save_feedback", { p_submission_id: id, p_feedback: "よい動き" });
+    for (const user of [guardian, otherCoach, manager]) {
+      expect((await reply(user)).error?.code).toBe(DENIED);
+    }
+    expect((await reply(coach)).error).toBeNull();
+    const readAt = async () =>
+      (await admin.from("video_submissions").select("feedback_read_at").eq("id", id).single()).data!
+        .feedback_read_at;
+    const read = (user: TestUser) =>
+      user.client.rpc("mark_feedback_read", { p_submission_ids: [id] });
+    await read(otherGuardian);
+    await read(coach);
+    expect(await readAt()).toBeNull();
+    await read(guardian);
+    expect(await readAt()).not.toBeNull();
+    // 返信を直すと未読に戻る
+    await reply(coach);
+    expect(await readAt()).toBeNull();
+    const direct = await guardian.client
+      .from("video_submissions")
+      .update({ feedback: "改ざん" } as never)
+      .eq("id", id);
+    expect(direct.error?.code).toBe(DENIED);
+  });
+
+  it("動画は最新と前回の2本だけが残り、返信は消えない", async () => {
+    const [first, second, third] = [await submit(guardian), await submit(guardian), await submit(guardian)];
+    const { data } = await guardian.client
+      .from("video_submissions")
+      .select("id, storage_path")
+      .eq("player_id", player)
+      .not("storage_path", "is", null);
+    expect(data!.map((row) => row.id).sort()).toEqual([second.id, third.id].sort());
+    const old = await admin.from("video_submissions").select("id").eq("id", first.id);
+    expect(old.data).toHaveLength(1);
+
+    await coach.client.rpc("save_feedback", { p_submission_id: third.id, p_feedback: "よい" });
+    for (const { id } of [second, third]) {
+      expect((await guardian.client.rpc("delete_submission", { p_submission_id: id })).error).toBeNull();
+    }
+    const left = await admin
+      .from("video_submissions")
+      .select("id, storage_path, feedback")
+      .in("id", [second.id, third.id]);
+    expect(left.data).toEqual([{ id: third.id, storage_path: null, feedback: "よい" }]);
   });
 });
