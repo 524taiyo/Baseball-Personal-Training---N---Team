@@ -379,14 +379,14 @@ isOneToOne: false
                   ]
                 },"training_menus": {
                   Row: {
-                    "archived_at": string | null,"category": Database["public"]['Enums']["menu_category"],"created_at": string,"end_seconds": number | null,"id": string,"instructions": (string)[],"name": string,"purpose": string,"start_seconds": number | null,"updated_at": string,"video_id": string | null
+                    "archived_at": string | null,"areas": (Database["public"]['Enums']["menu_area"])[],"category": Database["public"]['Enums']["menu_category"] | null,"created_at": string,"end_seconds": number | null,"id": string,"instructions": (string)[],"name": string,"purpose": string,"start_seconds": number | null,"updated_at": string,"video_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"category": Database["public"]['Enums']["menu_category"],"created_at"?: string,"end_seconds"?: number | null,"id"?: string,"instructions": (string)[],"name": string,"purpose": string,"start_seconds"?: number | null,"updated_at"?: string,"video_id"?: string | null
+                    "archived_at"?: string | null,"areas": (Database["public"]['Enums']["menu_area"])[],"category"?: Database["public"]['Enums']["menu_category"] | null,"created_at"?: string,"end_seconds"?: number | null,"id"?: string,"instructions": (string)[],"name": string,"purpose": string,"start_seconds"?: number | null,"updated_at"?: string,"video_id"?: string | null
                   }
                   Update: {
-                    "archived_at"?: string | null,"category"?: Database["public"]['Enums']["menu_category"],"created_at"?: string,"end_seconds"?: number | null,"id"?: string,"instructions"?: (string)[],"name"?: string,"purpose"?: string,"start_seconds"?: number | null,"updated_at"?: string,"video_id"?: string | null
+                    "archived_at"?: string | null,"areas"?: (Database["public"]['Enums']["menu_area"])[],"category"?: Database["public"]['Enums']["menu_category"] | null,"created_at"?: string,"end_seconds"?: number | null,"id"?: string,"instructions"?: (string)[],"name"?: string,"purpose"?: string,"start_seconds"?: number | null,"updated_at"?: string,"video_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -527,7 +527,7 @@ isOneToOne: false
 { Args: { "p_category": Database["public"]['Enums']["menu_category"],"p_description": string,"p_issue_id"?: string,"p_player_id": string,"p_tag_ids": (string)[] }; Returns: string
                            },
 "save_menu":
-{ Args: { "p_category": Database["public"]['Enums']["menu_category"],"p_end_seconds"?: number,"p_instructions": (string)[],"p_menu_id"?: string,"p_name": string,"p_purpose": string,"p_start_seconds"?: number,"p_tag_ids": (string)[],"p_video_id"?: string }; Returns: string
+{ Args: { "p_areas": (Database["public"]['Enums']["menu_area"])[],"p_end_seconds"?: number,"p_instructions": (string)[],"p_menu_id"?: string,"p_name": string,"p_purpose": string,"p_start_seconds"?: number,"p_tag_ids": (string)[],"p_video_id"?: string }; Returns: string
                            },
 "save_photo":
 { Args: { "p_angle": Database["public"]['Enums']["photo_angle"],"p_path": string,"p_taken_on": string }; Returns: string
@@ -549,7 +549,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "admin"|"coach"|"guardian","batting_side": "right"|"left"|"both","invitation_kind": "owner"|"coach"|"guardian"|"password_reset","menu_category": "technical"|"physical","photo_angle": "front"|"side"|"back","throwing_hand": "right"|"left","video_source": "own"|"other"
+            "app_role": "admin"|"coach"|"guardian","batting_side": "right"|"left"|"both","invitation_kind": "owner"|"coach"|"guardian"|"password_reset","menu_area": "pitching"|"conditioning"|"batting"|"fielding","menu_category": "technical"|"physical","photo_angle": "front"|"side"|"back","throwing_hand": "right"|"left","video_source": "own"|"other"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -669,7 +669,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["admin", "coach", "guardian"],"batting_side": ["right", "left", "both"],"invitation_kind": ["owner", "coach", "guardian", "password_reset"],"menu_category": ["technical", "physical"],"photo_angle": ["front", "side", "back"],"throwing_hand": ["right", "left"],"video_source": ["own", "other"]
+            "app_role": ["admin", "coach", "guardian"],"batting_side": ["right", "left", "both"],"invitation_kind": ["owner", "coach", "guardian", "password_reset"],"menu_area": ["pitching", "conditioning", "batting", "fielding"],"menu_category": ["technical", "physical"],"photo_angle": ["front", "side", "back"],"throwing_hand": ["right", "left"],"video_source": ["own", "other"]
           }
         }
 } as const

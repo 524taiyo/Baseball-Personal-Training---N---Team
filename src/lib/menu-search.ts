@@ -1,11 +1,11 @@
-import type { Enums } from "./database.types";
+import type { MenuArea } from "./menu-areas";
 
-type Searchable = { id: string; category: Enums<"menu_category">; tags: { tag_id: string }[] };
-export type MenuFilter = { category: Enums<"menu_category"> | null; tagIds: string[] };
+type Searchable = { id: string; areas: MenuArea[]; tags: { tag_id: string }[] };
+export type MenuFilter = { area: MenuArea | null; tagIds: string[] };
 
 /**
- * 選んだタグのどれか1つでも付いたメニューを、一致の多い順に返す。
- * 選択済みのメニューは、条件に合わなくても一覧に残す。
+ * 開いている分野のうち、選んだタグのどれか1つでも付いたメニューを、一致の多い順に返す。
+ * 選択済みのメニューは、タグに合わなくても一覧に残す。
  */
 export function searchMenus<T extends Searchable>(
   menus: T[],
@@ -16,9 +16,8 @@ export function searchMenus<T extends Searchable>(
   return menus
     .filter(
       (menu) =>
-        selectedIds.includes(menu.id) ||
-        ((!filter.category || menu.category === filter.category) &&
-          (filter.tagIds.length === 0 || matches(menu) > 0)),
+        (!filter.area || menu.areas.includes(filter.area)) &&
+        (filter.tagIds.length === 0 || matches(menu) > 0 || selectedIds.includes(menu.id)),
     )
     .sort((a, b) => matches(b) - matches(a));
 }

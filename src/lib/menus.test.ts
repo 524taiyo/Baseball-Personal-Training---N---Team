@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { areaNames, countAreas, groupByArea, type MenuArea } from "./menu-areas";
 import { parseMenu, parseVideo } from "./menu-form";
 import { searchMenus } from "./menu-search";
 import { embedUrl, formatTime, parseTime, parseYouTubeId } from "./video";
@@ -40,10 +41,13 @@ describe("YouTubeのURL", () => {
 });
 
 describe("時間", () => {
-  it.each([["0:15", 15], ["1:05", 65], ["65", 65], ["１：０５", 65], ["1:02:03", 3723]])(
-    "%s を秒にする",
-    (text, seconds) => expect(parseTime(text)).toBe(seconds),
-  );
+  it.each([
+    ["0:15", 15],
+    ["1:05", 65],
+    ["65", 65],
+    ["１：０５", 65],
+    ["1:02:03", 3723],
+  ])("%s を秒にする", (text, seconds) => expect(parseTime(text)).toBe(seconds));
   it.each(["", "abc", "1:70", "-5", "1.5", "1:2:3:4"])("%s は受け付けない", (text) => {
     expect(parseTime(text)).toBeNull();
   });
@@ -54,7 +58,7 @@ describe("時間", () => {
 
 const menu = {
   name: "ドリル",
-  category: "technical",
+  areas: "pitching",
   purpose: "目的",
   instructions: " 立つ \n\n投げる\n",
   video_id: "",
@@ -63,6 +67,15 @@ const menu = {
 };
 
 describe("メニューの入力", () => {
+  it("分野は1つ以上必要で、複数選べる", () => {
+    expect(parseMenu(form({ ...menu, areas: "running" })).errors).toHaveProperty("areas");
+    const none = form(menu);
+    none.delete("areas");
+    expect(parseMenu(none).errors).toHaveProperty("areas");
+    const both = form(menu);
+    both.append("areas", "batting");
+    expect(parseMenu(both)).toMatchObject({ values: { areas: ["pitching", "batting"] } });
+  });
   it("動画なしで登録でき、やり方は空行を除いて1行ずつに分ける", () => {
     expect(parseMenu(form(menu))).toMatchObject({
       values: { instructions: ["立つ", "投げる"], video: null },
@@ -88,27 +101,44 @@ describe("動画の入力", () => {
 });
 
 describe("タグ検索", () => {
-  const item = (id: string, category: "technical" | "physical", ...tags: string[]) => ({
+  const item = (id: string, areas: MenuArea[], ...tags: string[]) => ({
     id,
-    category,
+    areas,
     tags: tags.map((tag_id) => ({ tag_id })),
   });
   const menus = [
-    item("a", "technical", "開き"),
-    item("b", "physical", "股関節"),
-    item("c", "technical", "開き", "股関節"),
-    item("d", "physical"),
+    item("a", ["pitching"], "開き"),
+    item("b", ["conditioning"], "股関節"),
+    item("c", ["pitching", "batting"], "開き", "股関節"),
+    item("d", ["conditioning"]),
   ];
   const ids = (...args: Parameters<typeof searchMenus>) => searchMenus(...args).map(({ id }) => id);
 
   it("どれか1つでも一致すれば、一致の多い順に出す", () => {
-    expect(ids(menus, { category: null, tagIds: ["開き", "股関節"] }, [])).toEqual(["c", "a", "b"]);
+    expect(ids(menus, { area: null, tagIds: ["開き", "股関節"] }, [])).toEqual(["c", "a", "b"]);
   });
-  it("分類とタグを組み合わせる。条件がなければすべて出す", () => {
-    expect(ids(menus, { category: "physical", tagIds: ["股関節"] }, [])).toEqual(["b"]);
-    expect(ids(menus, { category: null, tagIds: [] }, [])).toEqual(["a", "b", "c", "d"]);
+  it("分野とタグを組み合わせる。条件がなければすべて出す", () => {
+    expect(ids(menus, { area: "conditioning", tagIds: ["股関節"] }, [])).toEqual(["b"]);
+    expect(ids(menus, { area: null, tagIds: [] }, [])).toEqual(["a", "b", "c", "d"]);
   });
-  it("選択済みのメニューは条件に合わなくても残る", () => {
-    expect(ids(menus, { category: "technical", tagIds: ["開き"] }, ["d"])).toEqual(["a", "c", "d"]);
+  it("選択済みのメニューは、タグに合わなくても、その分野の中に残る", () => {
+    expect(ids(menus, { area: null, tagIds: ["開き"] }, ["d"])).toEqual(["a", "c", "d"]);
+    expect(ids(menus, { area: "pitching", tagIds: ["開き"] }, ["d"])).toEqual(["a", "c"]);
+  });
+  it("複数の分野を持つメニューは、どの分野でも見つかり、件数はそれぞれに数える", () => {
+    expect(ids(menus, { area: "batting", tagIds: [] }, [])).toEqual(["c"]);
+    expect(countAreas(menus)).toEqual([
+      { area: "pitching", count: 2 },
+      { area: "conditioning", count: 2 },
+      { area: "batting", count: 1 },
+    ]);
+    expect(areaNames(menus[2]!.areas)).toBe("ピッチング・バッティング");
+  });
+  it("分野ごとに分けるとき、同じメニューは1回だけ出す", () => {
+    const groups = groupByArea(menus.map((menu) => ({ menu })));
+    expect(groups.map(({ area, items }) => [area, ...items.map(({ menu }) => menu.id)])).toEqual([
+      ["pitching", "a", "c"],
+      ["conditioning", "b", "d"],
+    ]);
   });
 });

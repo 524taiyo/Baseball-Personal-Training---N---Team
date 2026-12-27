@@ -8,12 +8,12 @@ const ASSIGNMENTS = `
   id, player_id, start_date, end_date, comment, canceled_at,
   items:training_assignment_items (
     id, position,
-    menu:training_menus (id, name, category, purpose)
+    menu:training_menus (id, name, areas, purpose)
   )
 ` as const;
 
 const MENU = `
-  id, name, category, purpose, instructions, start_seconds, end_seconds, archived_at,
+  id, name, areas, purpose, instructions, start_seconds, end_seconds, archived_at,
   video:videos (id, youtube_id, title),
   tags:training_menu_tags (tag_id)
 ` as const;
@@ -101,7 +101,7 @@ export async function getFamilyItem(guardianId: string, itemId: string) {
     .select(
       `id, menu_id,
        menu:training_menus (
-         name, category, purpose, instructions, start_seconds, end_seconds,
+         name, areas, purpose, instructions, start_seconds, end_seconds,
          video:videos (youtube_id)
        ),
        assignment:training_assignments!inner (

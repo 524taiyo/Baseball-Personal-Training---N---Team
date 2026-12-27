@@ -3,7 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { deliverAssignment, type DeliverResult } from "@/actions/assignments";
-import { optionClass, TagChips, type Tag } from "@/components/choices";
+import { TagChips, type Tag } from "@/components/choices";
 import { AiSearch } from "@/components/coach/ai-search";
 import { SegmentPlayer } from "@/components/menu/segment-player";
 import { FieldError, inputClass, textareaClass } from "@/components/ui";
@@ -15,12 +15,11 @@ import {
   isValidDate,
   type DraftErrors,
 } from "@/lib/assignments";
+import { AREAS, areaLabels, areaNames, countAreas } from "@/lib/menu-areas";
 import { searchMenus, type MenuFilter } from "@/lib/menu-search";
-import { categoryLabels } from "@/lib/player-form";
 import type { MenuSummary } from "@/lib/queries";
 import { menuSegment } from "@/lib/video";
 
-const categories = [null, "technical", "physical"] as const;
 const weekOptions = [1, 2] as const;
 
 export function AssignForm({
@@ -43,7 +42,7 @@ export function AssignForm({
   const [pending, startTransition] = useTransition();
   const form = useRef<HTMLFormElement>(null);
   const [menuIds, setMenuIds] = useState<string[]>([]);
-  const [filter, setFilter] = useState<MenuFilter>({ category: null, tagIds: initialTagIds });
+  const [filter, setFilter] = useState<MenuFilter>({ area: null, tagIds: initialTagIds });
   const [filterOpen, setFilterOpen] = useState(initialTagIds.length > 0);
   const [startDate, setStartDate] = useState(today);
   const [weeks, setWeeks] = useState<1 | 2>(1);
@@ -60,8 +59,8 @@ export function AssignForm({
   );
 
   function toggleTag(id: string) {
-    setFilter(({ category, tagIds }) => ({
-      category,
+    setFilter(({ area, tagIds }) => ({
+      area,
       tagIds: tagIds.includes(id) ? tagIds.filter((other) => other !== id) : [...tagIds, id],
     }));
   }
@@ -104,7 +103,7 @@ export function AssignForm({
         <AiSearch
           issues={issues}
           onFound={(tagIds) => {
-            setFilter({ category: null, tagIds });
+            setFilter({ area: null, tagIds });
             setFilterOpen(true);
           }}
         />
@@ -114,26 +113,9 @@ export function AssignForm({
           className="card"
         >
           <summary className="flex min-h-11 cursor-pointer items-center font-bold">
-            メニューを絞り込む
+            タグで絞り込む
           </summary>
           <div className="space-y-4 pt-2">
-            <fieldset>
-              <legend className="font-bold">分類</legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {categories.map((category) => (
-                  <label key={category ?? "all"} className={optionClass}>
-                    <input
-                      type="radio"
-                      name="filter-category"
-                      checked={filter.category === category}
-                      onChange={() => setFilter({ ...filter, category })}
-                      className="size-5 accent-brand"
-                    />
-                    {category ? categoryLabels[category] : "すべて"}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
             <TagChips
               legend="タグ（どれか1つでも合うもの）"
               tags={usefulTags}
@@ -142,6 +124,26 @@ export function AssignForm({
             />
           </div>
         </details>
+        <fieldset>
+          <legend className="sr-only">分野</legend>
+          <div className="flex overflow-hidden rounded-lg border border-slate-400 bg-white">
+            {[null, ...AREAS].map((area) => (
+              <label
+                key={area ?? "all"}
+                className="relative flex min-h-12 flex-auto cursor-pointer items-center justify-center border-l border-slate-300 px-0.5 text-xs font-bold whitespace-nowrap first:border-l-0 has-checked:bg-brand has-checked:text-white has-focus-visible:outline-3 has-focus-visible:-outline-offset-4 has-focus-visible:outline-accent min-[360px]:px-1 min-[360px]:text-[0.8125rem] sm:text-base"
+              >
+                <input
+                  type="radio"
+                  name="filter-area"
+                  checked={filter.area === area}
+                  onChange={() => setFilter({ ...filter, area })}
+                  className="absolute inset-0 cursor-pointer opacity-0"
+                />
+                {area ? areaLabels[area] : "すべて"}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <FieldError id="menu-error" message={errors.menuIds} />
         <p role="status" className="text-sm text-slate-700">
           {found.length}件のメニューを表示中
@@ -157,7 +159,7 @@ export function AssignForm({
               <button
                 type="button"
                 className="btn-secondary"
-                onClick={() => setFilter({ category: null, tagIds: [] })}
+                onClick={() => setFilter({ area: null, tagIds: [] })}
               >
                 絞り込みをやめる
               </button>
@@ -266,6 +268,13 @@ export function AssignForm({
             {saveError}
           </p>
         )}
+        {menuIds.length > 0 && (
+          <p className="text-sm text-slate-700">
+            {countAreas(menus.filter(({ id }) => menuIds.includes(id)))
+              .map(({ area, count }) => `${areaLabels[area]}${count}`)
+              .join("・")}
+          </p>
+        )}
         <div className="flex items-center gap-4">
           <p role="status" className="shrink-0 text-sm font-bold">
             <span className="digits text-3xl text-brand">{menuIds.length}</span>件を選択中
@@ -304,7 +313,7 @@ function MenuChoice({
         <span>
           <span className="block font-bold">{menu.name}</span>
           <span className="mt-1 block text-sm text-slate-600">
-            {[categoryLabels[menu.category], ...tagNames].join("・")}
+            {[areaNames(menu.areas), ...tagNames].join("・")}
           </span>
         </span>
       </label>

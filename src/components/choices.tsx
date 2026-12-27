@@ -46,17 +46,20 @@ export function TagChips({
   );
 }
 
-export function RadioGroup({
+export function OptionGroup({
   name,
   legend,
   labels,
-  initial,
+  initial = [],
+  multiple = false,
   error,
 }: {
   name: string;
   legend: string;
   labels: Record<string, string>;
-  initial?: string;
+  initial?: string | string[];
+  /** 複数選べるようにする */
+  multiple?: boolean;
   error?: string;
 }) {
   return (
@@ -66,10 +69,10 @@ export function RadioGroup({
         {Object.entries(labels).map(([value, label]) => (
           <label key={value} className={optionClass}>
             <input
-              type="radio"
+              type={multiple ? "checkbox" : "radio"}
               name={name}
               value={value}
-              defaultChecked={initial === value}
+              defaultChecked={[initial].flat().includes(value)}
               data-invalid={Boolean(error)}
               className="size-5 accent-brand"
             />

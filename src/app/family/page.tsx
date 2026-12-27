@@ -8,7 +8,7 @@ import {
   groupAssignments,
   todayInTokyo,
 } from "@/lib/assignments";
-import { categoryLabels } from "@/lib/player-form";
+import { areaLabels, areaNames, groupByArea } from "@/lib/menu-areas";
 import { listFamilyAssignments, listSubmissions } from "@/lib/queries";
 import { groupByMenu, isUnread } from "@/lib/submissions";
 
@@ -63,25 +63,29 @@ export default async function FamilyPage({ searchParams }: PageProps<"/family">)
                 </section>
                 <section className="space-y-3">
                   <h2 className="text-lg font-bold">いまの練習メニュー</h2>
-                  <ul className="list-card">
-                    {active.items.map(
-                      ({ id, menu }) =>
-                        menu && (
+                  {groupByArea(active.items).map(({ area, items }) => (
+                    <div key={area} className="space-y-2">
+                      <h3 className="font-bold text-brand">{areaLabels[area]}</h3>
+                      <ul className="list-card">
+                        {items.map(({ id, menu }) => (
                           <li key={id}>
                             <Link
                               href={`/family/menus/${id}`}
                               className="block px-4 py-3 hover:bg-slate-50"
                             >
-                              <span className="block text-sm text-slate-600">
-                                {categoryLabels[menu.category]}
-                              </span>
-                              <span className="block text-lg font-bold">{menu.name}</span>
-                              <span className="mt-1 block text-slate-700">{menu.purpose}</span>
+                              <span className="block text-lg font-bold">{menu?.name}</span>
+                              <span className="mt-1 block text-slate-700">{menu?.purpose}</span>
+                              {menu && menu.areas.length > 1 && (
+                                <span className="mt-1 block text-sm text-slate-600">
+                                  {areaNames(menu.areas)}
+                                </span>
+                              )}
                             </Link>
                           </li>
-                        ),
-                    )}
-                  </ul>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
                 </section>
               </>
             ) : (

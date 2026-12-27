@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { PlayerState } from "@/actions/players";
 import { TextField } from "@/components/account/fields";
-import { optionClass, RadioGroup } from "@/components/choices";
+import { optionClass, OptionGroup } from "@/components/choices";
 import { FieldError, textareaClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import {
@@ -53,14 +53,14 @@ export function PlayerForm({
         <FieldError id="positions-error" message={errors.positions} />
       </fieldset>
 
-      <RadioGroup
+      <OptionGroup
         name="throws"
         legend="投げる手"
         labels={throwsLabels}
         initial={initial?.throws ?? undefined}
         error={errors.throws}
       />
-      <RadioGroup
+      <OptionGroup
         name="bats"
         legend="打席"
         labels={batsLabels}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Board } from "@/components/board";
 import { EmptyCard, Notice } from "@/components/ui";
-import { categoryLabels } from "@/lib/player-form";
+import { areaNames } from "@/lib/menu-areas";
 import { listMenus, listTags, type MenuSummary } from "@/lib/queries";
 import { menuSegment, segmentLabel } from "@/lib/video";
 import { requireRole } from "@/lib/viewer";
@@ -20,7 +20,7 @@ export default async function MenusPage({ searchParams }: PageProps<"/admin/menu
         return (
           <li key={menu.id}>
             <Link href={`/admin/menus/${menu.id}`} className="block px-4 py-3 hover:bg-slate-50">
-              <span className="block text-sm text-slate-600">{categoryLabels[menu.category]}</span>
+              <span className="block text-sm text-slate-600">{areaNames(menu.areas)}</span>
               <span className="block font-bold">{menu.name}</span>
               <span className="mt-1 block text-sm text-slate-700">
                 タグ：{names.map(({ name }) => name).join("、") || "なし"}

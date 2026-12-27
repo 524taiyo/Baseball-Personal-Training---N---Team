@@ -292,7 +292,7 @@ describe("メニュー・動画・タグ", () => {
   const unique = () => newToken().token.slice(0, 11);
   const newMenu = () => ({
     p_name: `ドリル${unique()}`,
-    p_category: "technical" as const,
+    p_areas: ["pitching" as const],
     p_purpose: "目的",
     p_instructions: ["立つ"],
     p_tag_ids: [] as string[],
@@ -381,6 +381,17 @@ describe("メニュー・動画・タグ", () => {
     await expect(deliver(coach.client, player, 400, [menu])).rejects.toMatchObject({ code: DENIED });
     const seen = await guardian.client.from("training_menus").select("id").eq("id", menu);
     expect(seen.data).toHaveLength(1);
+  });
+
+  it("メニューには分野が1つ以上必要で、重複は除いて決まった順に保存する", async () => {
+    const none = await manager.client.rpc("save_menu", { ...newMenu(), p_areas: [] });
+    expect(none.error?.code).toBe("23514");
+    const { data: id } = await manager.client.rpc("save_menu", {
+      ...newMenu(),
+      p_areas: ["fielding", "pitching", "fielding"],
+    });
+    const { data } = await admin.from("training_menus").select("areas").eq("id", id!).single();
+    expect(data!.areas).toEqual(["pitching", "fielding"]);
   });
 
   it("課題のタグは担当コーチだけが変更でき、保護者にタグの一覧は見えない", async () => {

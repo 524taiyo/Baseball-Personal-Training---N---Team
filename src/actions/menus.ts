@@ -26,11 +26,11 @@ export async function saveMenu(
 ): Promise<MenuState> {
   const parsed = parseMenu(form);
   if (parsed.errors) return { errors: parsed.errors };
-  const { name, category, purpose, instructions, tagIds, video } = parsed.values;
+  const { name, areas, purpose, instructions, tagIds, video } = parsed.values;
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_menu", {
     p_name: name,
-    p_category: category,
+    p_areas: areas,
     p_purpose: purpose,
     p_instructions: instructions,
     p_tag_ids: tagIds,
@@ -43,7 +43,9 @@ export async function saveMenu(
   });
   if (error?.code === DUPLICATE) {
     return {
-      errors: { name: "同じ名前のメニューがあります（使わないメニューも含みます）。別の名前にしてください。" },
+      errors: {
+        name: "同じ名前のメニューがあります（使わないメニューも含みます）。別の名前にしてください。",
+      },
     };
   }
   if (error) return { message: SAVE_FAILED };

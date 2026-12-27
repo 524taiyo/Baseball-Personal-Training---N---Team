@@ -27,7 +27,7 @@ async function setUp() {
   const { data: tagRow } = await admin.from("tags").insert({ name: tag }).select("id").single();
   const { data: menu } = await admin
     .from("training_menus")
-    .insert({ name: drill, category: "technical", purpose: "目的", instructions: ["方法"] })
+    .insert({ name: drill, areas: ["pitching"], purpose: "目的", instructions: ["方法"] })
     .select("id")
     .single();
   await admin.from("training_menu_tags").insert({ menu_id: menu!.id, tag_id: tagRow!.id });
@@ -101,7 +101,7 @@ test("合うタグがない・AIが使えない・上限のときも、入力が
   await field.fill(tag);
   await search.click();
   await expect(page.getByText("AIは1日の上限まで使いました。")).toBeVisible();
-  await page.getByText("メニューを絞り込む").click();
+  await page.getByText("タグで絞り込む").click();
   await page.getByRole("checkbox", { name: tag, exact: true }).check();
   await expect(page.getByText("1件のメニューを表示中", { exact: true })).toBeVisible();
 });

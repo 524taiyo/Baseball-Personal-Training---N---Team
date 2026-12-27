@@ -53,13 +53,23 @@ test("1本の動画から2つのドリルを登録し、タグで探して配信
 
   // 続けて2つのドリルを登録する
   const drills = [
-    { name: `甲${key}`, start: "0:15", end: "0:40", tags: [`開き${key}`] },
-    { name: `乙${key}`, start: "1:05", end: "1:30", tags: [`開き${key}`, `股${key}`] },
+    { name: `甲${key}`, start: "0:15", end: "0:40", areas: ["ピッチング"], tags: [`開き${key}`] },
+    {
+      name: `乙${key}`,
+      start: "1:05",
+      end: "1:30",
+      areas: ["バッティング", "守備"],
+      tags: [`開き${key}`, `股${key}`],
+    },
   ];
   for (const [index, drill] of drills.entries()) {
     await page.getByRole("link", { name: "この動画からドリルを追加する" }).click();
     await page.getByLabel("メニュー名").fill(drill.name);
-    await page.getByRole("radio", { name: "技術系" }).check();
+    if (index === 0) {
+      await page.getByRole("button", { name: "メニューを登録する" }).click();
+      await expect(page.getByText("分野を1つ以上選んでください。")).toBeVisible();
+    }
+    for (const area of drill.areas) await page.getByRole("checkbox", { name: area }).check();
     await page.getByLabel("目的").fill("目的の説明");
     await page.getByLabel("やり方").fill("立つ\n投げる");
     for (const tag of drill.tags) await page.getByRole("checkbox", { name: tag }).check();
@@ -96,8 +106,12 @@ test("1本の動画から2つのドリルを登録し、タグで探して配信
   await expect(choices.first()).toHaveAccessibleName(new RegExp(drills[1]!.name));
   await choices.first().check();
   await expectNoSidewaysScroll(coach);
-  // 条件を変えても、選択済みは残る
-  await coach.getByRole("radio", { name: "身体系" }).check();
+  // 分野を切り替えても、選んだものは残る
+  await expect(coach.getByText("バッティング1・守備1")).toBeVisible();
+  await coach.getByRole("radio", { name: "体づくり" }).check();
+  await expect(coach.getByText("条件に合うメニューがありません。")).toBeVisible();
+  await expectNoSidewaysScroll(coach);
+  await coach.getByRole("radio", { name: "守備" }).check();
   await expect(coach.getByText("1件のメニューを表示中", { exact: true })).toBeVisible();
   await expect(choices.first()).toBeChecked();
   await coach.getByRole("button", { name: `${child}さんに配信する` }).click();
@@ -107,6 +121,7 @@ test("1本の動画から2つのドリルを登録し、タグで探して配信
   const guardian = await otherDevice(browser);
   await blockYouTube(guardian);
   await login(guardian, guardianUser);
+  await expect(guardian.getByRole("heading", { name: "バッティング" })).toBeVisible();
   await guardian.getByRole("link", { name: new RegExp(drills[1]!.name) }).click();
   await expect(player(guardian)).toHaveCount(0);
   await guardian.getByRole("button", { name: "動画を見る（1:05〜1:30）" }).click();

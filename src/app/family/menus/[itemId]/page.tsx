@@ -4,7 +4,7 @@ import { SubmitVideo } from "@/components/video/submit-video";
 import { Submissions } from "@/components/video/submissions";
 import { EmptyCard } from "@/components/ui";
 import { statusOf, todayInTokyo } from "@/lib/assignments";
-import { categoryLabels } from "@/lib/player-form";
+import { areaNames } from "@/lib/menu-areas";
 import { getFamilyItem, listDrillSubmissions } from "@/lib/queries";
 import { formatDateTime } from "@/lib/submissions";
 import { menuSegment } from "@/lib/video";
@@ -39,7 +39,7 @@ export default async function MenuPage({ params }: PageProps<"/family/menus/[ite
           href: `/family${ended ? "/history" : ""}?player=${assignment.player_id}`,
           label: ended ? "これまで" : "いまの練習",
         }}
-        sub={categoryLabels[menu.category]}
+        sub={areaNames(menu.areas)}
       />
       {segment && <SegmentPlayer segment={segment} title={menu.name} />}
       <section className="card">

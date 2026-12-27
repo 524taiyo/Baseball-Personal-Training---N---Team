@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import type { MenuState } from "@/actions/menus";
 import { TextField } from "@/components/account/fields";
-import { RadioGroup, TagChips, type Tag } from "@/components/choices";
+import { OptionGroup, TagChips, type Tag } from "@/components/choices";
 import { SegmentPlayer } from "@/components/menu/segment-player";
 import { FieldError, inputClass, textareaClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
+import { areaLabels } from "@/lib/menu-areas";
 import { parseSegmentTimes } from "@/lib/menu-form";
-import { categoryLabels } from "@/lib/player-form";
 import type { MenuSummary } from "@/lib/queries";
 import { formatTime } from "@/lib/video";
 
@@ -52,12 +52,13 @@ export function MenuForm({
         defaultValue={initial?.name}
         error={errors.name}
       />
-      <RadioGroup
-        name="category"
-        legend="分類"
-        labels={categoryLabels}
-        initial={initial?.category}
-        error={errors.category}
+      <OptionGroup
+        name="areas"
+        legend="分野（複数選べます）"
+        labels={areaLabels}
+        initial={initial?.areas}
+        multiple
+        error={errors.areas}
       />
       <div>
         <label htmlFor="purpose" className="font-bold">
