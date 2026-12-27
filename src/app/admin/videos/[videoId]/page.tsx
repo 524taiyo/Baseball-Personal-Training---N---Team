@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { saveVideo } from "@/actions/menus";
 import { DeleteVideoButton } from "@/components/admin/record-actions";
 import { VideoForm } from "@/components/admin/video-form";
-import { BackLink } from "@/components/back-link";
+import { Board } from "@/components/board";
 import { Notice } from "@/components/ui";
 import { getVideo } from "@/lib/queries";
 import { segmentLabel, watchUrl } from "@/lib/video";
@@ -18,18 +18,15 @@ export default async function VideoPage({
   if (!video) notFound();
   return (
     <div className="space-y-8">
-      <div>
-        <BackLink href="/admin/videos">動画</BackLink>
-        <h1 className="text-2xl font-bold">{video.title}</h1>
-        <a
-          href={watchUrl({ youtubeId: video.youtube_id, start: 0 })}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex min-h-11 items-center font-bold text-brand underline"
-        >
-          YouTubeで開く
-        </a>
-      </div>
+      <Board title={video.title} back={{ href: "/admin/videos", label: "動画" }} />
+      <a
+        href={watchUrl({ youtubeId: video.youtube_id, start: 0 })}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex min-h-11 items-center font-bold text-brand underline"
+      >
+        YouTubeで開く
+      </a>
       {saved === "1" && <Notice>保存しました。続けてドリルを追加できます。</Notice>}
 
       <section className="space-y-3">

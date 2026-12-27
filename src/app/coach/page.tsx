@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Board, BoardStats } from "@/components/coach/board";
+import { Board, BoardStats } from "@/components/board";
 import { EmptyCard } from "@/components/ui";
 import { daysLeft, formatDate, groupAssignments, todayInTokyo } from "@/lib/assignments";
 import { listCoachPlayers, listUnreviewed } from "@/lib/queries";

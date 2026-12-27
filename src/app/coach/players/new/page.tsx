@@ -1,5 +1,5 @@
 import { createPlayer } from "@/actions/players";
-import { Board } from "@/components/coach/board";
+import { Board } from "@/components/board";
 import { NameForm } from "@/components/player/name-form";
 import { requireRole } from "@/lib/viewer";
 

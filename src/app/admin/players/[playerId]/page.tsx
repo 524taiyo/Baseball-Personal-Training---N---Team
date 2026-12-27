@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
-import { BackLink } from "@/components/back-link";
+import { Board } from "@/components/board";
 import { InviteButton } from "@/components/invite-button";
 import { AssignmentHistory, AssignmentSummary } from "@/components/player/assignment-summary";
 import { DeletePlayerButton } from "@/components/player/player-consent";
 import { IssueList, PlayerProfile } from "@/components/player/player-profile";
 import { DrillLinks } from "@/components/video/submissions";
+import { playerSummary } from "@/lib/player-form";
 import { groupAssignments, todayInTokyo } from "@/lib/assignments";
 import { getPlayer, listAssignments, listSubmissions } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
@@ -19,10 +20,11 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
   const current = active ? [active, ...upcoming] : upcoming;
   return (
     <div className="space-y-8">
-      <div>
-        <BackLink href="/admin">利用者・選手</BackLink>
-        <h1 className="text-2xl font-bold">{player.name}</h1>
-      </div>
+      <Board
+        title={player.name}
+        back={{ href: "/admin", label: "利用者・選手" }}
+        sub={playerSummary(player)}
+      />
       <section className="space-y-3">
         <h2 className="text-lg font-bold">プロフィール</h2>
         {player.consents.length === 0 && <p className="font-bold">保護者の同意待ちです。</p>}
@@ -51,7 +53,12 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
       </section>
       <section className="space-y-3">
         <h2 className="text-lg font-bold">過去の配信</h2>
-        <AssignmentHistory assignments={assignments} today={today} />
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center font-bold text-brand">
+            過去の配信を開く
+          </summary>
+          <AssignmentHistory assignments={assignments} today={today} />
+        </details>
       </section>
       <section className="space-y-3">
         <h2 className="text-lg font-bold">保護者</h2>

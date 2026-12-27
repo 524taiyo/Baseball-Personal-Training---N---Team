@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Board } from "@/components/coach/board";
+import { Board } from "@/components/board";
 import { Submissions } from "@/components/video/submissions";
 import { getCoachPlayer, listDrillSubmissions, listUnreviewed } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";

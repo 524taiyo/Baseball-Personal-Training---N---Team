@@ -1,7 +1,10 @@
 import type { Enums } from "./database.types";
 
 export const POSITIONS = ["投手", "捕手", "一塁手", "二塁手", "三塁手", "遊撃手", "外野手"];
-export const throwsLabels: Record<Enums<"throwing_hand">, string> = { right: "右投げ", left: "左投げ" };
+export const throwsLabels: Record<Enums<"throwing_hand">, string> = {
+  right: "右投げ",
+  left: "左投げ",
+};
 export const batsLabels: Record<Enums<"batting_side">, string> = {
   right: "右打ち",
   left: "左打ち",
@@ -50,7 +53,10 @@ export function parsePlayer(
   const { name, error: nameError } = parseName(form);
   if (nameError) errors.name = nameError;
 
-  const positions = form.getAll("positions").map(String).filter((p) => POSITIONS.includes(p));
+  const positions = form
+    .getAll("positions")
+    .map(String)
+    .filter((p) => POSITIONS.includes(p));
   if (positions.length === 0) errors.positions = "ポジションを1つ以上選んでください。";
 
   const throws = text("throws");
@@ -84,4 +90,14 @@ export function parsePlayer(
       injury_notes,
     },
   };
+}
+
+/** 盤面に出す、選手の一行の説明 */
+export function playerSummary(player: {
+  positions: string[] | null;
+  throws: keyof typeof throwsLabels | null;
+  bats: keyof typeof batsLabels | null;
+}): string {
+  if (!player.positions) return "プロフィール未入力";
+  return `${player.positions.join("、")}・${throwsLabels[player.throws!]}${batsLabels[player.bats!]}`;
 }

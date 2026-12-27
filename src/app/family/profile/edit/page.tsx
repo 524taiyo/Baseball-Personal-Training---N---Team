@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { updatePlayer } from "@/actions/players";
-import { BackLink } from "@/components/back-link";
+import { Board } from "@/components/board";
 import { PlayerForm } from "@/components/player/player-form";
 import { getPlayer, listGuardianPlayers } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
@@ -15,10 +15,7 @@ export default async function FamilyEditPage({ searchParams }: PageProps<"/famil
   const href = `/family/profile?player=${player.id}`;
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink href={href}>プロフィール</BackLink>
-        <h1 className="text-2xl font-bold">{player.name}さんの編集</h1>
-      </div>
+      <Board title={`${player.name}さんの編集`} back={{ href: href, label: "プロフィール" }} />
       <PlayerForm
         action={updatePlayer.bind(null, player.id, "family")}
         initial={player}

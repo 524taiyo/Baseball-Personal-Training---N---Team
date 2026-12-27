@@ -1,4 +1,4 @@
-import { BackLink } from "@/components/back-link";
+import { Board } from "@/components/board";
 import { SegmentPlayer } from "@/components/menu/segment-player";
 import { SubmitVideo } from "@/components/video/submit-video";
 import { Submissions } from "@/components/video/submissions";
@@ -17,8 +17,8 @@ export default async function MenuPage({ params }: PageProps<"/family/menus/[ite
 
   if (!item?.menu || status === "upcoming") {
     return (
-      <div className="space-y-4">
-        <BackLink href="/family">いまの練習</BackLink>
+      <div className="space-y-6">
+        <Board title="練習メニュー" back={{ href: "/family", label: "いまの練習" }} />
         <EmptyCard title="このメニューは、いま表示できません">
           まだ始まっていないか、コーチが配信を取り消した可能性があります。
         </EmptyCard>
@@ -33,13 +33,14 @@ export default async function MenuPage({ params }: PageProps<"/family/menus/[ite
   const ended = status === "ended";
   return (
     <article className="space-y-6">
-      <div>
-        <BackLink href={`/family${ended ? "/history" : ""}?player=${assignment.player_id}`}>
-          {ended ? "これまで" : "いまの練習"}
-        </BackLink>
-        <p className="text-sm text-slate-600">{categoryLabels[menu.category]}</p>
-        <h1 className="text-2xl font-bold">{menu.name}</h1>
-      </div>
+      <Board
+        title={menu.name}
+        back={{
+          href: `/family${ended ? "/history" : ""}?player=${assignment.player_id}`,
+          label: ended ? "これまで" : "いまの練習",
+        }}
+        sub={categoryLabels[menu.category]}
+      />
       {segment && <SegmentPlayer segment={segment} title={menu.name} />}
       <section className="card">
         <h2 className="font-bold">何のための練習？</h2>
@@ -60,10 +61,7 @@ export default async function MenuPage({ params }: PageProps<"/family/menus/[ite
         </section>
       )}
       {status === "active" && !assignment.player.ended_at && (
-        <SubmitVideo
-          itemId={item.id}
-          replaces={replaced && formatDateTime(replaced.created_at)}
-        />
+        <SubmitVideo itemId={item.id} replaces={replaced && formatDateTime(replaced.created_at)} />
       )}
       {(status === "active" || submissions.length > 0) && (
         <section className="space-y-3">

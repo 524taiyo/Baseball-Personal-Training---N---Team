@@ -40,7 +40,8 @@ export async function listGuardianPlayers(guardianId: string) {
   const { data, error } = await supabase
     .from("players")
     .select(
-      `id, name, positions, ended_at, guardian_players!inner (guardian_id),
+      `id, name, positions, throws, bats, current_speed_kmh, target_speed_kmh, ended_at,
+       guardian_players!inner (guardian_id),
        consents:player_consents (version)`,
     )
     .eq("guardian_players.guardian_id", guardianId)
@@ -122,10 +123,7 @@ export async function getFamilyItem(guardianId: string, itemId: string) {
 
 export async function listMenus() {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("training_menus")
-    .select(MENU)
-    .order("name");
+  const { data, error } = await supabase.from("training_menus").select(MENU).order("name");
   if (error) throw error;
   return data;
 }
@@ -312,8 +310,9 @@ export async function listUsers() {
 
 export async function listAllPlayers() {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("players")
-    .select("id, name, positions, consents:player_consents (version)")
+  const { data, error } = await supabase
+    .from("players")
+    .select("id, name, positions, ended_at, consents:player_consents (version)")
     .order("name");
   if (error) throw error;
   return data;

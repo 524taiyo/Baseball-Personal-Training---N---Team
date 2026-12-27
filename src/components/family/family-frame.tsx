@@ -1,9 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Board, BoardTabs, SpeedGauge } from "@/components/board";
 import { ConsentText } from "@/components/consent-text";
 import { PlayerConsentForm } from "@/components/player/player-consent";
 import { EmptyCard, Notice } from "@/components/ui";
 import { PLAYER_CONSENT_VERSION, playerConsentText } from "@/lib/consent";
+import { playerSummary } from "@/lib/player-form";
 import { listGuardianPlayers } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
@@ -39,25 +41,44 @@ export async function FamilyFrame({
   }
   return (
     <div className="space-y-6">
-      {players.length > 1 && (
-        <nav aria-label="選手の切り替え" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {players.map(({ id, name }) => (
-            <Link
-              key={id}
-              href={`${path}?player=${id}`}
-              aria-current={id === player.id ? "true" : undefined}
-              className={`flex min-h-11 items-center justify-center rounded-lg border px-2 text-sm font-bold ${
-                id === player.id
-                  ? "border-brand bg-brand text-white"
-                  : "border-slate-300 bg-white hover:bg-slate-100"
-              }`}
-            >
-              {name}
-            </Link>
-          ))}
-        </nav>
-      )}
-      <h1 className="text-2xl font-bold">{player.name}さんの練習</h1>
+      <Board
+        title={`${player.name}さんの練習`}
+        sub={waiting ? undefined : playerSummary(player)}
+        top={
+          players.length > 1 && (
+            <nav aria-label="選手の切り替え" className="grid grid-cols-2 gap-2 pt-3 sm:grid-cols-4">
+              {players.map(({ id, name }) => (
+                <Link
+                  key={id}
+                  href={`${path}?player=${id}`}
+                  aria-current={id === player.id ? "true" : undefined}
+                  className={`flex min-h-11 items-center justify-center rounded-lg border px-2 text-sm font-bold ${
+                    id === player.id
+                      ? "border-accent text-accent"
+                      : "border-white/40 text-board-sub hover:bg-white/10"
+                  }`}
+                >
+                  {name}
+                </Link>
+              ))}
+            </nav>
+          )
+        }
+      >
+        {!waiting && (
+          <>
+            <SpeedGauge speed={player.current_speed_kmh} target={player.target_speed_kmh} />
+            <BoardTabs
+              label="ページの切り替え"
+              tabs={tabs.map((tab) => ({
+                href: `${tab.path}?player=${player.id}`,
+                label: tab.label,
+                current: tab.path === path,
+              }))}
+            />
+          </>
+        )}
+      </Board>
       {waiting ? (
         <section className="card space-y-4">
           <h2 className="text-lg font-bold">はじめに読んでください</h2>
@@ -73,22 +94,6 @@ export async function FamilyFrame({
         </section>
       ) : (
         <>
-          <nav aria-label="ページの切り替え" className="flex border-b border-slate-300">
-            {tabs.map((tab) => (
-              <Link
-                key={tab.path}
-                href={`${tab.path}?player=${player.id}`}
-                aria-current={tab.path === path ? "page" : undefined}
-                className={`flex min-h-11 flex-auto items-center justify-center border-b-4 text-sm font-bold ${
-                  tab.path === path
-                    ? "border-brand text-brand-dark"
-                    : "border-transparent text-slate-600 hover:bg-slate-100"
-                }`}
-              >
-                {tab.label}
-              </Link>
-            ))}
-          </nav>
           {player.ended_at && (
             <Notice>
               指導は終了しました。写真と動画は消去し、その他の情報は終了から1年後に消えます。

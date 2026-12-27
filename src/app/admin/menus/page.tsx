@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Board } from "@/components/board";
 import { EmptyCard, Notice } from "@/components/ui";
 import { categoryLabels } from "@/lib/player-form";
 import { listMenus, listTags, type MenuSummary } from "@/lib/queries";
@@ -12,13 +13,13 @@ export default async function MenusPage({ searchParams }: PageProps<"/admin/menu
   const archived = menus.filter((menu) => menu.archived_at);
 
   const list = (items: MenuSummary[]) => (
-    <ul className="space-y-3">
+    <ul className="list-card">
       {items.map((menu) => {
         const segment = menuSegment(menu);
         const names = tags.filter(({ id }) => menu.tags.some((tag) => tag.tag_id === id));
         return (
           <li key={menu.id}>
-            <Link href={`/admin/menus/${menu.id}`} className="card block hover:border-brand">
+            <Link href={`/admin/menus/${menu.id}`} className="block px-4 py-3 hover:bg-slate-50">
               <span className="block text-sm text-slate-600">{categoryLabels[menu.category]}</span>
               <span className="block font-bold">{menu.name}</span>
               <span className="mt-1 block text-sm text-slate-700">
@@ -36,19 +37,17 @@ export default async function MenusPage({ searchParams }: PageProps<"/admin/menu
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">練習メニュー</h1>
-        <Link href="/admin/menus/new" className="btn-primary">
-          メニューを登録する
-        </Link>
-      </div>
+      <Board title="練習メニュー" />
+      <Link href="/admin/menus/new" className="btn-primary w-full">
+        メニューを登録する
+      </Link>
       {saved === "1" && <Notice>メニューを保存しました。</Notice>}
       {active.length === 0 && (
         <EmptyCard title="使えるメニューがありません">
           「メニューを登録する」から登録すると、コーチが選べるようになります。
         </EmptyCard>
       )}
-      {list(active)}
+      {active.length > 0 && list(active)}
       {archived.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-lg font-bold">使わないメニュー（{archived.length}件）</h2>

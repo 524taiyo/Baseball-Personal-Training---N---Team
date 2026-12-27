@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AcceptForm, RegisterForm, ResetForm } from "@/components/account/forms";
+import { Board } from "@/components/board";
 import { EmptyCard } from "@/components/ui";
 import { findInvitationKind } from "@/lib/invitations";
 import { getViewer } from "@/lib/viewer";
@@ -27,7 +28,7 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
   const viewer = kind === "password_reset" ? null : await getViewer();
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <h1 className="text-2xl font-bold">{titles[kind]}</h1>
+      <Board title={titles[kind]} />
       {kind === "password_reset" ? (
         <ResetForm token={token} />
       ) : viewer ? (

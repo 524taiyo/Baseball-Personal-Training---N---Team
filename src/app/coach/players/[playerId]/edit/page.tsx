@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { renamePlayer, updatePlayer } from "@/actions/players";
-import { Board } from "@/components/coach/board";
+import { Board } from "@/components/board";
 import { NameForm } from "@/components/player/name-form";
 import { PlayerForm } from "@/components/player/player-form";
 import { getCoachPlayer } from "@/lib/queries";

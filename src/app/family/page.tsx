@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { FamilyFrame } from "@/components/family/family-frame";
 import { EmptyCard } from "@/components/ui";
-import { formatDate, formatPeriod, groupAssignments, todayInTokyo } from "@/lib/assignments";
+import {
+  daysLeft,
+  formatDate,
+  formatPeriod,
+  groupAssignments,
+  todayInTokyo,
+} from "@/lib/assignments";
 import { categoryLabels } from "@/lib/player-form";
 import { listFamilyAssignments, listSubmissions } from "@/lib/queries";
 import { groupByMenu, isUnread } from "@/lib/submissions";
@@ -10,23 +16,24 @@ export default async function FamilyPage({ searchParams }: PageProps<"/family">)
   return (
     <FamilyFrame path="/family" requested={(await searchParams).player}>
       {async (player) => {
+        const today = todayInTokyo();
         const [assignments, submissions] = await Promise.all([
           listFamilyAssignments(player.id),
           listSubmissions(player.id),
         ]);
-        const { active, upcoming } = groupAssignments(assignments, todayInTokyo());
+        const { active, upcoming } = groupAssignments(assignments, today);
         const unread = groupByMenu(submissions.filter(isUnread)).map(([first]) => first!);
         return (
           <>
             {unread.length > 0 && (
-              <section className="rounded-xl bg-brand-soft p-4">
-                <h2 className="font-bold text-brand-dark">コーチから返信が届いています</h2>
-                <ul>
+              <section className="space-y-3">
+                <h2 className="text-lg font-bold">コーチから返信が届いています</h2>
+                <ul className="list-card">
                   {unread.map(({ menu_id, menu }) => (
                     <li key={menu_id}>
                       <Link
                         href={`/family/videos/${menu_id}?player=${player.id}`}
-                        className="inline-flex min-h-11 items-center font-bold text-brand underline"
+                        className="flex min-h-12 items-center px-4 py-3 font-bold text-alert hover:bg-slate-50"
                       >
                         {menu?.name}の返信を読む
                       </Link>
@@ -40,7 +47,12 @@ export default async function FamilyPage({ searchParams }: PageProps<"/family">)
                 <section className="card space-y-3">
                   <div>
                     <h2 className="text-sm font-bold text-slate-600">練習する期間</h2>
-                    <p className="font-bold">{formatPeriod(active)}</p>
+                    <p className="flex flex-wrap items-baseline justify-between gap-x-3 font-bold">
+                      {formatPeriod(active)}
+                      <span className="text-sm text-slate-700">
+                        {daysLeft(active.end_date, today)}
+                      </span>
+                    </p>
                   </div>
                   {active.comment && (
                     <div>
@@ -51,14 +63,14 @@ export default async function FamilyPage({ searchParams }: PageProps<"/family">)
                 </section>
                 <section className="space-y-3">
                   <h2 className="text-lg font-bold">いまの練習メニュー</h2>
-                  <ul className="space-y-3">
+                  <ul className="list-card">
                     {active.items.map(
                       ({ id, menu }) =>
                         menu && (
                           <li key={id}>
                             <Link
                               href={`/family/menus/${id}`}
-                              className="card block hover:border-brand"
+                              className="block px-4 py-3 hover:bg-slate-50"
                             >
                               <span className="block text-sm text-slate-600">
                                 {categoryLabels[menu.category]}

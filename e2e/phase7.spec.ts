@@ -47,6 +47,12 @@ test("管理者が、担当コーチを選んで名前だけで登録する", as
   ]);
   const name = `登録${randomUUID().slice(0, 6)}`;
   await login(page, manager);
+  // 上の帯と盤面の間に、すき間がない
+  const [header, board] = await Promise.all([
+    page.locator(".site-header").boundingBox(),
+    page.locator(".board").first().boundingBox(),
+  ]);
+  expect(board!.y).toBeCloseTo(header!.y + header!.height, 0);
   await page.getByRole("link", { name: "選手を登録する" }).click();
   await page.getByLabel("氏名").fill(name);
   await page.getByLabel("担当コーチ").selectOption(coach.name);

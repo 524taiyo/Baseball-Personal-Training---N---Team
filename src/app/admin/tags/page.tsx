@@ -1,4 +1,5 @@
 import { TagForm, TagRow } from "@/components/admin/tag-row";
+import { Board } from "@/components/board";
 import { EmptyCard } from "@/components/ui";
 import { listTagsWithUsage } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
@@ -8,10 +9,7 @@ export default async function TagsPage() {
   const tags = await listTagsWithUsage();
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">タグ</h1>
-        <p className="mt-1 text-slate-700">メニューと選手の課題に付けて、合う練習を探すための言葉です。</p>
-      </div>
+      <Board title="タグ" sub="メニューと選手の課題に付けて、合う練習を探すための言葉です。" />
       <div className="card">
         <TagForm />
       </div>

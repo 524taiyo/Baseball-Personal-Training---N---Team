@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Board } from "@/components/coach/board";
+import { Board } from "@/components/board";
 import { AssignmentHistory } from "@/components/player/assignment-summary";
 import { todayInTokyo } from "@/lib/assignments";
 import { getCoachPlayer, listAssignments } from "@/lib/queries";

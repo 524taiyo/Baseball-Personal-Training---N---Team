@@ -6,9 +6,9 @@ import { requireRole } from "@/lib/viewer";
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   await requireRole("admin");
   return (
-    <div className="space-y-6">
+    <>
       <AdminNav />
-      {children}
-    </div>
+      <div className="pt-6">{children}</div>
+    </>
   );
 }
