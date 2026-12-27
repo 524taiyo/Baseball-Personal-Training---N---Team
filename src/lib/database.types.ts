@@ -506,6 +506,9 @@ isOneToOne: false
 "use_ai_search":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"use_voice_input":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "withdraw_photo_consent":
 { Args: { "p_player_id": string }; Returns: undefined
                            }

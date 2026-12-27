@@ -1,7 +1,7 @@
 "use server";
 
 import { AI_TEXT_MAX_LENGTH, buildMessages, maskNames, parseTagIds } from "@/lib/ai-search";
-import { requireEnv } from "@/lib/env";
+import { callCloudflare } from "@/lib/cloudflare";
 import { listActiveMenus, listTags } from "@/lib/queries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -68,26 +68,16 @@ async function listNames(): Promise<string[]> {
 }
 
 async function askAi(messages: { role: string; content: string }[]): Promise<unknown> {
-  const base =
-    process.env.CLOUDFLARE_AI_URL ??
-    `https://api.cloudflare.com/client/v4/accounts/${requireEnv("CLOUDFLARE_ACCOUNT_ID")}/ai/v1`;
-  const response = await fetch(`${base}/chat/completions`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${requireEnv("CLOUDFLARE_API_TOKEN")}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
+  const body = (await callCloudflare(
+    "v1/chat/completions",
+    {
       model: MODEL,
       messages,
       temperature: 0,
       max_completion_tokens: 200,
       chat_template_kwargs: { enable_thinking: false },
-    }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error(`Cloudflareの応答 ${response.status}`);
-  const body = (await response.json()) as { choices?: { message?: { content?: unknown } }[] };
+    },
+    TIMEOUT_MS,
+  )) as { choices?: { message?: { content?: unknown } }[] };
   return body.choices?.[0]?.message?.content;
 }

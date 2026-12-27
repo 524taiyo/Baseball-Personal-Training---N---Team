@@ -6,6 +6,12 @@ createServer(async (request, response) => {
   if (request.method === "GET") return response.end(JSON.stringify(received));
   let body = "";
   for await (const chunk of request) body += chunk;
+  if (request.url.includes("whisper")) {
+    const { audio } = JSON.parse(body);
+    const wav = Buffer.from(audio, "base64");
+    received.push(`音声${wav.toString("latin1", 0, 4)}${Math.round((wav.length - 44) / 32000)}秒`);
+    return response.end(JSON.stringify({ result: { text: " 話した課題 " }, success: true }));
+  }
   const [system, user] = JSON.parse(body).messages.map(({ content }) => content);
   received.push(user);
   if (user.includes("故障")) return response.writeHead(500).end();

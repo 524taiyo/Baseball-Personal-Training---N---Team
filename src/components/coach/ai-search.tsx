@@ -2,8 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { suggestTags } from "@/actions/ai-search";
+import { VoiceInput } from "@/components/coach/voice-input";
 import { FieldError, textareaClass } from "@/components/ui";
 import { AI_TEXT_MAX_LENGTH } from "@/lib/ai-search";
+import { appendText } from "@/lib/voice";
 
 /** 課題の文章から、登録済みのタグを選ぶ。メニューを決めるのはコーチ */
 export function AiSearch({
@@ -75,7 +77,8 @@ export function AiSearch({
         className={textareaClass}
       />
       <FieldError id="ai-error" message={message} />
-      <button type="button" className="btn-secondary w-full" disabled={pending} onClick={search}>
+      <VoiceInput onText={(spoken) => setText((current) => appendText(current, spoken))} />
+      <button type="button" className="btn-primary w-full" disabled={pending} onClick={search}>
         {pending ? "探しています…" : "AIで探す"}
       </button>
       {found > 0 && (

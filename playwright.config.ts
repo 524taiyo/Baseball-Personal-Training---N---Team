@@ -13,6 +13,10 @@ export default defineConfig({
     viewport: { width: 375, height: 812 },
     locale: "ja-JP",
     timezoneId: "Asia/Tokyo",
+    // 本物のマイクの代わりに、一定の間隔で鳴る音を使う
+    launchOptions: {
+      args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+    },
   },
   webServer: [
     // 本物のAIの代わりに、決まった答えを返す

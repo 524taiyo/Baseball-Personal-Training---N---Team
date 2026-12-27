@@ -103,3 +103,74 @@ test("合うタグがない・AIが使えない・上限のときも、入力が
   await page.getByRole("checkbox", { name: tag, exact: true }).check();
   await expect(page.getByText("1件のメニューを表示中")).toBeVisible();
 });
+
+test("話した内容が、元の文章の後ろに文字で入る", async ({ page, request }) => {
+  const { coach, player } = await setUp();
+  await page.clock.install();
+  await login(page, coach);
+  await page.goto(`/coach/players/${player}/assign`);
+  const field = page.getByLabel("課題からAIで探す");
+  await field.fill("軸足が弱い");
+  await expect(page.getByText("名前を言わないでください。")).toBeVisible();
+
+  await page.getByRole("button", { name: "話して入力" }).click();
+  await expect(page.getByText("録音しています。")).toBeVisible();
+  await expect(page.getByText(/残り(29|28)秒/)).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("button", { name: "止める" }).click();
+  await expect(field).toHaveValue("軸足が弱い\n話した課題");
+  // 自動では検索しない
+  await expect(page.getByText(/AIがタグを/)).toHaveCount(0);
+  const received = (await (await request.get("http://localhost:3101")).json()) as string[];
+  expect(received.at(-1)).toMatch(/^音声RIFF[1-3]秒$/);
+
+  // 30秒で自動的に止まる
+  await page.getByRole("button", { name: "話して入力" }).click();
+  await expect(page.getByText(/残り(29|28)秒/)).toBeVisible();
+  await page.clock.fastForward(30_000);
+  await expect(field).toHaveValue("軸足が弱い\n話した課題\n話した課題");
+
+  runSql("update private.ai_usage set voice_count = 200");
+  await page.getByRole("button", { name: "話して入力" }).click();
+  await expect(page.getByText(/残り(29|28)秒/)).toBeVisible();
+  await page.getByRole("button", { name: "止める" }).click();
+  await expect(page.getByText("音声入力は1日の上限まで使いました。")).toBeVisible();
+  await expect(field).toHaveValue("軸足が弱い\n話した課題\n話した課題");
+});
+
+test("マイクが使えない・声が入っていないときは、理由が出て入力が残る", async ({ page }) => {
+  const { coach, player } = await setUp();
+  await login(page, coach);
+  await page.goto(`/coach/players/${player}/assign`);
+  const field = page.getByLabel("課題からAIで探す");
+  await field.fill("軸足が弱い");
+
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = () =>
+      Promise.reject(new DOMException("", "NotAllowedError"));
+  });
+  await page.getByRole("button", { name: "話して入力" }).click();
+  await expect(page.getByText("マイクが許可されていません。")).toBeVisible();
+
+  // 音が届かない録音と、無音が届く録音
+  for (const silence of [false, true]) {
+    await page.evaluate((withSilence) => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const context = new AudioContext();
+        const output = context.createMediaStreamDestination();
+        if (withSilence) {
+          const source = new ConstantSourceNode(context, { offset: 0 });
+          source.connect(output);
+          source.start();
+          await context.resume();
+        }
+        return output.stream;
+      };
+    }, silence);
+    await page.getByRole("button", { name: "話して入力" }).click();
+    await expect(page.getByText(/残り(29|28)秒/)).toBeVisible();
+    await page.getByRole("button", { name: "止める" }).click();
+    await expect(page.getByText("声を録音できませんでした。")).toBeVisible();
+  }
+  await expect(field).toHaveValue("軸足が弱い");
+});
