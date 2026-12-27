@@ -1,5 +1,5 @@
 import type { Enums } from "./database.types";
-import { areaLabels, type MenuArea } from "./menu-areas";
+import { AREAS_REQUIRED, parseAreas, type MenuArea } from "./menu-areas";
 import { parseTime, parseYouTubeId } from "./video";
 
 export const videoSourceLabels: Record<Enums<"video_source">, string> = {
@@ -29,10 +29,8 @@ export function parseMenu(form: FormData): Parsed<MenuFields, MenuErrors> {
   if (!name) errors.name = "メニュー名を入力してください。";
   else if (name.length > 100) errors.name = "メニュー名は100文字以内にしてください。";
 
-  const areas = form.getAll("areas").map(String);
-  if (areas.length === 0 || areas.some((area) => !Object.hasOwn(areaLabels, area))) {
-    errors.areas = "分野を1つ以上選んでください。";
-  }
+  const areas = parseAreas(form);
+  if (!areas) errors.areas = AREAS_REQUIRED;
 
   const purpose = text("purpose");
   if (!purpose) errors.purpose = "目的を入力してください。";
@@ -56,7 +54,7 @@ export function parseMenu(form: FormData): Parsed<MenuFields, MenuErrors> {
   return {
     values: {
       name,
-      areas: areas as MenuArea[],
+      areas: areas!,
       purpose,
       instructions,
       tagIds: form.getAll("tags").map(String),

@@ -19,7 +19,9 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
   const [assignments, users] = await Promise.all([listAssignments(player.id), listUsers()]);
   const { active, upcoming } = groupAssignments(assignments, today);
   const current = [...active, ...upcoming];
-  const coaches = player.coaches.flatMap(({ profile }) => profile ?? []);
+  const coaches = player.coaches.flatMap(({ profile, areas }) =>
+    profile ? { ...profile, areas } : [],
+  );
   const others = users.filter(
     ({ id, user_roles }) =>
       user_roles.some(({ role }) => role === "coach") && !coaches.some((coach) => coach.id === id),

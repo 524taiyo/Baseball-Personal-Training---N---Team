@@ -1,3 +1,4 @@
+import { areaNames } from "@/lib/menu-areas";
 import { batsLabels, categoryLabels, numberFields, throwsLabels } from "@/lib/player-form";
 import type { PlayerDetail } from "@/lib/queries";
 
@@ -10,7 +11,12 @@ export function PlayerProfile({ player }: { player: PlayerDetail }) {
     ["投打", `${throwsLabels[player.throws!]}・${batsLabels[player.bats!]}`],
     ...numberFields.map(({ name, label, unit }) => [label, `${player[name]} ${unit}`]),
     ["怪我・痛み", player.injury_notes || "なし"],
-    ["担当コーチ", player.coaches.map(({ profile }) => profile?.display_name).join("、") || "なし"],
+    [
+      "担当コーチ",
+      player.coaches
+        .map(({ profile, areas }) => `${profile?.display_name}（${areaNames(areas)}）`)
+        .join("\n") || "なし",
+    ],
   ];
   return (
     <dl className="card grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">

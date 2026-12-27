@@ -5,12 +5,13 @@ import { redirect } from "next/navigation";
 import { PLAYER_CONSENT_VERSION } from "@/lib/consent";
 import type { Enums } from "@/lib/database.types";
 import { hashToken, newInvitationToken } from "@/lib/invitations";
+import { AREAS_REQUIRED, parseAreas, type MenuArea } from "@/lib/menu-areas";
 import { categoryLabels, parseName, parsePlayer, type PlayerErrors } from "@/lib/player-form";
 import { removeAllFiles } from "@/lib/player-files";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-export type PlayerState = { errors?: PlayerErrors; message?: string };
+export type PlayerState = { errors?: PlayerErrors & { areas?: string }; message?: string };
 
 const SAVE_FAILED = "保存できませんでした。時間をおいて、もう一度お試しください。";
 
@@ -20,12 +21,17 @@ export async function createPlayer(
   form: FormData,
 ): Promise<PlayerState> {
   const { name, error: invalid } = parseName(form);
-  if (invalid) return { errors: { name: invalid } };
+  const areas = parseAreas(form);
+  const areasError = returnTo === "admin" && !areas ? AREAS_REQUIRED : undefined;
+  if (invalid || areasError) return { errors: { name: invalid, areas: areasError } };
   const supabase = await createClient();
   const { data: playerId, error } = await supabase.rpc("create_player", {
     p_name: name,
-    // コーチ本人の登録では、担当は本人になる
-    ...(returnTo === "admin" && { p_coach_id: String(form.get("coach_id") ?? "") }),
+    // コーチ本人の登録では、担当は本人、分野は全部になる
+    ...(returnTo === "admin" && {
+      p_coach_id: String(form.get("coach_id") ?? ""),
+      p_areas: areas!,
+    }),
   });
   if (error) return { message: SAVE_FAILED };
   redirect(`/${returnTo}/players/${playerId}`);
@@ -48,12 +54,17 @@ export async function renamePlayer(
   redirect(`/coach/players/${playerId}/info`);
 }
 
-/** 担当を変えられるのが管理者だけであることは、DBが判定する */
-export async function addCoach(playerId: string, coachId: string): Promise<boolean> {
+/** 担当の追加と、分野の変更。変えられるのが管理者だけであることは、DBが判定する */
+export async function setCoach(
+  playerId: string,
+  coachId: string,
+  areas: MenuArea[],
+): Promise<boolean> {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("add_player_coach", {
+  const { error } = await supabase.rpc("set_player_coach", {
     p_player_id: playerId,
     p_coach_id: coachId,
+    p_areas: areas,
   });
   revalidatePath("/", "layout");
   return !error;

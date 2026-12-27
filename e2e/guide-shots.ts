@@ -8,6 +8,8 @@ const fixture = (name: string) => path.join("e2e", "fixtures", name);
 /** target を画面の中央に出し、赤い枠で囲んで撮る */
 async function shoot(page: Page, name: string, target?: Locator) {
   if (target) {
+    // 読み込みの途中では、対象が隠れたまま見つかることがある
+    await expect(target).toBeVisible();
     await target.evaluate((element) => element.scrollIntoView({ block: "center" }));
     await page.waitForTimeout(900);
     const box = (await target.boundingBox())!;
@@ -175,6 +177,10 @@ test("管理者", async ({ page }) => {
   await shoot(page, "admin-delete-1", button(page, "この選手の情報をすべて消す"));
   await page.goto(`/admin/players/${player}`);
   await shoot(page, "admin-coach-1", page.getByLabel("追加するコーチ"));
+  await page
+    .getByRole("group", { name: "担当する分野" })
+    .getByRole("checkbox", { name: "バッティング" })
+    .check();
   await button(page, "担当に追加する").click();
   await shoot(
     page,

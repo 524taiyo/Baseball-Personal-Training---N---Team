@@ -15,7 +15,7 @@ import {
   isValidDate,
   type DraftErrors,
 } from "@/lib/assignments";
-import { AREAS, areaLabels, areaNames, countAreas } from "@/lib/menu-areas";
+import { areaLabels, areaNames, countAreas, type MenuArea } from "@/lib/menu-areas";
 import { searchMenus, type MenuFilter } from "@/lib/menu-search";
 import type { MenuSummary } from "@/lib/queries";
 import { menuSegment } from "@/lib/video";
@@ -26,6 +26,7 @@ export function AssignForm({
   playerId,
   playerName,
   menus,
+  areas,
   tags,
   issues,
   initialTagIds,
@@ -34,6 +35,8 @@ export function AssignForm({
   playerId: string;
   playerName: string;
   menus: MenuSummary[];
+  /** この選手で、コーチが担当する分野 */
+  areas: MenuArea[];
   tags: Tag[];
   issues: string[];
   initialTagIds: string[];
@@ -124,26 +127,30 @@ export function AssignForm({
             />
           </div>
         </details>
-        <fieldset>
-          <legend className="sr-only">分野</legend>
-          <div className="flex overflow-hidden rounded-lg border border-slate-400 bg-white">
-            {[null, ...AREAS].map((area) => (
-              <label
-                key={area ?? "all"}
-                className="relative flex min-h-12 flex-auto cursor-pointer items-center justify-center border-l border-slate-300 px-0.5 text-xs font-bold whitespace-nowrap first:border-l-0 has-checked:bg-brand has-checked:text-white has-focus-visible:outline-3 has-focus-visible:-outline-offset-4 has-focus-visible:outline-accent min-[360px]:px-1 min-[360px]:text-[0.8125rem] sm:text-base"
-              >
-                <input
-                  type="radio"
-                  name="filter-area"
-                  checked={filter.area === area}
-                  onChange={() => setFilter({ ...filter, area })}
-                  className="absolute inset-0 cursor-pointer opacity-0"
-                />
-                {area ? areaLabels[area] : "すべて"}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        {areas.length > 1 ? (
+          <fieldset>
+            <legend className="sr-only">分野</legend>
+            <div className="flex overflow-hidden rounded-lg border border-slate-400 bg-white">
+              {[null, ...areas].map((area) => (
+                <label
+                  key={area ?? "all"}
+                  className="relative flex min-h-12 flex-auto cursor-pointer items-center justify-center border-l border-slate-300 px-0.5 text-xs font-bold whitespace-nowrap first:border-l-0 has-checked:bg-brand has-checked:text-white has-focus-visible:outline-3 has-focus-visible:-outline-offset-4 has-focus-visible:outline-accent min-[360px]:px-1 min-[360px]:text-[0.8125rem] sm:text-base"
+                >
+                  <input
+                    type="radio"
+                    name="filter-area"
+                    checked={filter.area === area}
+                    onChange={() => setFilter({ ...filter, area })}
+                    className="absolute inset-0 cursor-pointer opacity-0"
+                  />
+                  {area ? areaLabels[area] : "すべて"}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ) : (
+          <p className="font-bold">担当の分野：{areaNames(areas)}</p>
+        )}
         <FieldError id="menu-error" message={errors.menuIds} />
         <p role="status" className="text-sm text-slate-700">
           {found.length}件のメニューを表示中
@@ -152,7 +159,7 @@ export function AssignForm({
           <div className="card space-y-3">
             <p className="font-bold">
               {menus.length === 0
-                ? "使えるメニューがありません。管理者に登録を依頼してください。"
+                ? "担当の分野に、使えるメニューがありません。管理者に登録を依頼してください。"
                 : "条件に合うメニューがありません。"}
             </p>
             {menus.length > 0 && (

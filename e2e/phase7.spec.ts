@@ -57,8 +57,13 @@ test("管理者が、担当コーチを選んで名前だけで登録する", as
   await page.getByLabel("氏名").fill(name);
   await page.getByLabel("担当コーチ").selectOption(coach.name);
   await page.getByRole("button", { name: "選手を登録する" }).click();
+  await expect(page.getByText("分野を1つ以上選んでください。")).toBeVisible();
+  await expect(page.getByLabel("氏名")).toHaveValue(name);
+  await page.getByRole("checkbox", { name: "守備" }).check();
+  await page.getByRole("button", { name: "選手を登録する" }).click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(page.getByText("保護者の同意待ちです。")).toBeVisible();
+  await expect(page.getByText("分野：守備")).toBeVisible();
   await expect(page.getByRole("button", { name: "保護者の招待リンクを発行する" })).toBeVisible();
 });
 

@@ -3,8 +3,10 @@
 import Link from "next/link";
 import type { PlayerState } from "@/actions/players";
 import { TextField } from "@/components/account/fields";
+import { OptionGroup } from "@/components/choices";
 import { FieldError, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
+import { areaLabels } from "@/lib/menu-areas";
 
 /** 保護者の同意の前に扱えるのは、名前だけ */
 export function NameForm({
@@ -47,6 +49,15 @@ export function NameForm({
             ))}
           </select>
         </div>
+      )}
+      {coaches && (
+        <OptionGroup
+          name="areas"
+          legend="担当する分野（複数選べます）"
+          labels={areaLabels}
+          multiple
+          error={state.errors?.areas}
+        />
       )}
       <FieldError id="form-error" message={failed ?? state.message} />
       <div className="flex flex-wrap gap-3">

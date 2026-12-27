@@ -141,4 +141,10 @@ describe("タグ検索", () => {
       ["conditioning", "b", "d"],
     ]);
   });
+  it("打撃だけのコーチが配信したら、投球の見出しを出さない", () => {
+    const groups = groupByArea([{ menu: menus[2]! }], ["batting"]);
+    expect(groups.map(({ area }) => area)).toEqual(["batting"]);
+    // 後から担当の分野が変わっても、配信済みのメニューは消えない
+    expect(groupByArea([{ menu: menus[1]! }], ["batting"])).toHaveLength(1);
+  });
 });

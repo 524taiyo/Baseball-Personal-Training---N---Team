@@ -63,7 +63,10 @@ export default async function FamilyPage({ searchParams }: PageProps<"/family">)
                     </div>
                   )}
                 </div>
-                {groupByArea(assignment.items).map(({ area, items }) => (
+                {groupByArea(
+                  assignment.items,
+                  player.coaches.find(({ coach_id }) => coach_id === assignment.coach_id)?.areas,
+                ).map(({ area, items }) => (
                   <div key={area} className="space-y-2">
                     <h3 className="font-bold text-brand">{areaLabels[area]}</h3>
                     <ul className="list-card">

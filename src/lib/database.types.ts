@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"coach_players": {
                   Row: {
-                    "coach_id": string,"player_id": string
+                    "areas": (Database["public"]['Enums']["menu_area"])[],"coach_id": string,"player_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "coach_id": string,"player_id": string
+                    "areas"?: (Database["public"]['Enums']["menu_area"])[],"coach_id": string,"player_id": string
                   }
                   Update: {
-                    "coach_id"?: string,"player_id"?: string
+                    "areas"?: (Database["public"]['Enums']["menu_area"])[],"coach_id"?: string,"player_id"?: string
                   }
                   Relationships: [
                     {
@@ -478,9 +478,6 @@ isOneToOne: false
             "accept_invitation":
 { Args: { "p_display_name"?: string,"p_token_hash": string,"p_user_id": string }; Returns: Database["public"]['Enums']["invitation_kind"]
                            },
-"add_player_coach":
-{ Args: { "p_coach_id": string,"p_player_id": string }; Returns: undefined
-                           },
 "consume_password_reset":
 { Args: { "p_token_hash": string }; Returns: string
                            },
@@ -491,7 +488,7 @@ isOneToOne: false
 { Args: { "p_kind": Database["public"]['Enums']["invitation_kind"],"p_player_id"?: string,"p_target_user_id"?: string,"p_token_hash": string }; Returns: string
                            },
 "create_player":
-{ Args: { "p_coach_id"?: string,"p_name": string }; Returns: string
+{ Args: { "p_areas"?: (Database["public"]['Enums']["menu_area"])[],"p_coach_id"?: string,"p_name": string }; Returns: string
                            },
 "delete_player":
 { Args: { "p_player_id": string }; Returns: undefined
@@ -537,6 +534,9 @@ isOneToOne: false
                            },
 "save_photo":
 { Args: { "p_angle": Database["public"]['Enums']["photo_angle"],"p_path": string,"p_taken_on": string }; Returns: string
+                           },
+"set_player_coach":
+{ Args: { "p_areas": (Database["public"]['Enums']["menu_area"])[],"p_coach_id": string,"p_player_id": string }; Returns: undefined
                            },
 "stop_player":
 { Args: { "p_player_id": string }; Returns: undefined

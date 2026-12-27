@@ -6,7 +6,7 @@ import { PlayerConsentForm } from "@/components/player/player-consent";
 import { EmptyCard, Notice } from "@/components/ui";
 import { PLAYER_CONSENT_VERSION, playerConsentText } from "@/lib/consent";
 import { playerSummary } from "@/lib/player-form";
-import { listGuardianPlayers } from "@/lib/queries";
+import { listGuardianPlayers, type GuardianPlayer } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
 const tabs = [
@@ -25,7 +25,7 @@ export async function FamilyFrame({
 }: {
   path: (typeof tabs)[number]["path"];
   requested: string | string[] | undefined;
-  children: (player: { id: string; name: string; ended_at: string | null }) => Promise<ReactNode>;
+  children: (player: GuardianPlayer) => Promise<ReactNode>;
 }) {
   const viewer = await requireRole("guardian");
   const players = await listGuardianPlayers(viewer.id);

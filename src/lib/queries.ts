@@ -43,6 +43,7 @@ export async function listGuardianPlayers(guardianId: string) {
     .select(
       `id, name, positions, throws, bats, current_speed_kmh, target_speed_kmh, ended_at,
        guardian_players!inner (guardian_id),
+       coaches:coach_players (coach_id, areas),
        consents:player_consents (version)`,
     )
     .eq("guardian_players.guardian_id", guardianId)
@@ -50,6 +51,8 @@ export async function listGuardianPlayers(guardianId: string) {
   if (error) throw error;
   return data;
 }
+
+export type GuardianPlayer = Awaited<ReturnType<typeof listGuardianPlayers>>[number];
 
 export async function getPlayer(playerId: string) {
   if (!isUuid(playerId)) return null;
@@ -61,7 +64,7 @@ export async function getPlayer(playerId: string) {
        current_speed_kmh, target_speed_kmh, injury_notes, ended_at,
        consents:player_consents (version, agreed_at),
        issues:player_issues (id, category, description, created_at, tags:player_issue_tags (tag_id)),
-       coaches:coach_players (profile:profiles (id, display_name)),
+       coaches:coach_players (areas, profile:profiles (id, display_name)),
        guardians:guardian_players (profile:profiles (id, display_name))`,
     )
     .eq("id", playerId)

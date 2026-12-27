@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import type { Enums } from "../src/lib/database.types";
 import {
   admin,
   anonymous,
@@ -165,7 +166,7 @@ describe("コーチ", () => {
   it("登録した選手の担当になる", async () => {
     const { data: id } = await otherCoach.client.rpc("create_player", newPlayer);
     const { data } = await otherCoach.client.from("coach_players").select("*").eq("player_id", id!);
-    expect(data).toEqual([{ coach_id: otherCoach.id, player_id: id }]);
+    expect(data).toMatchObject([{ coach_id: otherCoach.id, player_id: id }]);
   });
   it("重なる期間・過去の開始日・メニューなしの配信はDBが拒否する", async () => {
     await expect(deliver(coach.client, player, 6)).rejects.toMatchObject({ code: "23P01" });
@@ -225,8 +226,18 @@ describe("管理者", () => {
 
 describe("複数の担当コーチ", () => {
   let shared: string, second: TestUser, parent: TestUser, first: string;
-  const change = (user: TestUser, name: "add_player_coach" | "remove_player_coach", target: TestUser) =>
-    user.client.rpc(name, { p_player_id: shared, p_coach_id: target.id });
+  const all = ["pitching", "conditioning", "batting", "fielding"] as const;
+  const change = (
+    user: TestUser,
+    name: "set_player_coach" | "remove_player_coach",
+    target: TestUser,
+    areas: Enums<"menu_area">[] = [...all],
+  ) => {
+    const ids = { p_player_id: shared, p_coach_id: target.id };
+    return name === "set_player_coach"
+      ? user.client.rpc(name, { ...ids, p_areas: areas })
+      : user.client.rpc(name, ids);
+  };
 
   beforeAll(async () => {
     [second, parent] = await Promise.all([
@@ -239,13 +250,13 @@ describe("複数の担当コーチ", () => {
 
   it("担当を変えられるのは管理者だけで、コーチ以外は担当にできず、最後の1人は外せない", async () => {
     for (const user of [coach, second, parent, nobody]) {
-      expect((await change(user, "add_player_coach", second)).error?.code).toBe(DENIED);
+      expect((await change(user, "set_player_coach", second)).error?.code).toBe(DENIED);
       expect((await change(user, "remove_player_coach", coach)).error?.code).toBe(DENIED);
     }
-    expect((await change(manager, "add_player_coach", parent)).error?.code).toBe(DENIED);
+    expect((await change(manager, "set_player_coach", parent)).error?.code).toBe(DENIED);
     expect((await change(manager, "remove_player_coach", coach)).error?.code).toBe("55000");
     expect((await second.client.from("players").select("id").eq("id", shared)).data).toEqual([]);
-    expect((await change(manager, "add_player_coach", second)).error).toBeNull();
+    expect((await change(manager, "set_player_coach", second)).error).toBeNull();
     expect((await second.client.from("players").select("id").eq("id", shared)).data).toHaveLength(1);
   });
 
@@ -259,6 +270,37 @@ describe("複数の担当コーチ", () => {
         .eq("player_id", shared);
       expect(data!.map((row) => row.coach?.display_name).sort()).toEqual(["2人目", "コーチ"]);
     }
+  });
+
+  it("配信できるのは担当の分野のメニューだけで、分野を変えられるのは管理者だけ", async () => {
+    const add = async (areas: Enums<"menu_area">[]) =>
+      (
+        await admin
+          .from("training_menus")
+          .insert({ name: `分野${newToken().token}`, areas, purpose: "目的", instructions: ["立つ"] })
+          .select("id")
+          .single()
+      ).data!.id;
+    const [pitching, batting, both] = await Promise.all([
+      add(["pitching"]),
+      add(["batting"]),
+      add(["pitching", "batting"]),
+    ]);
+    expect((await change(second, "set_player_coach", second)).error?.code).toBe(DENIED);
+    expect((await change(manager, "set_player_coach", second, [])).error?.code).toBe("23514");
+    expect((await change(manager, "set_player_coach", second, ["batting"])).error).toBeNull();
+
+    await expect(deliver(second.client, shared, 30, [pitching])).rejects.toMatchObject({ code: DENIED });
+    // 1つでも分野外があれば、全体を配信しない
+    await expect(deliver(second.client, shared, 30, [batting, pitching])).rejects.toMatchObject({
+      code: DENIED,
+    });
+    await expect(deliver(second.client, shared, 30, [batting, both])).resolves.toBeTruthy();
+    // もう1人の分野には影響しない
+    await expect(deliver(coach.client, shared, 30, [pitching])).resolves.toBeTruthy();
+
+    const direct = await second.client.from("coach_players").update({ areas: [...all] } as never).eq("player_id", shared);
+    expect(direct.error?.code).toBe(DENIED);
   });
 
   it("配信・返信・評価を変えられるのは本人だけで、担当を外れたら残りの担当が引き継ぐ", async () => {
@@ -888,9 +930,19 @@ describe("選手の登録", () => {
   it("管理者は担当コーチを選べる。コーチは自分の担当としてだけ登録できる", async () => {
     const create = (client: Client, coachId?: string) =>
       client.rpc("create_player", { p_name: "登録の確認", p_coach_id: coachId });
-    const created = await create(manager.client, coach.id);
-    const { data } = await admin.from("coach_players").select("coach_id").eq("player_id", created.data!);
-    expect(data).toEqual([{ coach_id: coach.id }]);
+    const created = await manager.client.rpc("create_player", {
+      p_name: "登録の確認",
+      p_coach_id: coach.id,
+      p_areas: ["fielding", "batting"],
+    });
+    const { data } = await admin
+      .from("coach_players")
+      .select("coach_id, areas")
+      .eq("player_id", created.data!);
+    expect(data).toEqual([{ coach_id: coach.id, areas: ["batting", "fielding"] }]);
+    // コーチは分野を選べない
+    const chosen = await coach.client.rpc("create_player", { p_name: "x", p_areas: ["batting"] });
+    expect(chosen.error?.code).toBe(DENIED);
     // 担当にできるのはコーチだけ
     expect((await create(manager.client, guardian.id)).error?.code).toBe(DENIED);
     expect((await create(coach.client, otherCoach.id)).error?.code).toBe(DENIED);

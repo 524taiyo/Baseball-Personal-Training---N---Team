@@ -21,6 +21,7 @@ export default async function AssignPage({
   ]);
   const issue = player.issues.find(({ id }) => id === issueId);
   const today = todayInTokyo();
+  const areas = player.coaches.find(({ profile }) => profile?.id === viewer.id)!.areas;
   const { active, upcoming } = groupAssignments(
     assignments.filter(({ coach_id }) => coach_id !== viewer.id),
     today,
@@ -51,7 +52,9 @@ export default async function AssignPage({
       <AssignForm
         playerId={player.id}
         playerName={player.name}
-        menus={menus}
+        // 担当の分野に合うメニューだけを出す。DBも同じ条件で配信を止める
+        menus={menus.filter((menu) => menu.areas.some((area) => areas.includes(area)))}
+        areas={areas}
         tags={tags}
         issues={player.issues.map(({ description }) => description)}
         initialTagIds={issue?.tags.map((tag) => tag.tag_id) ?? []}
