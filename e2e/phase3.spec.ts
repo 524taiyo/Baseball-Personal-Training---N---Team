@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { admin, createPlayer, createUser, newToken } from "../tests/local-supabase";
+import { admin, createPlayer, createUser, dateFromToday, newToken } from "../tests/local-supabase";
 import { expectNoSidewaysScroll, login, otherDevice } from "./helpers";
 
 // 外部のYouTubeには接続せず、渡しているURLだけを確かめる
 async function blockYouTube(page: Page) {
-  await page.route(/youtube/, (route) => route.fulfill({ contentType: "text/html", body: "" }));
+  await page.route(/youtube|instagram|twitter/, (route) =>
+    route.fulfill({ contentType: "text/html", body: "" }),
+  );
 }
 const player = (page: Page) => page.locator("iframe");
 
@@ -40,13 +42,15 @@ test("1本の動画から2つのドリルを登録し、タグで探して配信
   // 動画。YouTube以外と、利用条件の未確認は保存できない
   await page.getByRole("link", { name: "動画", exact: true }).click();
   await page.getByRole("link", { name: "動画を登録する" }).click();
-  await page.getByLabel("YouTubeのURL").fill("https://example.com/watch?v=abcdefghijk");
+  await page.getByLabel("動画のURL").fill("https://example.com/watch?v=abcdefghijk");
   await page.getByLabel("動画の名前").fill(`基礎${key}`);
   await page.getByRole("radio", { name: "他の人の動画" }).check();
   await page.getByRole("button", { name: "動画を登録する" }).click();
-  await expect(page.getByText("YouTubeの動画のURLを貼り付けてください。")).toBeVisible();
+  await expect(
+    page.getByText("YouTube・Instagram・Xの、動画1本のURLを貼り付けてください。"),
+  ).toBeVisible();
   await expect(page.getByText("チェックを付けてください。")).toBeVisible();
-  await page.getByLabel("YouTubeのURL").fill(`https://youtu.be/${youtubeId}?si=x`);
+  await page.getByLabel("動画のURL").fill(`https://youtu.be/${youtubeId}?si=x`);
   await page.getByRole("checkbox", { name: /利用条件を確認した/ }).check();
   await page.getByRole("button", { name: "動画を登録する" }).click();
   await expect(page.getByRole("heading", { name: `基礎${key}` })).toBeVisible();
@@ -188,4 +192,76 @@ test("管理者以外は管理画面を開けず、動画のないメニュー�
   const menu = page.getByRole("listitem").filter({ hasText: "フロントランジ" });
   await menu.getByText("やり方を見る").click();
   await expect(menu.getByText("前の足で床を押し")).toBeVisible();
+});
+
+test("InstagramとXの動画を、時間なしでも登録できる", async ({ page, browser }) => {
+  const [manager, coach, guardianUser] = await Promise.all([
+    createUser("管理者", ["admin"]),
+    createUser("コーチ", ["coach"]),
+    createUser("保護者", ["guardian"]),
+  ]);
+  const child = await createPlayer("選手", { coach, guardian: guardianUser });
+  const key = randomUUID().slice(0, 6);
+  const code = newToken().token.slice(0, 11);
+  const post = String(Date.now());
+  const videos = [
+    { service: "Instagram", url: `https://www.instagram.com/reel/${code}/?igsh=x`, time: null },
+    { service: "X", url: `https://x.com/coach/status/${post}?s=20`, time: ["0:05", "0:12"] },
+  ];
+  await blockYouTube(page);
+  await login(page, manager);
+  for (const { service, url, time } of videos) {
+    await page.goto("/admin/videos/new");
+    await page.getByLabel("動画のURL").fill(url);
+    await page.getByLabel("動画の名前").fill(`${service}${key}`);
+    await page.getByRole("radio", { name: "自分たちの動画" }).check();
+    await page.getByRole("button", { name: "動画を登録する" }).click();
+    await page.getByRole("link", { name: "この動画からドリルを追加する" }).click();
+    await page.getByLabel("メニュー名").fill(`${service}の練習${key}`);
+    await page.getByRole("checkbox", { name: "守備" }).check();
+    await page.getByLabel("目的").fill("目的の説明");
+    await page.getByLabel("やり方").fill("立つ");
+    await expect(
+      page.getByText(`${service}の動画は、指定した時間だけを再生できません。`),
+    ).toBeVisible();
+    if (time) {
+      await page.getByLabel("開始").fill(time[0]!);
+      await page.getByLabel("終了").fill(time[1]!);
+    }
+    await page.getByRole("button", { name: `${service}の動画を見る` }).click();
+    await expectNoSidewaysScroll(page);
+    await page.getByRole("button", { name: "メニューを登録する" }).click();
+    await expect(page.getByText("この動画のドリル（1件）")).toBeVisible();
+    await expect(page.getByText(time ? "0:05〜0:12" : "全体", { exact: true })).toBeVisible();
+  }
+
+  const { data: menus } = await admin.from("training_menus").select("id").like("name", `%${key}`);
+  const { error } = await coach.client.rpc("create_assignment", {
+    p_player_id: child,
+    p_start_date: dateFromToday(0),
+    p_weeks: 1,
+    p_comment: "",
+    p_menu_ids: menus!.map(({ id }) => id),
+  });
+  expect(error).toBeNull();
+
+  const guardian = await otherDevice(browser);
+  await blockYouTube(guardian);
+  await login(guardian, guardianUser);
+  await guardian.getByRole("link", { name: new RegExp(`Xの練習${key}`) }).click();
+  await expect(guardian.locator("iframe")).toHaveCount(0);
+  await guardian.getByRole("button", { name: "Xの動画を見る（0:05〜0:12）" }).click();
+  await expect(guardian.getByText("見る場面：0:05〜0:12")).toBeVisible();
+  await expect(guardian.locator("iframe")).toHaveAttribute("src", new RegExp(`id=${post}`));
+  await expect(guardian.getByRole("link", { name: "Xで開く" })).toHaveAttribute(
+    "href",
+    `https://x.com/i/status/${post}`,
+  );
+  await expectNoSidewaysScroll(guardian);
+  if (process.env.SHOTS) await guardian.screenshot({ path: `${process.env.SHOTS}/sns.png` });
+  await guardian.goBack();
+  await guardian.getByRole("link", { name: new RegExp(`Instagramの練習${key}`) }).click();
+  await guardian.getByRole("button", { name: "Instagramの動画を見る" }).click();
+  await expect(guardian.locator("iframe")).toHaveAttribute("src", new RegExp(`/p/${code}/embed`));
+  await guardian.context().close();
 });

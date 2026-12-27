@@ -36,8 +36,8 @@ export async function saveMenu(
     p_tag_ids: tagIds,
     ...(video && {
       p_video_id: video.id,
-      p_start_seconds: video.start,
-      p_end_seconds: video.end,
+      p_start_seconds: video.time?.start,
+      p_end_seconds: video.time?.end,
     }),
     ...(menuId && { p_menu_id: menuId }),
   });

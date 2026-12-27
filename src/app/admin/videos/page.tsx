@@ -3,6 +3,7 @@ import { Board } from "@/components/board";
 import { EmptyCard } from "@/components/ui";
 import { videoSourceLabels } from "@/lib/menu-form";
 import { listVideos } from "@/lib/queries";
+import { providerLabels } from "@/lib/video";
 import { requireRole } from "@/lib/viewer";
 
 export default async function VideosPage() {
@@ -16,7 +17,7 @@ export default async function VideosPage() {
       </Link>
       {videos.length === 0 && (
         <EmptyCard title="動画はまだありません">
-          YouTubeのURLを登録すると、1本の動画から複数のドリルを作れます。
+          YouTube・Instagram・XのURLを登録すると、1本の動画から複数のドリルを作れます。
         </EmptyCard>
       )}
       {videos.length > 0 && (
@@ -29,7 +30,8 @@ export default async function VideosPage() {
               >
                 <span className="block font-bold">{video.title}</span>
                 <span className="text-sm text-slate-700">
-                  {videoSourceLabels[video.source]}・ドリル{video.menus.length}件
+                  {providerLabels[video.provider]}・{videoSourceLabels[video.source]}・ドリル
+                  {video.menus.length}件
                 </span>
               </Link>
             </li>

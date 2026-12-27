@@ -190,7 +190,7 @@ test("管理者", async ({ page }) => {
   await page.goto("/admin/videos");
   await shoot(page, "admin-menu-1", link(page, "動画を登録する"));
   await link(page, "動画を登録する").click();
-  await page.getByLabel("YouTubeのURL").fill("https://youtu.be/abcdefghijk");
+  await page.getByLabel("動画のURL").fill("https://youtu.be/abcdefghijk");
   await page.getByLabel("動画の名前").fill("投球フォームの基本");
   await page.getByRole("radio", { name: "自分たちの動画" }).check();
   await shoot(page, "admin-menu-2", button(page, "動画を登録する"));

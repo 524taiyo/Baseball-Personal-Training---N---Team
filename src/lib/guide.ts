@@ -129,7 +129,7 @@ export const roleGuides: { role: Role; title: string; guides: Guide[] }[] = [
       ]),
       withImages("admin-menu", "動画と練習メニューを登録する", [
         "「動画」を開き、「動画を登録する」を押します。",
-        "YouTubeのURLと名前を入れ、種類を選んで登録します。",
+        "YouTube・Instagram・XのURLと名前を入れ、種類を選んで登録します。",
         "「この動画からドリルを追加する」を押します。",
         "名前・目的・やり方・動画の時間を入れて、登録します。",
       ]),

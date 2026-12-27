@@ -4,9 +4,10 @@ import { saveVideo } from "@/actions/menus";
 import { DeleteVideoButton } from "@/components/admin/record-actions";
 import { VideoForm } from "@/components/admin/video-form";
 import { Board } from "@/components/board";
+import { SegmentPlayer } from "@/components/menu/segment-player";
 import { Notice } from "@/components/ui";
 import { getVideo } from "@/lib/queries";
-import { segmentLabel, watchUrl } from "@/lib/video";
+import { menuSegment, timeLabel } from "@/lib/video";
 import { requireRole } from "@/lib/viewer";
 
 export default async function VideoPage({
@@ -19,15 +20,12 @@ export default async function VideoPage({
   return (
     <div className="space-y-8">
       <Board title={video.title} back={{ href: "/admin/videos", label: "動画" }} />
-      <a
-        href={watchUrl({ youtubeId: video.youtube_id, start: 0 })}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex min-h-11 items-center font-bold text-brand underline"
-      >
-        YouTubeで開く
-      </a>
       {saved === "1" && <Notice>保存しました。続けてドリルを追加できます。</Notice>}
+      <SegmentPlayer
+        key={`${video.provider}-${video.external_id}`}
+        segment={{ ...video, time: null }}
+        title={video.title}
+      />
 
       <section className="space-y-3">
         <h2 className="text-lg font-bold">この動画のドリル（{video.menus.length}件）</h2>
@@ -41,7 +39,7 @@ export default async function VideoPage({
                 >
                   <span className="font-bold text-brand underline">{menu.name}</span>
                   <span className="text-sm text-slate-700">
-                    {segmentLabel({ start: menu.start_seconds!, end: menu.end_seconds! })}
+                    {timeLabel(menuSegment({ ...menu, video })!.time) ?? "全体"}
                     {menu.archived_at && "・使わない"}
                   </span>
                 </Link>

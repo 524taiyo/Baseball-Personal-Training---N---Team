@@ -1,7 +1,23 @@
-const HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"];
+import type { Enums } from "./database.types";
 
-/** YouTubeのURLから動画IDを取り出す。YouTubeの動画でなければ null */
-export function parseYouTubeId(input: string): string | null {
+export type VideoProvider = Enums<"video_provider">;
+type VideoRef = { provider: VideoProvider; external_id: string };
+
+export const providerLabels: Record<VideoProvider, string> = {
+  youtube: "YouTube",
+  instagram: "Instagram",
+  x: "X",
+};
+
+const YOUTUBE_HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"];
+const INSTAGRAM_HOSTS = ["instagram.com", "www.instagram.com", "m.instagram.com"];
+const X_HOSTS = ["x.com", "www.x.com", "mobile.x.com"].flatMap((host) => [
+  host,
+  host.replace("x.com", "twitter.com"),
+]);
+
+/** 動画のURLから、サービスと動画のIDを取り出す。使えるURLでなければ null */
+export function parseVideoUrl(input: string): VideoRef | null {
   const text = input.trim();
   let url: URL;
   try {
@@ -9,14 +25,25 @@ export function parseYouTubeId(input: string): string | null {
   } catch {
     return null;
   }
-  const [first, second] = url.pathname.split("/").filter(Boolean);
+  const { hostname, pathname } = url;
+  const find = (pattern: RegExp) => pattern.exec(pathname)?.[1];
+  let provider: VideoProvider;
   let id: string | null | undefined;
-  if (url.hostname === "youtu.be") id = first;
-  else if (HOSTS.includes(url.hostname)) {
-    if (first === "watch") id = url.searchParams.get("v");
-    else if (["shorts", "embed", "live"].includes(first ?? "")) id = second;
-  }
-  return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+  if (hostname === "youtu.be" || YOUTUBE_HOSTS.includes(hostname)) {
+    provider = "youtube";
+    if (hostname === "youtu.be") id = find(/^\/([^/]+)/);
+    else if (/^\/watch\/?$/.test(pathname)) id = url.searchParams.get("v");
+    else id = find(/^\/(?:shorts|embed|live)\/([^/]+)/);
+    if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+  } else if (INSTAGRAM_HOSTS.includes(hostname)) {
+    provider = "instagram";
+    // 投稿者の名前が前に付くURLもある
+    id = find(/^\/(?:[A-Za-z0-9_.]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{5,40})\/?$/);
+  } else if (X_HOSTS.includes(hostname)) {
+    provider = "x";
+    id = find(/^\/(?:i\/web|[A-Za-z0-9_]+)\/status\/([0-9]{1,20})(?:\/|$)/);
+  } else return null;
+  return id ? { provider, external_id: id } : null;
 }
 
 /** 「1:05」「65」「1:02:03」を秒にする。読み取れなければ null */
@@ -34,33 +61,40 @@ export function formatTime(seconds: number): string {
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
-export type Segment = { youtubeId: string; start: number; end: number };
+/** 時間がなければ、動画の全体を見る */
+export type Segment = VideoRef & { time: { start: number; end: number } | null };
 
-export function segmentLabel({ start, end }: Pick<Segment, "start" | "end">): string {
-  return `${formatTime(start)}〜${formatTime(end)}`;
+export function timeLabel(time: Segment["time"]): string | null {
+  return time && `${formatTime(time.start)}〜${formatTime(time.end)}`;
 }
 
 /** DBのメニューから区間を取り出す。動画がなければ null */
 export function menuSegment(menu: {
   start_seconds: number | null;
   end_seconds: number | null;
-  video: { youtube_id: string } | null;
+  video: VideoRef | null;
 }): Segment | null {
-  if (!menu.video || menu.start_seconds === null || menu.end_seconds === null) return null;
-  return { youtubeId: menu.video.youtube_id, start: menu.start_seconds, end: menu.end_seconds };
+  const { video, start_seconds: start, end_seconds: end } = menu;
+  if (!video) return null;
+  return { ...video, time: start === null || end === null ? null : { start, end } };
 }
 
-export function embedUrl({ youtubeId, start, end }: Segment): string {
+export function embedUrl({ provider, external_id: id, time }: Segment): string {
+  if (provider === "instagram") return `https://www.instagram.com/p/${id}/embed/`;
+  // dnt: 見た記録を、広告などの調整に使わせない
+  if (provider === "x") return `https://platform.twitter.com/embed/Tweet.html?id=${id}&dnt=true`;
   const params = new URLSearchParams({
-    start: String(start),
-    end: String(end),
+    ...(time && { start: String(time.start), end: String(time.end) }),
     autoplay: "1",
     playsinline: "1",
     rel: "0",
   });
-  return `https://www.youtube-nocookie.com/embed/${youtubeId}?${params}`;
+  return `https://www.youtube-nocookie.com/embed/${id}?${params}`;
 }
 
-export function watchUrl({ youtubeId, start }: Pick<Segment, "youtubeId" | "start">): string {
-  return `https://www.youtube.com/watch?v=${youtubeId}&t=${start}s`;
+/** 元の投稿を開くURL */
+export function watchUrl({ provider, external_id: id, time }: Segment): string {
+  if (provider === "instagram") return `https://www.instagram.com/p/${id}/`;
+  if (provider === "x") return `https://x.com/i/status/${id}`;
+  return `https://www.youtube.com/watch?v=${id}${time ? `&t=${time.start}s` : ""}`;
 }

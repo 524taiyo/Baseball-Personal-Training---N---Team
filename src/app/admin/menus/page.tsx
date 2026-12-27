@@ -3,7 +3,7 @@ import { Board } from "@/components/board";
 import { EmptyCard, Notice } from "@/components/ui";
 import { areaNames } from "@/lib/menu-areas";
 import { listMenus, listTags, type MenuSummary } from "@/lib/queries";
-import { menuSegment, segmentLabel } from "@/lib/video";
+import { menuSegment, timeLabel } from "@/lib/video";
 import { requireRole } from "@/lib/viewer";
 
 export default async function MenusPage({ searchParams }: PageProps<"/admin/menus">) {
@@ -26,7 +26,8 @@ export default async function MenusPage({ searchParams }: PageProps<"/admin/menu
                 タグ：{names.map(({ name }) => name).join("、") || "なし"}
               </span>
               <span className="block text-sm text-slate-700">
-                動画：{segment ? `${menu.video!.title}（${segmentLabel(segment)}）` : "なし"}
+                動画：
+                {segment ? `${menu.video!.title}（${timeLabel(segment.time) ?? "全体"}）` : "なし"}
               </span>
             </Link>
           </li>

@@ -32,7 +32,7 @@ export function DeleteVideoButton({ video }: { video: { id: string; title: strin
     <ConfirmButton
       label="この動画を削除する"
       title={`「${video.title}」を削除しますか？`}
-      body="アプリの登録だけを消します。YouTubeの動画は消えません。"
+      body="アプリの登録だけを消します。元の動画は消えません。"
       confirmLabel="削除する"
       keepLabel="残す"
       onConfirm={async () => {

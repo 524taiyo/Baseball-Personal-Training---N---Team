@@ -15,7 +15,7 @@ const ASSIGNMENTS = `
 
 const MENU = `
   id, name, areas, purpose, instructions, start_seconds, end_seconds, archived_at,
-  video:videos (id, youtube_id, title),
+  video:videos (id, provider, external_id, title),
   tags:training_menu_tags (tag_id)
 ` as const;
 
@@ -106,7 +106,7 @@ export async function getFamilyItem(guardianId: string, itemId: string) {
       `id, menu_id,
        menu:training_menus (
          name, areas, purpose, instructions, start_seconds, end_seconds,
-         video:videos (youtube_id)
+         video:videos (provider, external_id)
        ),
        assignment:training_assignments!inner (
          player_id, start_date, end_date, comment, canceled_at,
@@ -172,7 +172,7 @@ export async function listTagsWithUsage() {
 }
 
 const VIDEO = `
-  id, youtube_id, title, source,
+  id, provider, external_id, title, source,
   menus:training_menus (id, name, start_seconds, end_seconds, archived_at)
 ` as const;
 

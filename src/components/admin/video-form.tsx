@@ -8,6 +8,7 @@ import { FieldError } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import { videoSourceLabels } from "@/lib/menu-form";
 import type { VideoDetail } from "@/lib/queries";
+import { watchUrl } from "@/lib/video";
 
 export function VideoForm({
   action,
@@ -25,11 +26,11 @@ export function VideoForm({
     <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-6">
       <TextField
         name="url"
-        label="YouTubeのURL"
-        hint="YouTubeの「共有」でコピーしたURLを貼り付けます。"
+        label="動画のURL"
+        hint="YouTube・Instagram・Xの「共有」でコピーしたURLを貼り付けます。InstagramとXは、公開中の投稿だけ使えます。"
         type="url"
         autoComplete="off"
-        defaultValue={initial && `https://www.youtube.com/watch?v=${initial.youtube_id}`}
+        defaultValue={initial && watchUrl({ ...initial, time: null })}
         error={errors.url}
       />
       <TextField

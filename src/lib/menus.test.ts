@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { areaNames, countAreas, groupByArea, type MenuArea } from "./menu-areas";
 import { parseMenu, parseVideo } from "./menu-form";
 import { searchMenus } from "./menu-search";
-import { embedUrl, formatTime, parseTime, parseYouTubeId } from "./video";
+import { embedUrl, formatTime, parseTime, parseVideoUrl, watchUrl } from "./video";
 
 function form(values: Record<string, string>) {
   const data = new FormData();
@@ -11,7 +11,7 @@ function form(values: Record<string, string>) {
 }
 const ID = "abcDEF_-123";
 
-describe("YouTubeのURL", () => {
+describe("動画のURL", () => {
   it.each([
     `https://www.youtube.com/watch?v=${ID}&t=30s`,
     `https://youtu.be/${ID}?si=xyz`,
@@ -20,7 +20,7 @@ describe("YouTubeのURL", () => {
     `https://www.youtube.com/live/${ID}`,
     ` youtu.be/${ID} `,
   ])("%s から動画IDを取り出す", (url) => {
-    expect(parseYouTubeId(url)).toBe(ID);
+    expect(parseVideoUrl(url)).toEqual({ provider: "youtube", external_id: ID });
   });
   it.each([
     "",
@@ -30,11 +30,32 @@ describe("YouTubeのURL", () => {
     "https://www.youtube.com/watch?v=short",
     "https://www.youtube.com/playlist?list=PL123",
     "https://www.youtube.com/@channel",
+    "https://www.instagram.com/coach.name/",
+    "https://www.instagram.com/stories/coach/123456/",
+    "https://instagram.com.example.com/reel/DAbc_12-x/",
+    "https://x.com/coach",
+    "https://x.com/coach/status/12ab",
+    "https://example.com/coach/status/123",
   ])("%s は受け付けない", (url) => {
-    expect(parseYouTubeId(url)).toBeNull();
+    expect(parseVideoUrl(url)).toBeNull();
+  });
+  it.each([
+    ["https://www.instagram.com/reel/DAbc_12-x/?igsh=abc", "instagram", "DAbc_12-x"],
+    ["https://www.instagram.com/p/DAbc_12-x/", "instagram", "DAbc_12-x"],
+    ["https://www.instagram.com/coach.name/reel/DAbc_12-x", "instagram", "DAbc_12-x"],
+    ["https://x.com/coach_1/status/1234567890?s=20", "x", "1234567890"],
+    ["https://twitter.com/i/web/status/1234567890", "x", "1234567890"],
+    ["https://mobile.twitter.com/coach/status/1234567890/video/1", "x", "1234567890"],
+  ] as const)("%s を読み取り、開くURLからも同じ動画に戻せる", (url, provider, external_id) => {
+    const video = { provider, external_id };
+    expect(parseVideoUrl(url)).toEqual(video);
+    expect(parseVideoUrl(watchUrl({ ...video, time: null }))).toEqual(video);
+    expect(embedUrl({ ...video, time: null })).toContain(external_id);
   });
   it("指定した区間の再生URLを作る", () => {
-    const url = new URL(embedUrl({ youtubeId: ID, start: 15, end: 40 }));
+    const url = new URL(
+      embedUrl({ provider: "youtube", external_id: ID, time: { start: 15, end: 40 } }),
+    );
     expect(url.pathname).toBe(`/embed/${ID}`);
     expect([url.searchParams.get("start"), url.searchParams.get("end")]).toEqual(["15", "40"]);
   });
@@ -82,12 +103,18 @@ describe("メニューの入力", () => {
     });
   });
   it("動画を選んだら、正しい順の時間が必要", () => {
-    const video = { ...menu, video_id: "v" };
+    const video = { ...menu, video_id: "v", video_provider: "youtube" };
     expect(Object.keys(parseMenu(form(video)).errors!)).toEqual(["start", "end"]);
     expect(parseMenu(form({ ...video, start: "0:40", end: "0:40" })).errors).toHaveProperty("end");
     expect(parseMenu(form({ ...video, start: "0:15", end: "0:40" }))).toMatchObject({
-      values: { video: { id: "v", start: 15, end: 40 } },
+      values: { video: { id: "v", time: { start: 15, end: 40 } } },
     });
+  });
+  it("InstagramとXの動画は時間なしでもよいが、片方だけや逆の順は受け付けない", () => {
+    const video = { ...menu, video_id: "v", video_provider: "instagram" };
+    expect(parseMenu(form(video))).toMatchObject({ values: { video: { id: "v", time: null } } });
+    expect(parseMenu(form({ ...video, start: "0:15" })).errors).toHaveProperty("end");
+    expect(parseMenu(form({ ...video, start: "0:40", end: "0:15" })).errors).toHaveProperty("end");
   });
 });
 

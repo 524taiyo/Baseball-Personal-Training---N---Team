@@ -457,14 +457,14 @@ isOneToOne: false
                   ]
                 },"videos": {
                   Row: {
-                    "created_at": string,"id": string,"source": Database["public"]['Enums']["video_source"],"terms_confirmed": boolean,"title": string,"updated_at": string,"youtube_id": string
+                    "created_at": string,"external_id": string,"id": string,"provider": Database["public"]['Enums']["video_provider"],"source": Database["public"]['Enums']["video_source"],"terms_confirmed": boolean,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"source": Database["public"]['Enums']["video_source"],"terms_confirmed"?: boolean,"title": string,"updated_at"?: string,"youtube_id": string
+                    "created_at"?: string,"external_id": string,"id"?: string,"provider": Database["public"]['Enums']["video_provider"],"source": Database["public"]['Enums']["video_source"],"terms_confirmed"?: boolean,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"source"?: Database["public"]['Enums']["video_source"],"terms_confirmed"?: boolean,"title"?: string,"updated_at"?: string,"youtube_id"?: string
+                    "created_at"?: string,"external_id"?: string,"id"?: string,"provider"?: Database["public"]['Enums']["video_provider"],"source"?: Database["public"]['Enums']["video_source"],"terms_confirmed"?: boolean,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -555,7 +555,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "admin"|"coach"|"guardian","batting_side": "right"|"left"|"both","invitation_kind": "owner"|"coach"|"guardian"|"password_reset","menu_area": "pitching"|"conditioning"|"batting"|"fielding","menu_category": "technical"|"physical","photo_angle": "front"|"side"|"back","throwing_hand": "right"|"left","video_source": "own"|"other"
+            "app_role": "admin"|"coach"|"guardian","batting_side": "right"|"left"|"both","invitation_kind": "owner"|"coach"|"guardian"|"password_reset","menu_area": "pitching"|"conditioning"|"batting"|"fielding","menu_category": "technical"|"physical","photo_angle": "front"|"side"|"back","throwing_hand": "right"|"left","video_provider": "youtube"|"instagram"|"x","video_source": "own"|"other"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -675,7 +675,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["admin", "coach", "guardian"],"batting_side": ["right", "left", "both"],"invitation_kind": ["owner", "coach", "guardian", "password_reset"],"menu_area": ["pitching", "conditioning", "batting", "fielding"],"menu_category": ["technical", "physical"],"photo_angle": ["front", "side", "back"],"throwing_hand": ["right", "left"],"video_source": ["own", "other"]
+            "app_role": ["admin", "coach", "guardian"],"batting_side": ["right", "left", "both"],"invitation_kind": ["owner", "coach", "guardian", "password_reset"],"menu_area": ["pitching", "conditioning", "batting", "fielding"],"menu_category": ["technical", "physical"],"photo_angle": ["front", "side", "back"],"throwing_hand": ["right", "left"],"video_provider": ["youtube", "instagram", "x"],"video_source": ["own", "other"]
           }
         }
 } as const

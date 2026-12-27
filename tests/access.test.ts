@@ -422,7 +422,7 @@ describe("メニュー・動画・タグ", () => {
   async function addVideo(fields = {}) {
     return manager.client
       .from("videos")
-      .insert({ youtube_id: unique(), title: "動画", source: "own", ...fields })
+      .insert({ provider: "youtube", external_id: unique(), title: "動画", source: "own", ...fields })
       .select("id")
       .single();
   }
@@ -435,7 +435,7 @@ describe("メニュー・動画・タグ", () => {
         client.rpc("save_menu", newMenu()),
         client.rpc("save_menu", { ...newMenu(), p_menu_id: menus[0] }),
         client.from("tags").insert({ name: unique() }),
-        client.from("videos").insert({ youtube_id: unique(), title: "x", source: "own" }),
+        client.from("videos").insert({ provider: "youtube", external_id: unique(), title: "x", source: "own" }),
         client.from("training_menu_tags").insert({ menu_id: menus[2]!, tag_id: tag }),
       ]);
       denied.forEach(({ error }) => expect(error?.code).toBe(DENIED));
@@ -455,7 +455,7 @@ describe("メニュー・動画・タグ", () => {
     const remove = await manager.client.from("training_menus").delete().eq("id", menus[0]!);
     expect(remove.error?.code).toBe(DENIED);
     const p_video_id = (await addVideo()).data!.id;
-    const times = [[40, 40], [-1, 5]] as const;
+    const times = [[40, 40], [-1, 5], [5, undefined]] as const;
     for (const [p_start_seconds, p_end_seconds] of times) {
       const saved = await manager.client.rpc("save_menu", {
         ...newMenu(),
@@ -466,6 +466,10 @@ describe("メニュー・動画・タグ", () => {
       expect(saved.error?.code).toBe("23514");
     }
     expect((await addVideo({ source: "other" })).error?.code).toBe("23514");
+    // IDの形はサービスごとに決まっている
+    expect((await addVideo({ provider: "x" })).error?.code).toBe("23514");
+    expect((await addVideo({ provider: "instagram", external_id: "a/../b" })).error?.code).toBe("23514");
+    expect((await addVideo({ provider: "instagram" })).error).toBeNull();
     expect((await addVideo({ source: "other", terms_confirmed: true })).error).toBeNull();
   });
 

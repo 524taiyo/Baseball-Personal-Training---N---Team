@@ -1,6 +1,6 @@
 import type { Enums } from "./database.types";
 import { AREAS_REQUIRED, parseAreas, type MenuArea } from "./menu-areas";
-import { parseTime, parseYouTubeId } from "./video";
+import { parseTime, parseVideoUrl, type Segment, type VideoProvider } from "./video";
 
 export const videoSourceLabels: Record<Enums<"video_source">, string> = {
   own: "自分たちの動画",
@@ -15,7 +15,7 @@ export type MenuFields = {
   purpose: string;
   instructions: string[];
   tagIds: string[];
-  video: { id: string; start: number; end: number } | null;
+  video: { id: string; time: Segment["time"] } | null;
 };
 export type MenuErrors = Partial<
   Record<"name" | "areas" | "purpose" | "instructions" | "start" | "end", string>
@@ -47,7 +47,11 @@ export function parseMenu(form: FormData): Parsed<MenuFields, MenuErrors> {
   }
 
   const videoId = text("video_id");
-  const { start, end, errors: timeErrors } = parseSegmentTimes(text("start"), text("end"));
+  const { time, errors: timeErrors } = parseSegmentTimes(
+    text("start"),
+    text("end"),
+    text("video_provider") !== "youtube",
+  );
   if (videoId) Object.assign(errors, timeErrors);
 
   if (Object.keys(errors).length > 0) return { errors };
@@ -58,23 +62,31 @@ export function parseMenu(form: FormData): Parsed<MenuFields, MenuErrors> {
       purpose,
       instructions,
       tagIds: form.getAll("tags").map(String),
-      video: videoId ? { id: videoId, start: start!, end: end! } : null,
+      video: videoId ? { id: videoId, time } : null,
     },
   };
 }
 
-export function parseSegmentTimes(startText: string, endText: string) {
+/** optional: 時間を指定して再生できないサービスでは、空のままでもよい */
+export function parseSegmentTimes(
+  startText: string,
+  endText: string,
+  optional: boolean,
+): { time: Segment["time"]; errors: Pick<MenuErrors, "start" | "end"> } {
+  if (optional && !startText.trim() && !endText.trim()) return { time: null, errors: {} };
   const start = parseTime(startText);
   const end = parseTime(endText);
   const errors: Pick<MenuErrors, "start" | "end"> = {};
   if (start === null) errors.start = "「0:15」のように、分:秒で入力してください。";
   if (end === null) errors.end = "「0:40」のように、分:秒で入力してください。";
   else if (start !== null && end <= start) errors.end = "終了は、開始より後の時間にしてください。";
-  return { start, end, errors };
+  const valid = start !== null && end !== null && end > start;
+  return { time: valid ? { start, end } : null, errors };
 }
 
 export type VideoFields = {
-  youtube_id: string;
+  provider: VideoProvider;
+  external_id: string;
   title: string;
   source: Enums<"video_source">;
   terms_confirmed: boolean;
@@ -85,8 +97,8 @@ export function parseVideo(form: FormData): Parsed<VideoFields, VideoErrors> {
   const text = (name: string) => String(form.get(name) ?? "").trim();
   const errors: VideoErrors = {};
 
-  const youtubeId = parseYouTubeId(text("url"));
-  if (!youtubeId) errors.url = "YouTubeの動画のURLを貼り付けてください。";
+  const video = parseVideoUrl(text("url"));
+  if (!video) errors.url = "YouTube・Instagram・Xの、動画1本のURLを貼り付けてください。";
 
   const title = text("title");
   if (!title) errors.title = "動画の名前を入力してください。";
@@ -102,7 +114,7 @@ export function parseVideo(form: FormData): Parsed<VideoFields, VideoErrors> {
   if (Object.keys(errors).length > 0) return { errors };
   return {
     values: {
-      youtube_id: youtubeId!,
+      ...video!,
       title,
       source: source as VideoFields["source"],
       terms_confirmed: source === "other",
