@@ -9,6 +9,8 @@ const sides: { role: Role; href: string; label: string }[] = [
   { role: "guardian", href: "/family", label: "保護者・選手" },
 ];
 
+const menuClass = "min-h-11 rounded-lg px-3 text-sm font-bold text-board-sub hover:bg-white/10";
+
 export async function Header() {
   const viewer = await getViewer();
   const own = sides.filter(({ role }) => viewer?.roles.includes(role));
@@ -20,14 +22,16 @@ export async function Header() {
             野球個別トレーニング
           </Link>
           {viewer && (
-            <form action={logout}>
-              <button
-                type="submit"
-                className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-bold text-board-sub hover:bg-white/10"
-              >
-                ログアウト
-              </button>
-            </form>
+            <div className="flex">
+              <Link href="/guide" className={`${menuClass} flex items-center`}>
+                使い方
+              </Link>
+              <form action={logout}>
+                <button type="submit" className={`${menuClass} cursor-pointer`}>
+                  ログアウト
+                </button>
+              </form>
+            </div>
           )}
         </div>
         {own.length > 1 && (

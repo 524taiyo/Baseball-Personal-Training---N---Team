@@ -106,3 +106,22 @@ test("ログイン前でも、ホーム画面用の情報とアイコンを読�
   expect(page.headers()["x-frame-options"]).toBe("DENY");
   expect(await page.text()).toContain("noindex");
 });
+
+test("使い方は自分の役割の分だけが並び、押すと手順と画像が出る", async ({ page }) => {
+  await page.goto("/guide");
+  await expect(page).toHaveURL(/\/login\?next=/);
+  await login(page, await createUser("保護者", ["guardian"]));
+  await page.getByRole("link", { name: "使い方" }).click();
+  await expect(page.getByRole("heading", { name: "保護者・選手" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "はじめの設定" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /コーチ|管理者/ })).toHaveCount(0);
+
+  await page.getByText("練習の動画を送る").click();
+  const image = page.getByAltText("手順1の画面").filter({ visible: true });
+  await expect
+    .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+    .toBeGreaterThan(0);
+  await page.getByText("ホーム画面に追加する（iPhone）").click();
+  await expect(page.getByRole("img", { name: "共有ボタンの絵" })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});

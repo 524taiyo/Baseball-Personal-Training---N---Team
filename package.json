@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "test": "vitest run src",
     "test:e2e": "playwright test",
+    "guide:shots": "supabase db reset && playwright test -c playwright.guide.config.ts --workers=1",
     "test:access": "vitest run tests",
     "db:start": "supabase start -x studio,imgproxy,logflare,vector,edge-runtime,realtime,mailpit,supavisor",
     "db:reset": "supabase db reset",
