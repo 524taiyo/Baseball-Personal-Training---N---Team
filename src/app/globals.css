@@ -5,12 +5,18 @@
     system-ui, sans-serif;
   --color-brand: #12613f;
   --color-brand-dark: #0c4a2f;
-  --color-brand-soft: #e8f3ed;
+  --color-brand-soft: #e1efe6;
+  /* スコアボード（濃い緑の面と、その上の文字・数字） */
+  --color-board: #0b3b27;
+  --color-board-sub: #bcd6c8;
+  --color-accent: #ffd23f;
+  /* 対応が要ることを示す文字 */
+  --color-alert: #a83200;
 }
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-[#f0f3ee] text-slate-900 antialiased;
     overflow-wrap: anywhere;
   }
   /* summary を flex にすると標準の印が消えるため付け直す。"/" の後ろは読み上げない指定 */
@@ -26,9 +32,38 @@
     outline: 3px solid var(--color-brand);
     outline-offset: 2px;
   }
+  :is(.board, .site-header) :focus-visible {
+    outline-color: var(--color-accent);
+    outline-offset: -3px;
+  }
 }
 
 @layer components {
+  /* main の余白を打ち消し、左右いっぱいに塗る */
+  .board {
+    @apply -mx-4 -mt-6! bg-board px-4 text-white;
+    box-shadow: 0 0 0 100vmax var(--color-board);
+    clip-path: inset(0 -100vmax);
+  }
+  .digits {
+    font-family: var(--font-digits), var(--font-sans);
+    @apply leading-none font-bold tabular-nums;
+  }
+  .list-card {
+    @apply divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .speed-bar {
+      transform-origin: left;
+      animation: speed-bar 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .btn-primary {
+      transition: transform 0.1s;
+    }
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+  }
   .card {
     @apply rounded-xl border border-slate-200 bg-white p-4;
   }
@@ -45,5 +80,11 @@
   }
   .btn-danger {
     @apply bg-red-700 text-white hover:bg-red-800;
+  }
+}
+
+@keyframes speed-bar {
+  from {
+    transform: scaleX(0);
   }
 }

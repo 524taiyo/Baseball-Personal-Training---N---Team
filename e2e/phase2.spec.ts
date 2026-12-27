@@ -13,7 +13,12 @@ import {
 } from "../tests/local-supabase";
 import { expectNoSidewaysScroll, login, otherDevice, register } from "./helpers";
 
-async function insertAssignment(player: string, coach: TestUser, startsIn: number, canceled = false) {
+async function insertAssignment(
+  player: string,
+  coach: TestUser,
+  startsIn: number,
+  canceled = false,
+) {
   const { data, error } = await admin
     .from("training_assignments")
     .insert({
@@ -29,7 +34,13 @@ async function insertAssignment(player: string, coach: TestUser, startsIn: numbe
   if (error) throw error;
   const items = await admin
     .from("training_assignment_items")
-    .insert((await menuIds(2)).map((menu_id, position) => ({ assignment_id: data.id, menu_id, position })))
+    .insert(
+      (await menuIds(2)).map((menu_id, position) => ({
+        assignment_id: data.id,
+        menu_id,
+        position,
+      })),
+    )
     .select("id");
   if (items.error) throw items.error;
   return items.data[0]!.id;
@@ -39,7 +50,9 @@ test("招待から配信まで、管理者・コーチ・保護者がつなが�
   test.setTimeout(60_000);
   // 最初の管理者は、SQLで作った招待から登録する
   const { token, hash } = newToken();
-  await admin.from("invitations").insert({ token_hash: hash, kind: "owner", expires_at: dateFromToday(3) });
+  await admin
+    .from("invitations")
+    .insert({ token_hash: hash, kind: "owner", expires_at: dateFromToday(3) });
   await register(page, `/invite/${token}`, "管理 太郎");
   await page.getByRole("link", { name: "管理", exact: true }).click();
   await expectNoSidewaysScroll(page);
@@ -106,6 +119,7 @@ test("招待から配信まで、管理者・コーチ・保護者がつなが�
   await coach.reload();
 
   // 課題の追加と削除
+  await coach.getByText("新しい課題を書く").click();
   const newIssue = coach.getByLabel("課題の内容").last();
   for (const description of ["上半身が早く開く", "消す課題"]) {
     await newIssue.fill(description);
@@ -120,6 +134,12 @@ test("招待から配信まで、管理者・コーチ・保護者がつなが�
   await expect(coach.getByRole("listitem").filter({ hasText: "消す課題" })).toHaveCount(0);
 
   await expectNoSidewaysScroll(coach);
+  // 上の帯と盤面の間に、すき間がない
+  const [header, board] = await Promise.all([
+    coach.locator(".site-header").boundingBox(),
+    coach.locator(".board").boundingBox(),
+  ]);
+  expect(board!.y).toBeCloseTo(header!.y + header!.height, 0);
 
   // 配信。未選択では止まる
   await coach.getByRole("link", { name: "練習メニューを作成する" }).click();
@@ -216,7 +236,7 @@ test("URLを直接開いても、関わりのない選手は表示されない",
 
   // 管理者を兼ねるコーチでも、担当外の選手はコーチ画面で操作できない
   await login(page, otherCoach);
-  for (const path of ["", "/edit", "/assign", "/history"]) {
+  for (const path of ["", "/videos", "/photos", "/info", "/edit", "/assign", "/history"]) {
     await page.goto(`/coach/players/${player}${path}`);
     await expect(page.getByText("ページが見つかりません")).toBeVisible();
   }
@@ -295,7 +315,9 @@ test("登録済みの保護者が、2人目の招待を今のアカウントで�
   await expect(page.getByRole("link", { name: "上の子" })).toBeVisible();
 });
 
-test("コーチが保護者用のリンクを開くと注意が出て、受け取ると保護者の画面へ移る", async ({ page }) => {
+test("コーチが保護者用のリンクを開くと注意が出て、受け取ると保護者の画面へ移る", async ({
+  page,
+}) => {
   const coach = await createUser("親でもあるコーチ", ["coach"]);
   const player = await createPlayer("わが子", { coach });
   const { token, hash } = newToken();
@@ -325,7 +347,8 @@ test("期限切れの招待は使えず、パスワードは再設定リンク�
   const guardian = await createUser("忘れた保護者", ["guardian"]);
   await createPlayer("選手", { coach, guardian });
   await login(page, coach);
-  await page.getByRole("link", { name: /選手 / }).click();
+  await page.getByRole("link", { name: /投手/ }).click();
+  await page.getByRole("link", { name: "情報", exact: true }).click();
   await page.getByRole("button", { name: "パスワード再設定リンクを発行する" }).click();
   const link = await page.getByLabel("忘れた保護者さんに送るリンク").inputValue();
 

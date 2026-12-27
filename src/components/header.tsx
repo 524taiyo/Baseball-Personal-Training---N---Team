@@ -13,7 +13,7 @@ export async function Header() {
   const viewer = await getViewer();
   const own = sides.filter(({ role }) => viewer?.roles.includes(role));
   return (
-    <header className="border-b border-slate-200 bg-white">
+    <header className="site-header bg-board text-white">
       <div className="mx-auto max-w-2xl px-4 py-2">
         <div className="flex items-center justify-between gap-4">
           <Link href="/" className="flex min-h-11 items-center font-bold">
@@ -23,7 +23,7 @@ export async function Header() {
             <form action={logout}>
               <button
                 type="submit"
-                className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-bold text-slate-600 hover:bg-slate-100"
+                className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-bold text-board-sub hover:bg-white/10"
               >
                 ログアウト
               </button>

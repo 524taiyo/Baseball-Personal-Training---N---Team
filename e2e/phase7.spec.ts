@@ -75,6 +75,7 @@ test("通信が切れても、案内が出て入力が残る", async ({ page, co
   await page.getByRole("button", { name: "変更を保存する" }).click();
   await expect(page.getByText("160 cm")).toBeVisible();
 
+  await page.getByRole("link", { name: "練習", exact: true }).click();
   await page.getByRole("link", { name: "練習メニューを作成する" }).click();
   await page.getByRole("checkbox", { name: /ヒップヒンジ/ }).check();
   await page.getByLabel(/コメントを書く/).fill("ていねいに");

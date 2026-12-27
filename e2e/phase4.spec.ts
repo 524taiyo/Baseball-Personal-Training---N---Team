@@ -48,7 +48,11 @@ async function send(page: Page) {
 
 async function expectPlayable(page: Page, label: string) {
   await expect
-    .poll(() => page.getByLabel(label, { exact: true }).evaluate((video: HTMLVideoElement) => video.readyState))
+    .poll(() =>
+      page
+        .getByLabel(label, { exact: true })
+        .evaluate((video: HTMLVideoElement) => video.readyState),
+    )
     .toBeGreaterThan(0);
 }
 
@@ -66,8 +70,8 @@ test("提出した動画にコーチが返信し、最新と前回だけが残�
   // コーチは未確認の一覧から開いて返信する
   const coachPage = await otherDevice(browser);
   await login(coachPage, coach);
-  await expect(coachPage.getByText("未確認の動画（1件）")).toBeVisible();
-  await coachPage.getByRole("link", { name: `${name}：${menuName}` }).click();
+  await expect(coachPage.getByText("返信を待っている動画")).toBeVisible();
+  await coachPage.getByRole("link", { name: new RegExp(`${name}.*${menuName}`) }).click();
   await expectPlayable(coachPage, "最新の動画");
   await coachPage.getByRole("button", { name: "返信を送る" }).click();
   await expect(coachPage.getByText("返信を入力してください。")).toBeVisible();
@@ -78,7 +82,8 @@ test("提出した動画にコーチが返信し、最新と前回だけが残�
   await coachPage.getByRole("link", { name, exact: true }).click();
   await expect(coachPage.getByText("確認済み")).toBeVisible();
   await coachPage.goto("/coach");
-  await expect(coachPage.getByText("未確認の動画")).toHaveCount(0);
+  await expect(coachPage.getByText("担当選手").first()).toBeVisible();
+  await expect(coachPage.getByText("返信を待っている動画")).toHaveCount(0);
 
   // 保護者には印が付き、読むと消える
   await page.goto("/family");
@@ -107,7 +112,9 @@ test("提出した動画にコーチが返信し、最新と前回だけが残�
   await expect(page.getByText("以前")).toBeVisible();
   await expect(page.getByText("安定しています。")).toBeVisible();
   await expect
-    .poll(async () => (await admin.storage.from("submissions").list(`${player}/${menu}`)).data!.length)
+    .poll(
+      async () => (await admin.storage.from("submissions").list(`${player}/${menu}`)).data!.length,
+    )
     .toBe(2);
   await coachPage.goto(`/coach/players/${player}/videos/${menu}`);
   await expectPlayable(coachPage, "最新の動画");
@@ -119,7 +126,9 @@ test("提出した動画にコーチが返信し、最新と前回だけが残�
   await page.getByRole("button", { name: "消す", exact: true }).click();
   await expect(page.getByLabel("前回の動画", { exact: true })).toHaveCount(0);
   await expect
-    .poll(async () => (await admin.storage.from("submissions").list(`${player}/${menu}`)).data!.length)
+    .poll(
+      async () => (await admin.storage.from("submissions").list(`${player}/${menu}`)).data!.length,
+    )
     .toBe(1);
   await page.getByRole("link", { name: "いまの練習" }).click();
   await page.getByRole("link", { name: "動画", exact: true }).click();

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BackLink } from "@/components/back-link";
+import { Board } from "@/components/coach/board";
 import { Submissions } from "@/components/video/submissions";
 import { getCoachPlayer, listDrillSubmissions, listUnreviewed } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
@@ -20,10 +20,10 @@ export default async function CoachDrillVideosPage({
   const next = waiting.find((item) => item.player.id !== player.id || item.menu_id !== menuId);
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink href={`/coach/players/${player.id}`}>{player.name}</BackLink>
-        <h1 className="text-2xl font-bold">{submissions[0]!.menu?.name}</h1>
-      </div>
+      <Board
+        title={submissions[0]!.menu?.name ?? "動画"}
+        back={{ href: `/coach/players/${player.id}/videos`, label: player.name }}
+      />
       <Submissions submissions={submissions} side="coach" />
       {next && (
         <Link

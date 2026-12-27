@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { renamePlayer, updatePlayer } from "@/actions/players";
-import { BackLink } from "@/components/back-link";
+import { Board } from "@/components/coach/board";
 import { NameForm } from "@/components/player/name-form";
 import { PlayerForm } from "@/components/player/player-form";
 import { getCoachPlayer } from "@/lib/queries";
@@ -12,13 +12,10 @@ export default async function EditPlayerPage({
   const viewer = await requireRole("coach");
   const player = await getCoachPlayer(viewer.id, (await params).playerId);
   if (!player) notFound();
-  const href = `/coach/players/${player.id}`;
+  const href = `/coach/players/${player.id}/info`;
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink href={href}>{player.name}</BackLink>
-        <h1 className="text-2xl font-bold">プロフィールの編集</h1>
-      </div>
+      <Board title="プロフィールの編集" back={{ href: href, label: player.name }} />
       {player.consents.length > 0 ? (
         <PlayerForm
           action={updatePlayer.bind(null, player.id, "coach")}

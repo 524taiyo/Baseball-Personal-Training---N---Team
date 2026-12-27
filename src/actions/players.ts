@@ -45,7 +45,7 @@ export async function renamePlayer(
     .eq("id", playerId)
     .select("id");
   if (error || data.length === 0) return { message: SAVE_FAILED };
-  redirect(`/coach/players/${playerId}`);
+  redirect(`/coach/players/${playerId}/info`);
 }
 
 export async function givePlayerConsent(playerId: string): Promise<boolean> {
@@ -90,7 +90,7 @@ export async function updatePlayer(
     .select("id");
   if (error || data.length === 0) return { message: SAVE_FAILED };
   redirect(
-    returnTo === "coach" ? `/coach/players/${playerId}` : `/family/profile?player=${playerId}`,
+    returnTo === "coach" ? `/coach/players/${playerId}/info` : `/family/profile?player=${playerId}`,
   );
 }
 

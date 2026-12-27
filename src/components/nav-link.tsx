@@ -9,8 +9,8 @@ export function NavLink({ href, children }: { href: string; children: string }) 
     <Link
       href={href}
       aria-current={current ? "true" : undefined}
-      className={`flex min-h-11 items-center rounded-lg px-3 text-sm font-bold ${
-        current ? "bg-brand-soft text-brand-dark" : "text-slate-600 hover:bg-slate-100"
+      className={`flex min-h-11 items-center border-b-4 px-3 text-sm font-bold ${
+        current ? "border-accent text-white" : "border-transparent text-board-sub hover:bg-white/10"
       }`}
     >
       {children}

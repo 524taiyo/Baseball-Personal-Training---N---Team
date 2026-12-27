@@ -1,13 +1,7 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import {
-  admin,
-  createPlayer,
-  createUser,
-  dateFromToday,
-  menuIds,
-} from "../tests/local-supabase";
+import { admin, createPlayer, createUser, dateFromToday, menuIds } from "../tests/local-supabase";
 import { expectNoSidewaysScroll, login, otherDevice } from "./helpers";
 
 const fixture = (name: string) => path.join("e2e", "fixtures", name);
@@ -41,7 +35,10 @@ async function register(page: Page, takenOn: string, shots: string[]) {
   await expect(page.getByText("写真を登録しました。")).toBeVisible();
 }
 
-test("同意してから写真を登録し、コーチが比べて評価する。取り消すと写真が消える", async ({ page, browser }) => {
+test("同意してから写真を登録し、コーチが比べて評価する。取り消すと写真が消える", async ({
+  page,
+  browser,
+}) => {
   test.setTimeout(60_000);
   const { coach, guardian, name, player } = await setUp();
   const coachPage = await otherDevice(browser);
@@ -57,7 +54,11 @@ test("同意してから写真を登録し、コーチが比べて評価する�
   await expect(page.getByText("写真を1枚以上選んでください。")).toBeVisible();
   await picker(page, "横").setInputFiles(fixture("short.webm"));
   await expect(page.getByText("横：写真ではないため登録できません。")).toBeVisible();
-  await picker(page, "横").setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: Buffer.from("x") });
+  await picker(page, "横").setInputFiles({
+    name: "a.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from("x"),
+  });
   await expect(page.getByText("横：この写真を読み取れませんでした。")).toBeVisible();
 
   await register(page, dateFromToday(-30), ["正面", "横", "背面"]);
@@ -72,11 +73,15 @@ test("同意してから写真を登録し、コーチが比べて評価する�
   await expectNoSidewaysScroll(page);
 
   await coachPage.goto(`/coach/players/${player}`);
-  await coachPage.getByRole("link", { name: "身体写真と評価を見る" }).click();
+  await coachPage.getByRole("link", { name: "写真", exact: true }).click();
   await expect(coachPage.getByRole("heading", { name: "並べて比べる" })).toBeVisible();
-  await expect(coachPage.getByLabel("左")).not.toHaveValue(await coachPage.getByLabel("右").inputValue());
+  await expect(coachPage.getByLabel("左")).not.toHaveValue(
+    await coachPage.getByLabel("右").inputValue(),
+  );
   const shown = coachPage.getByAltText(/の正面$/).first();
-  await expect.poll(() => shown.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect
+    .poll(() => shown.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
   await coachPage.getByLabel("左").selectOption({ index: 0 });
   await coachPage.getByLabel("右").selectOption({ index: 1 });
   await coachPage.getByRole("button", { name: "この2日を比べる" }).click();
@@ -86,7 +91,10 @@ test("同意してから写真を登録し、コーチが比べて評価する�
   );
   await coachPage.getByRole("button", { name: "評価を保存する" }).first().click();
   await expect(coachPage.getByText("評価を入力してください。")).toBeVisible();
-  await coachPage.getByLabel(/の評価$/).first().fill("姿勢がよくなりました。");
+  await coachPage
+    .getByLabel(/の評価$/)
+    .first()
+    .fill("姿勢がよくなりました。");
   await coachPage.getByRole("button", { name: "評価を保存する" }).first().click();
   await expect(coachPage.getByText("評価を保存しました。")).toBeVisible();
   await expectNoSidewaysScroll(coachPage);
@@ -109,7 +117,10 @@ test("同意してから写真を登録し、コーチが比べて評価する�
   expect(name).toBeTruthy();
 });
 
-test("通信が切れても選び直さずに登録でき、関係のない人は写真を開けない", async ({ page, browser }) => {
+test("通信が切れても選び直さずに登録でき、関係のない人は写真を開けない", async ({
+  page,
+  browser,
+}) => {
   const { guardian, player } = await setUp();
   await login(page, guardian);
   await page.goto("/family/photos");
@@ -140,7 +151,12 @@ test("指導を終了すると写真と動画が消え、再開できる", async
   const [menu] = await menuIds(1);
   const { data: assignment } = await admin
     .from("training_assignments")
-    .insert({ player_id: player, coach_id: coach.id, start_date: dateFromToday(0), end_date: dateFromToday(6) })
+    .insert({
+      player_id: player,
+      coach_id: coach.id,
+      start_date: dateFromToday(0),
+      end_date: dateFromToday(6),
+    })
     .select("id")
     .single();
   const { data: item } = await admin
@@ -160,6 +176,7 @@ test("指導を終了すると写真と動画が消え、再開できる", async
   const coachPage = await otherDevice(browser);
   await login(coachPage, coach);
   await coachPage.goto(`/coach/players/${player}`);
+  await coachPage.getByRole("link", { name: "情報", exact: true }).click();
   await coachPage.getByRole("button", { name: "指導を終了する" }).click();
   await coachPage.getByRole("button", { name: "終了して写真と動画を消す" }).click();
   await expect(coachPage.getByText("写真と動画は消去済みです。")).toBeVisible();

@@ -39,6 +39,12 @@ export function endDateFor(startDate: string, weeks: 1 | 2): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** 配信中のメニューが、あと何日で終わるか */
+export function daysLeft(endDate: string, today: string): string {
+  const days = Math.round((Date.parse(endDate) - Date.parse(today)) / 86_400_000);
+  return days === 0 ? "今日まで" : `残り${days}日`;
+}
+
 export function formatDate(value: string): string {
   return new Intl.DateTimeFormat("ja-JP", {
     timeZone: "UTC",

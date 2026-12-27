@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { BackLink } from "@/components/back-link";
+import { Board } from "@/components/coach/board";
 import { AssignForm } from "@/components/coach/assign-form";
 import { todayInTokyo } from "@/lib/assignments";
 import { getCoachPlayer, listActiveMenus, listTags } from "@/lib/queries";
@@ -20,15 +20,15 @@ export default async function AssignPage({
   const issue = player.issues.find(({ id }) => id === issueId);
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink href={`/coach/players/${player.id}`}>{player.name}</BackLink>
-        <h1 className="text-2xl font-bold">練習メニューの作成</h1>
-        {player.issues.length > 0 && (
-          <p className="mt-1 text-slate-700">
-            課題：{player.issues.map((issue) => issue.description).join("、")}
-          </p>
-        )}
-      </div>
+      <Board
+        title="練習メニューの作成"
+        back={{ href: `/coach/players/${player.id}`, label: player.name }}
+        sub={
+          player.issues.length > 0
+            ? `課題：${player.issues.map((issue) => issue.description).join("、")}`
+            : undefined
+        }
+      />
       <AssignForm
         playerId={player.id}
         playerName={player.name}

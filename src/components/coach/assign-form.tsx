@@ -93,14 +93,14 @@ export function AssignForm({
   }
 
   return (
-    <form ref={form} onSubmit={handleSubmit} noValidate className="space-y-8">
+    <form
+      ref={form}
+      onSubmit={handleSubmit}
+      noValidate
+      className="space-y-8 [&_:focus]:scroll-mb-32"
+    >
       <section className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-bold">1. メニューを選ぶ</h2>
-          <p role="status" className="font-bold text-brand">
-            {menuIds.length}件を選択中
-          </p>
-        </div>
+        <h2 className="text-lg font-bold">1. メニューを選ぶ</h2>
         <AiSearch
           issues={issues}
           onFound={(tagIds) => {
@@ -260,14 +260,21 @@ export function AssignForm({
         <FieldError id="comment-error" message={errors.comment} />
       </section>
 
-      {saveError && (
-        <p role="alert" className="font-bold text-red-700">
-          {saveError}
-        </p>
-      )}
-      <button type="submit" className="btn-primary w-full" disabled={pending}>
-        {pending ? "配信中…" : `${playerName}さんに配信する`}
-      </button>
+      <div className="sticky bottom-0 z-10 -mx-4 space-y-2 border-t border-slate-300 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {saveError && (
+          <p role="alert" className="font-bold text-red-700">
+            {saveError}
+          </p>
+        )}
+        <div className="flex items-center gap-4">
+          <p role="status" className="shrink-0 text-sm font-bold">
+            <span className="digits text-3xl text-brand">{menuIds.length}</span>件を選択中
+          </p>
+          <button type="submit" className="btn-primary min-w-0 flex-1" disabled={pending}>
+            {pending ? "配信中…" : `${playerName}さんに配信する`}
+          </button>
+        </div>
+      </div>
     </form>
   );
 }
@@ -296,7 +303,6 @@ function MenuChoice({
         />
         <span>
           <span className="block font-bold">{menu.name}</span>
-          <span className="mt-1 block text-sm text-slate-700">{menu.purpose}</span>
           <span className="mt-1 block text-sm text-slate-600">
             {[categoryLabels[menu.category], ...tagNames].join("・")}
           </span>
@@ -304,9 +310,10 @@ function MenuChoice({
       </label>
       <details className="pl-8">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-brand">
-          やり方{segment && "と動画"}を見る
+          目的とやり方{segment && "・動画"}を見る
         </summary>
         <div className="space-y-3">
+          <p>{menu.purpose}</p>
           <ol className="list-decimal space-y-1 pl-5">
             {menu.instructions.map((step, index) => (
               <li key={index}>{step}</li>

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { BackLink } from "@/components/back-link";
+import { PlayerBoard } from "@/components/coach/player-board";
 import { PhotoBoard } from "@/components/photo/photo-board";
 import { PhotoUpload } from "@/components/photo/photo-upload";
 import { EmptyCard } from "@/components/ui";
@@ -21,10 +21,7 @@ export default async function CoachPhotosPage({
   ]);
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink href={`/coach/players/${player.id}`}>{player.name}</BackLink>
-        <h1 className="text-2xl font-bold">身体写真と評価</h1>
-      </div>
+      <PlayerBoard player={player} current="/photos" />
       {!player.ended_at &&
         player.consents.length > 0 &&
         (consent ? (

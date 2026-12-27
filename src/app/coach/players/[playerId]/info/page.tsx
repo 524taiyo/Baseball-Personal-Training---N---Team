@@ -1,0 +1,36 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Guardians } from "@/components/coach/guardians";
+import { EndedCard, PlayerBoard } from "@/components/coach/player-board";
+import { EndCoachingButton } from "@/components/photo/photo-controls";
+import { PlayerProfile } from "@/components/player/player-profile";
+import { getCoachPlayer } from "@/lib/queries";
+import { requireRole } from "@/lib/viewer";
+
+export default async function CoachPlayerInfoPage({
+  params,
+}: PageProps<"/coach/players/[playerId]/info">) {
+  const viewer = await requireRole("coach");
+  const player = await getCoachPlayer(viewer.id, (await params).playerId);
+  if (!player) notFound();
+  return (
+    <div className="space-y-6">
+      <PlayerBoard player={player} current="/info" />
+      <EndedCard player={player} />
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">プロフィール</h2>
+        <PlayerProfile player={player} />
+        <Link href={`/coach/players/${player.id}/edit`} className="btn-secondary w-full">
+          {player.consents.length === 0 ? "名前を直す" : "プロフィールを編集する"}
+        </Link>
+      </section>
+      <Guardians player={player} />
+      {!player.ended_at && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold">指導の終了</h2>
+          <EndCoachingButton playerId={player.id} playerName={player.name} />
+        </section>
+      )}
+    </div>
+  );
+}

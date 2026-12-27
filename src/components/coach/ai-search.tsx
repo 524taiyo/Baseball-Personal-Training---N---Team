@@ -37,55 +37,60 @@ export function AiSearch({
   }
 
   return (
-    <section className="card space-y-3">
-      <div>
-        <label htmlFor="ai-text" className="font-bold">
-          課題からAIで探す
-        </label>
-        <p id="ai-note" className="mt-1 text-sm text-slate-700">
-          課題の文章を外部のAIへ送ります。登録済みの名前は自動で伏せますが、
-          <strong>愛称や学校名など、個人が分かることは書かないでください。</strong>
-        </p>
-      </div>
-      {issues.length > 0 && (
+    <details className="card">
+      <summary className="flex min-h-11 cursor-pointer items-center font-bold">
+        課題の文章や声で探す
+      </summary>
+      <div className="space-y-3 pt-2">
         <div>
-          <p className="text-sm font-bold">登録済みの課題を使う</p>
-          <ul className="mt-1 flex flex-wrap gap-2">
-            {issues.map((issue, index) => (
-              <li key={index}>
-                <button
-                  type="button"
-                  className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-left text-sm hover:bg-slate-100"
-                  onClick={() => setText(issue)}
-                >
-                  {issue}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <label htmlFor="ai-text" className="font-bold">
+            課題からAIで探す
+          </label>
+          <p id="ai-note" className="mt-1 text-sm text-slate-700">
+            課題の文章を外部のAIへ送ります。登録済みの名前は自動で伏せますが、
+            <strong>愛称や学校名など、個人が分かることは書かないでください。</strong>
+          </p>
         </div>
-      )}
-      <textarea
-        id="ai-text"
-        rows={2}
-        value={text}
-        maxLength={AI_TEXT_MAX_LENGTH}
-        placeholder="例：投げるときに体が早く開いてしまう"
-        onChange={(event) => setText(event.target.value)}
-        aria-invalid={Boolean(message)}
-        aria-describedby={message ? "ai-note ai-error" : "ai-note"}
-        className={textareaClass}
-      />
-      <FieldError id="ai-error" message={message} />
-      <VoiceInput onText={(spoken) => setText((current) => appendText(current, spoken))} />
-      <button type="button" className="btn-primary w-full" disabled={pending} onClick={search}>
-        {pending ? "探しています…" : "AIで探す"}
-      </button>
-      {found > 0 && (
-        <p role="status" className="font-bold text-brand-dark">
-          AIがタグを{found}件選びました。合わないタグは下で外せます。
-        </p>
-      )}
-    </section>
+        {issues.length > 0 && (
+          <div>
+            <p className="text-sm font-bold">登録済みの課題を使う</p>
+            <ul className="mt-1 flex flex-wrap gap-2">
+              {issues.map((issue, index) => (
+                <li key={index}>
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-left text-sm hover:bg-slate-100"
+                    onClick={() => setText(issue)}
+                  >
+                    {issue}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <textarea
+          id="ai-text"
+          rows={2}
+          value={text}
+          maxLength={AI_TEXT_MAX_LENGTH}
+          placeholder="例：投げるときに体が早く開いてしまう"
+          onChange={(event) => setText(event.target.value)}
+          aria-invalid={Boolean(message)}
+          aria-describedby={message ? "ai-note ai-error" : "ai-note"}
+          className={textareaClass}
+        />
+        <FieldError id="ai-error" message={message} />
+        <VoiceInput onText={(spoken) => setText((current) => appendText(current, spoken))} />
+        <button type="button" className="btn-primary w-full" disabled={pending} onClick={search}>
+          {pending ? "探しています…" : "AIで探す"}
+        </button>
+        {found > 0 && (
+          <p role="status" className="font-bold text-brand-dark">
+            AIがタグを{found}件選びました。合わないタグは下で外せます。
+          </p>
+        )}
+      </div>
+    </details>
   );
 }

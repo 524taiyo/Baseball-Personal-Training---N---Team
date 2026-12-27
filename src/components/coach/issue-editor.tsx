@@ -71,7 +71,14 @@ export function IssueEditor({
           })}
         </ul>
       )}
-      <IssueForm playerId={playerId} tags={tags} />
+      <details>
+        <summary className="flex min-h-11 cursor-pointer items-center font-bold text-brand">
+          新しい課題を書く
+        </summary>
+        <div className="pt-2">
+          <IssueForm playerId={playerId} tags={tags} />
+        </div>
+      </details>
     </div>
   );
 }

@@ -42,6 +42,7 @@ test("課題の文章からタグを選び、コーチが直して、自分で�
   const { coach, guardian, name, other, player, tag, drill, issue } = await setUp();
   await login(page, coach);
   await page.goto(`/coach/players/${player}/assign`);
+  await page.getByText("課題の文章や声で探す").click();
   const search = page.getByRole("button", { name: "AIで探す" });
   const field = page.getByLabel("課題からAIで探す");
 
@@ -54,12 +55,12 @@ test("課題の文章からタグを選び、コーチが直して、自分で�
   await expect(page.getByText("AIがタグを1件選びました。")).toBeVisible();
   const chip = page.getByRole("checkbox", { name: tag, exact: true });
   await expect(chip).toBeChecked();
-  await expect(page.getByText("1件のメニューを表示中")).toBeVisible();
+  await expect(page.getByText("1件のメニューを表示中", { exact: true })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: drill })).toBeVisible();
   await expect(page.getByText("0件を選択中")).toBeVisible();
   await expectNoSidewaysScroll(page);
   await chip.uncheck();
-  await expect(page.getByText("1件のメニューを表示中")).toHaveCount(0);
+  await expect(page.getByText("1件のメニューを表示中", { exact: true })).toHaveCount(0);
 
   // 登録済みの名前は、担当外の選手や保護者のものも送らない
   await field.fill(`${name}と${other}と${guardian.name}とけんちゃんは${tag}が早い`);
@@ -83,6 +84,7 @@ test("合うタグがない・AIが使えない・上限のときも、入力が
   const { coach, player, tag } = await setUp();
   await login(page, coach);
   await page.goto(`/coach/players/${player}/assign`);
+  await page.getByText("課題の文章や声で探す").click();
   const search = page.getByRole("button", { name: "AIで探す" });
   const field = page.getByLabel("課題からAIで探す");
 
@@ -101,7 +103,7 @@ test("合うタグがない・AIが使えない・上限のときも、入力が
   await expect(page.getByText("AIは1日の上限まで使いました。")).toBeVisible();
   await page.getByText("メニューを絞り込む").click();
   await page.getByRole("checkbox", { name: tag, exact: true }).check();
-  await expect(page.getByText("1件のメニューを表示中")).toBeVisible();
+  await expect(page.getByText("1件のメニューを表示中", { exact: true })).toBeVisible();
 });
 
 test("話した内容が、元の文章の後ろに文字で入る", async ({ page, request }) => {
@@ -109,6 +111,7 @@ test("話した内容が、元の文章の後ろに文字で入る", async ({ pa
   await page.clock.install();
   await login(page, coach);
   await page.goto(`/coach/players/${player}/assign`);
+  await page.getByText("課題の文章や声で探す").click();
   const field = page.getByLabel("課題からAIで探す");
   await field.fill("軸足が弱い");
   await expect(page.getByText("名前を言わないでください。")).toBeVisible();
@@ -142,6 +145,7 @@ test("マイクが使えない・声が入っていないときは、理由が�
   const { coach, player } = await setUp();
   await login(page, coach);
   await page.goto(`/coach/players/${player}/assign`);
+  await page.getByText("課題の文章や声で探す").click();
   const field = page.getByLabel("課題からAIで探す");
   await field.fill("軸足が弱い");
 

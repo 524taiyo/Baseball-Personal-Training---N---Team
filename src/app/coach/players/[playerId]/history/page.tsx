@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { BackLink } from "@/components/back-link";
+import { Board } from "@/components/coach/board";
 import { AssignmentHistory } from "@/components/player/assignment-summary";
 import { todayInTokyo } from "@/lib/assignments";
 import { getCoachPlayer, listAssignments } from "@/lib/queries";
@@ -13,10 +13,10 @@ export default async function CoachHistoryPage({
   if (!player) notFound();
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink href={`/coach/players/${player.id}`}>{player.name}</BackLink>
-        <h1 className="text-2xl font-bold">過去の配信</h1>
-      </div>
+      <Board
+        title="過去の配信"
+        back={{ href: `/coach/players/${player.id}`, label: player.name }}
+      />
       <AssignmentHistory assignments={await listAssignments(player.id)} today={todayInTokyo()} />
     </div>
   );

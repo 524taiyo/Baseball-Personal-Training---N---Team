@@ -86,6 +86,7 @@ test("1本の動画から2つのドリルを登録し、タグで探して配信
   await blockYouTube(coach);
   await login(coach, coachUser);
   await coach.getByRole("link", { name: new RegExp(child) }).click();
+  await coach.getByText("新しい課題を書く").click();
   await coach.getByLabel("課題の内容").last().fill("早く開く");
   for (const tag of drills[1]!.tags) await coach.getByRole("checkbox", { name: tag }).check();
   await coach.getByRole("button", { name: "課題を追加する" }).click();
@@ -97,7 +98,7 @@ test("1本の動画から2つのドリルを登録し、タグで探して配信
   await expectNoSidewaysScroll(coach);
   // 条件を変えても、選択済みは残る
   await coach.getByRole("radio", { name: "身体系" }).check();
-  await expect(coach.getByText("1件のメニューを表示中")).toBeVisible();
+  await expect(coach.getByText("1件のメニューを表示中", { exact: true })).toBeVisible();
   await expect(choices.first()).toBeChecked();
   await coach.getByRole("button", { name: `${child}さんに配信する` }).click();
   await expect(coach.getByText("練習メニューを配信しました。")).toBeVisible();
@@ -130,7 +131,7 @@ test("1本の動画から2つのドリルを登録し、タグで探して配信
   await guardian.reload();
   await expect(guardian.getByText("直した目的")).toBeVisible();
   await coach.getByRole("link", { name: "この課題に合うメニューを探す" }).click();
-  await expect(coach.getByText("1件のメニューを表示中")).toBeVisible();
+  await expect(coach.getByText("1件のメニューを表示中", { exact: true })).toBeVisible();
   await expect(coach.getByText(drills[1]!.name)).toHaveCount(0);
   await page.getByRole("button", { name: "また使えるようにする" }).click();
   await page.getByRole("button", { name: "使えるようにする", exact: true }).click();
@@ -150,7 +151,9 @@ test("1本の動画から2つのドリルを登録し、タグで探して配信
   await expect(renamed).toHaveCount(0);
 });
 
-test("管理者以外は管理画面を開けず、動画のないメニューは今までどおり表示される", async ({ page }) => {
+test("管理者以外は管理画面を開けず、動画のないメニューは今までどおり表示される", async ({
+  page,
+}) => {
   const coach = await createUser("コーチ", ["coach"]);
   await login(page, coach);
   for (const path of ["menus", "menus/new", "videos", "videos/new", "tags"]) {
