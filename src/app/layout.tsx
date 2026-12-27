@@ -12,11 +12,12 @@ const digits = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "野球個別トレーニング",
+  title: "BASE ONE",
   // 検索結果に出さない
   robots: { index: false, follow: false },
-  appleWebApp: { title: "野球トレ" },
-  description: "コーチが選手一人ひとりに合わせた練習メニューを届けるサービス",
+  appleWebApp: { title: "BASE ONE" },
+  description:
+    "野球の個別トレーニング。コーチが選手一人ひとりに合わせた練習メニューを届けるサービス",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

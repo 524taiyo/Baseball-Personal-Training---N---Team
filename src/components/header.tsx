@@ -19,12 +19,9 @@ export async function Header() {
     <header className="site-header bg-board text-white">
       <div className="mx-auto max-w-2xl px-4 py-2">
         <div className="flex items-center justify-between gap-2">
-          <Link
-            href="/"
-            className="flex min-h-11 items-center gap-2 text-sm font-bold sm:text-base"
-          >
+          <Link href="/" className="flex min-h-11 items-center gap-2">
             <Logo className="size-7 shrink-0" />
-            野球個別トレーニング
+            <span className="digits text-2xl tracking-wide">BASE ONE</span>
           </Link>
           {viewer && (
             <div className="-mr-2 flex shrink-0">

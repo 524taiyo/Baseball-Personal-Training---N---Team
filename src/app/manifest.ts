@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** スマホのホーム画面に追加したときの名前とアイコン */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "野球個別トレーニング",
-    short_name: "野球トレ",
+    name: "BASE ONE",
+    short_name: "BASE ONE",
     lang: "ja",
     start_url: "/",
     display: "standalone",
