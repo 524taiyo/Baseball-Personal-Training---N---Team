@@ -2,9 +2,12 @@ import { batsLabels, categoryLabels, numberFields, throwsLabels } from "@/lib/pl
 import type { PlayerDetail } from "@/lib/queries";
 
 export function PlayerProfile({ player }: { player: PlayerDetail }) {
+  if (!player.positions) {
+    return <p className="card text-slate-700">まだ入力されていません。</p>;
+  }
   const rows = [
     ["ポジション", player.positions.join("、")],
-    ["投打", `${throwsLabels[player.throws]}・${batsLabels[player.bats]}`],
+    ["投打", `${throwsLabels[player.throws!]}・${batsLabels[player.bats!]}`],
     ...numberFields.map(({ name, label, unit }) => [label, `${player[name]} ${unit}`]),
     ["怪我・痛み", player.injury_notes || "なし"],
     ["担当コーチ", player.coaches.map(({ profile }) => profile?.display_name).join("、") || "なし"],
@@ -22,7 +25,8 @@ export function PlayerProfile({ player }: { player: PlayerDetail }) {
 }
 
 export function IssueList({ issues }: { issues: PlayerDetail["issues"] }) {
-  if (issues.length === 0) return <p className="card text-slate-700">登録された課題はありません。</p>;
+  if (issues.length === 0)
+    return <p className="card text-slate-700">登録された課題はありません。</p>;
   return (
     <ul className="card space-y-3">
       {issues.map((issue) => (

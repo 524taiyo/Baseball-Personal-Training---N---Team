@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { InviteButton } from "@/components/invite-button";
 import { AssignmentHistory, AssignmentSummary } from "@/components/player/assignment-summary";
+import { DeletePlayerButton } from "@/components/player/player-consent";
 import { IssueList, PlayerProfile } from "@/components/player/player-profile";
 import { DrillLinks } from "@/components/video/submissions";
 import { groupAssignments, todayInTokyo } from "@/lib/assignments";
@@ -24,6 +25,7 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
       </div>
       <section className="space-y-3">
         <h2 className="text-lg font-bold">プロフィール</h2>
+        {player.consents.length === 0 && <p className="font-bold">保護者の同意待ちです。</p>}
         <PlayerProfile player={player} />
       </section>
       <section className="space-y-3">
@@ -64,6 +66,13 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
             note={`${player.name}さんの保護者に送るリンク`}
           />
         </div>
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">情報の削除</h2>
+        <p>
+          保護者から削除を頼まれたときに使います。指導が終わっただけなら、担当コーチの「指導を終了する」を使ってください。
+        </p>
+        <DeletePlayerButton playerId={player.id} playerName={player.name} />
       </section>
     </div>
   );

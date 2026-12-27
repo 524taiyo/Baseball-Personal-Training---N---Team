@@ -6,11 +6,18 @@ import { IssueEditor } from "@/components/coach/issue-editor";
 import { InviteButton } from "@/components/invite-button";
 import { EndCoachingButton, EndedActions } from "@/components/photo/photo-controls";
 import { AssignmentSummary } from "@/components/player/assignment-summary";
-import { PlayerProfile } from "@/components/player/player-profile";
+import { IssueList, PlayerProfile } from "@/components/player/player-profile";
 import { DrillLinks } from "@/components/video/submissions";
 import { Notice } from "@/components/ui";
 import { formatPeriod, groupAssignments, todayInTokyo } from "@/lib/assignments";
-import { getCoachPlayer, listAssignments, listSubmissions, listTags, playerFilesRemain, type AssignmentDetail } from "@/lib/queries";
+import {
+  getCoachPlayer,
+  listAssignments,
+  listSubmissions,
+  listTags,
+  playerFilesRemain,
+  type AssignmentDetail,
+} from "@/lib/queries";
 import { formatDateTime } from "@/lib/submissions";
 import { requireRole } from "@/lib/viewer";
 
@@ -24,6 +31,7 @@ export default async function PlayerPage({
   const { delivered, canceled } = await searchParams;
   const { active, upcoming } = groupAssignments(await listAssignments(player.id), todayInTokyo());
 
+  const waiting = !player.ended_at && player.consents.length === 0;
   const filesRemain = player.ended_at !== null && (await playerFilesRemain(player.id));
 
   const card = (assignment: AssignmentDetail) => (
@@ -35,6 +43,33 @@ export default async function PlayerPage({
         period={formatPeriod(assignment)}
       />
     </article>
+  );
+
+  const guardians = (
+    <section className="space-y-3">
+      <h2 className="text-lg font-bold">保護者</h2>
+      <div className="card space-y-4">
+        {player.guardians.length === 0 && <p>まだ登録されていません。</p>}
+        {player.guardians.map(
+          ({ profile }) =>
+            profile && (
+              <div key={profile.id} className="space-y-2 border-b border-slate-200 pb-4">
+                <p className="font-bold">{profile.display_name}</p>
+                <InviteButton
+                  target={{ kind: "password_reset", userId: profile.id }}
+                  label="パスワード再設定リンクを発行する"
+                  note={`${profile.display_name}さんに送るリンク`}
+                />
+              </div>
+            ),
+        )}
+        <InviteButton
+          target={{ kind: "guardian", playerId: player.id }}
+          label="保護者の招待リンクを発行する"
+          note={`${player.name}さんの保護者に送るリンク`}
+        />
+      </div>
+    </section>
   );
 
   return (
@@ -56,11 +91,22 @@ export default async function PlayerPage({
           </p>
           <EndedActions playerId={player.id} filesRemain={filesRemain} />
         </section>
+      ) : waiting ? (
+        <section className="card space-y-3">
+          <h2 className="font-bold">保護者の同意待ちです</h2>
+          <ol className="list-decimal space-y-1 pl-6">
+            <li>下の招待リンクを発行し、保護者に送る</li>
+            <li>保護者が登録し、説明を読んで同意する</li>
+            <li>プロフィール・課題・練習メニューを登録できるようになる</li>
+          </ol>
+        </section>
       ) : (
         <Link href={`/coach/players/${player.id}/assign`} className="btn-primary w-full">
           練習メニューを作成する
         </Link>
       )}
+
+      {waiting && guardians}
 
       <section className="space-y-3">
         <h2 className="text-lg font-bold">配信中のメニュー</h2>
@@ -95,41 +141,22 @@ export default async function PlayerPage({
 
       <section className="space-y-3">
         <h2 className="text-lg font-bold">課題</h2>
-        <IssueEditor playerId={player.id} issues={player.issues} tags={await listTags()} />
+        {waiting ? (
+          <IssueList issues={player.issues} />
+        ) : (
+          <IssueEditor playerId={player.id} issues={player.issues} tags={await listTags()} />
+        )}
       </section>
 
       <section className="space-y-3">
         <h2 className="text-lg font-bold">プロフィール</h2>
         <PlayerProfile player={player} />
         <Link href={`/coach/players/${player.id}/edit`} className="btn-secondary">
-          プロフィールを編集する
+          {waiting ? "名前を直す" : "プロフィールを編集する"}
         </Link>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-bold">保護者</h2>
-        <div className="card space-y-4">
-          {player.guardians.length === 0 && <p>まだ登録されていません。</p>}
-          {player.guardians.map(
-            ({ profile }) =>
-              profile && (
-                <div key={profile.id} className="space-y-2 border-b border-slate-200 pb-4">
-                  <p className="font-bold">{profile.display_name}</p>
-                  <InviteButton
-                    target={{ kind: "password_reset", userId: profile.id }}
-                    label="パスワード再設定リンクを発行する"
-                    note={`${profile.display_name}さんに送るリンク`}
-                  />
-                </div>
-              ),
-          )}
-          <InviteButton
-            target={{ kind: "guardian", playerId: player.id }}
-            label="保護者の招待リンクを発行する"
-            note={`${player.name}さんの保護者に送るリンク`}
-          />
-        </div>
-      </section>
+      {!waiting && guardians}
       {!player.ended_at && (
         <section className="space-y-3">
           <h2 className="text-lg font-bold">指導の終了</h2>

@@ -1,5 +1,4 @@
 import { inputClass } from "@/components/ui";
-import { consentText } from "@/lib/consent";
 import { angleLabels, angles, formatTakenOn } from "@/lib/photos";
 import type { PhotoSession } from "@/lib/queries";
 import { DeletePhotosButton, EvaluationForm } from "./photo-controls";
@@ -22,6 +21,8 @@ function Photo({ session, angle }: { session: PhotoSession; angle: (typeof angle
       <img
         src={photo.url}
         alt={`${formatTakenOn(session.taken_on)}の${angleLabels[angle]}`}
+        // 遅い回線でも、いま見えている写真から先に出す
+        loading="lazy"
         className="aspect-[3/4] w-full rounded-lg bg-slate-100 object-contain"
       />
     </a>
@@ -133,7 +134,11 @@ export function PhotoBoard({
                   <p className="text-slate-700">写真は消去済みです。</p>
                 )}
                 {side === "coach" ? (
-                  <EvaluationForm sessionId={session.id} date={date} evaluation={session.evaluation} />
+                  <EvaluationForm
+                    sessionId={session.id}
+                    date={date}
+                    evaluation={session.evaluation}
+                  />
                 ) : (
                   <div>
                     <p className="font-bold">コーチの評価</p>
@@ -157,21 +162,5 @@ export function PhotoBoard({
         </ul>
       </section>
     </>
-  );
-}
-
-export function ConsentText({ version }: { version: number }) {
-  return (
-    <div className="space-y-3">
-      <p className="rounded-lg bg-amber-50 p-3 text-sm">
-        この説明文は下書きです（第{version}版）。専門家の確認が済むまで、架空の選手だけに使います。
-      </p>
-      {consentText(version).map(({ title, body }) => (
-        <div key={title}>
-          <h3 className="font-bold">{title}</h3>
-          <p>{body}</p>
-        </div>
-      ))}
-    </div>
   );
 }

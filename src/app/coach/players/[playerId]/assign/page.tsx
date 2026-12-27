@@ -11,7 +11,7 @@ export default async function AssignPage({
 }: PageProps<"/coach/players/[playerId]/assign">) {
   const viewer = await requireRole("coach");
   const player = await getCoachPlayer(viewer.id, (await params).playerId);
-  if (!player || player.ended_at) notFound();
+  if (!player || player.ended_at || player.consents.length === 0) notFound();
   const [menus, tags, { issue: issueId }] = await Promise.all([
     listActiveMenus(),
     listTags(),

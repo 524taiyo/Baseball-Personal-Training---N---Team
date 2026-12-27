@@ -12,9 +12,8 @@ import {
   validateTakenOn,
   type Angle,
 } from "@/lib/photos";
+import { removeAllFiles, removeFolder } from "@/lib/player-files";
 import { createClient } from "@/lib/supabase/server";
-
-type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 function refresh() {
   revalidatePath("/family", "layout");
@@ -116,17 +115,10 @@ export async function endCoaching(playerId: string): Promise<boolean> {
 
 export async function removePlayerFiles(playerId: string): Promise<boolean> {
   const supabase = await createClient();
-  const menus = await supabase.storage.from("submissions").list(playerId, { limit: 1000 });
-  const removed = await Promise.all([
-    removeFolder(supabase, "photos", playerId),
-    // 動画は「選手ID/メニューID/」の下にある
-    ...(menus.data ?? []).map(({ name }) =>
-      removeFolder(supabase, "submissions", `${playerId}/${name}`),
-    ),
-  ]);
+  const removed = await removeAllFiles(supabase, playerId);
   const remain = await supabase.rpc("player_files_remain", { p_player_id: playerId });
   refresh();
-  return !menus.error && removed.every(Boolean) && remain.data === false;
+  return removed && remain.data === false;
 }
 
 export async function resumeCoaching(playerId: string): Promise<boolean> {
@@ -134,15 +126,4 @@ export async function resumeCoaching(playerId: string): Promise<boolean> {
   const { error } = await supabase.rpc("resume_coaching", { p_player_id: playerId });
   refresh();
   return !error;
-}
-
-async function removeFolder(supabase: Supabase, bucketName: string, folder: string) {
-  const bucket = supabase.storage.from(bucketName);
-  for (;;) {
-    const { data, error } = await bucket.list(folder, { limit: 100 });
-    if (error) return false;
-    if (data.length === 0) return true;
-    const removed = await bucket.remove(data.map(({ name }) => `${folder}/${name}`));
-    if (removed.error || removed.data.length === 0) return false;
-  }
 }

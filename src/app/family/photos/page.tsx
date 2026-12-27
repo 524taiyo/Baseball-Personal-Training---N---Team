@@ -1,9 +1,10 @@
 import { FamilyFrame } from "@/components/family/family-frame";
-import { ConsentText, PhotoBoard } from "@/components/photo/photo-board";
+import { ConsentText } from "@/components/consent-text";
+import { PhotoBoard } from "@/components/photo/photo-board";
 import { ConsentForm, WithdrawButton } from "@/components/photo/photo-controls";
 import { PhotoUpload } from "@/components/photo/photo-upload";
 import { todayInTokyo } from "@/lib/assignments";
-import { CONSENT_VERSION } from "@/lib/consent";
+import { CONSENT_VERSION, consentText } from "@/lib/consent";
 import { getPhotoConsent, listPhotoSessions } from "@/lib/queries";
 import { formatDateTime } from "@/lib/submissions";
 
@@ -25,7 +26,7 @@ export default async function FamilyPhotosPage({ searchParams }: PageProps<"/fam
                 <section className="card space-y-4">
                   <h2 className="text-lg font-bold">写真を登録する前に</h2>
                   <p>写真の登録には、保護者の同意が必要です。次の説明を読んでください。</p>
-                  <ConsentText version={CONSENT_VERSION} />
+                  <ConsentText version={CONSENT_VERSION} sections={consentText(CONSENT_VERSION)} />
                   <ConsentForm key={player.id} playerId={player.id} playerName={player.name} />
                 </section>
               ))}
@@ -46,7 +47,7 @@ export default async function FamilyPhotosPage({ searchParams }: PageProps<"/fam
                   <summary className="flex min-h-11 cursor-pointer items-center font-bold text-brand">
                     説明文を読み返す
                   </summary>
-                  <ConsentText version={consent.version} />
+                  <ConsentText version={consent.version} sections={consentText(consent.version)} />
                 </details>
                 <WithdrawButton playerId={player.id} />
               </section>

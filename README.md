@@ -1,6 +1,6 @@
 # 野球個別トレーニング
 
-コーチが選手一人ひとりに合わせた練習メニューを配信するWebアプリ。現在は Phase 3（メニュー管理・タグ検索・YouTube）の動作確認版で、架空データだけを使う。
+コーチが選手一人ひとりに合わせた練習メニューを配信するWebアプリ。現在は Phase 7-1（仕上げ）の動作確認版で、架空データだけを使う。
 
 ## PCでの起動
 
@@ -35,4 +35,4 @@ DBの構造を変えたら `npm run db:reset` と `npm run db:types` を実行�
 
 ## 文書
 
-[要件定義](docs/REQUIREMENTS.md)・[技術構成](docs/ARCHITECTURE.md)・[ロードマップ](docs/ROADMAP.md)・[進捗](docs/PROGRESS.md)・[Phase 3 確認リスト](docs/PHASE3_CHECKLIST.md)
+[要件定義](docs/REQUIREMENTS.md)・[技術構成](docs/ARCHITECTURE.md)・[ロードマップ](docs/ROADMAP.md)・[進捗](docs/PROGRESS.md)・[バックアップから戻す手順](docs/BACKUP.md)

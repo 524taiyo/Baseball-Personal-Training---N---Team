@@ -6,8 +6,16 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { FieldError, textareaClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 
-export function FeedbackForm({ id, label, feedback }: { id: string; label: string; feedback: string | null }) {
-  const { state, pending, onSubmit } = useFormAction(saveFeedback.bind(null, id), {});
+export function FeedbackForm({
+  id,
+  label,
+  feedback,
+}: {
+  id: string;
+  label: string;
+  feedback: string | null;
+}) {
+  const { state, pending, onSubmit, failed } = useFormAction(saveFeedback.bind(null, id), {});
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-2">
       <label htmlFor={`feedback-${id}`} className="font-bold">
@@ -22,7 +30,7 @@ export function FeedbackForm({ id, label, feedback }: { id: string; label: strin
         aria-describedby={state.error ? `feedback-${id}-error` : undefined}
         className={textareaClass}
       />
-      <FieldError id={`feedback-${id}-error`} message={state.error} />
+      <FieldError id={`feedback-${id}-error`} message={failed ?? state.error} />
       <button
         type="submit"
         className={feedback ? "btn-secondary" : "btn-primary"}
@@ -30,7 +38,7 @@ export function FeedbackForm({ id, label, feedback }: { id: string; label: strin
       >
         {pending ? "送信中…" : feedback ? "返信を直して送る" : "返信を送る"}
       </button>
-      {state.savedAt && !state.error && (
+      {state.savedAt && !state.error && !failed && (
         <p role="status" className="font-bold text-brand-dark">
           返信を送りました。
         </p>
@@ -39,7 +47,15 @@ export function FeedbackForm({ id, label, feedback }: { id: string; label: strin
   );
 }
 
-export function DeleteSubmissionButton({ id, label, hasFeedback }: { id: string; label: string; hasFeedback: boolean }) {
+export function DeleteSubmissionButton({
+  id,
+  label,
+  hasFeedback,
+}: {
+  id: string;
+  label: string;
+  hasFeedback: boolean;
+}) {
   return (
     <ConfirmButton
       label="この動画を消す"

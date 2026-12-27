@@ -56,24 +56,54 @@ test("招待から配信まで、管理者・コーチ・保護者がつなが�
   await stranger.goto(coachLink);
   await expect(stranger.getByText("このリンクは使えません")).toBeVisible();
 
-  // 選手の登録。不足があると保存できず、入力した内容は残る
+  // 選手は名前だけで登録し、保護者の同意を待つ
   const name = `見本 ${randomUUID().slice(0, 8)}`;
   await coach.getByRole("link", { name: "選手を登録する" }).click();
+  await coach.getByRole("button", { name: "選手を登録する" }).click();
+  await expect(coach.getByText("氏名を入力してください。")).toBeVisible();
   await coach.getByLabel("氏名").fill(name);
   await coach.getByRole("button", { name: "選手を登録する" }).click();
-  await expect(coach.getByText("ポジションを1つ以上選んでください。")).toBeVisible();
-  await expect(coach.getByText("目標球速を入力してください。")).toBeVisible();
-  await expect(coach.getByLabel("氏名")).toHaveValue(name);
-  await expectNoSidewaysScroll(coach);
-  await coach.getByRole("checkbox", { name: "投手" }).check();
-  await coach.getByRole("radio", { name: "右投げ" }).check();
-  await coach.getByRole("radio", { name: "左打ち" }).check();
-  await coach.getByLabel("身長").fill("150");
-  await coach.getByLabel("体重").fill("42.5");
-  await coach.getByLabel("現在の球速").fill("90");
-  await coach.getByLabel("目標球速").fill("100");
-  await coach.getByRole("button", { name: "選手を登録する" }).click();
   await expect(coach.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(coach.getByText("保護者の同意待ちです")).toBeVisible();
+  await expect(coach.getByRole("link", { name: "練習メニューを作成する" })).toBeHidden();
+  await expect(coach.getByRole("button", { name: "課題を追加する" })).toBeHidden();
+  const playerUrl = coach.url();
+  await coach.goto(`${playerUrl}/assign`);
+  await expect(coach.getByText("ページが見つかりません")).toBeVisible();
+  await coach.goto(playerUrl);
+  await coach.getByRole("button", { name: "保護者の招待リンクを発行する" }).click();
+  const guardianLink = await coach.getByLabel(`${name}さんの保護者に送るリンク`).inputValue();
+  await expectNoSidewaysScroll(coach);
+
+  // 保護者は別の端末で登録し、説明を読んで同意するまで先へ進めない
+  const guardian = await otherDevice(browser);
+  await register(guardian, guardianLink, "保護者 花子");
+  await expect(guardian.getByText("はじめに読んでください")).toBeVisible();
+  await expect(guardian.getByRole("link", { name: "プロフィール" })).toBeHidden();
+  await expect(guardian.getByRole("button", { name: "同意する" })).toBeDisabled();
+  await expectNoSidewaysScroll(guardian);
+  await guardian.goto(`/family/profile/edit?player=${playerUrl.split("/").at(-1)}`);
+  await expect(guardian.getByText("はじめに読んでください")).toBeVisible();
+  await guardian.getByRole("checkbox", { name: /説明を読み/ }).check();
+  await guardian.getByRole("button", { name: "同意する" }).click();
+
+  // プロフィールは、不足があると保存できず、入力した内容は残る
+  await guardian.getByRole("link", { name: "プロフィールを入力する" }).click();
+  await guardian.getByLabel("身長").fill("150");
+  await guardian.getByRole("button", { name: "変更を保存する" }).click();
+  await expect(guardian.getByText("ポジションを1つ以上選んでください。")).toBeVisible();
+  await expect(guardian.getByText("目標球速を入力してください。")).toBeVisible();
+  await expect(guardian.getByLabel("身長")).toHaveValue("150");
+  await expectNoSidewaysScroll(guardian);
+  await guardian.getByRole("checkbox", { name: "投手" }).check();
+  await guardian.getByRole("radio", { name: "右投げ" }).check();
+  await guardian.getByRole("radio", { name: "左打ち" }).check();
+  await guardian.getByLabel("体重").fill("42.5");
+  await guardian.getByLabel("現在の球速").fill("90");
+  await guardian.getByLabel("目標球速").fill("100");
+  await guardian.getByRole("button", { name: "変更を保存する" }).click();
+  await expect(guardian.getByText("42.5 kg")).toBeVisible();
+  await coach.reload();
 
   // 課題の追加と削除
   const newIssue = coach.getByLabel("課題の内容").last();
@@ -89,8 +119,6 @@ test("招待から配信まで、管理者・コーチ・保護者がつなが�
   await coach.getByRole("button", { name: "削除する", exact: true }).click();
   await expect(coach.getByRole("listitem").filter({ hasText: "消す課題" })).toHaveCount(0);
 
-  await coach.getByRole("button", { name: "保護者の招待リンクを発行する" }).click();
-  const guardianLink = await coach.getByLabel(`${name}さんの保護者に送るリンク`).inputValue();
   await expectNoSidewaysScroll(coach);
 
   // 配信。未選択では止まる
@@ -110,9 +138,7 @@ test("招待から配信まで、管理者・コーチ・保護者がつなが�
   await coach.getByRole("button", { name: `${name}さんに配信する` }).click();
   await expect(coach.getByText("練習メニューを配信しました。")).toBeVisible();
 
-  // 保護者は別の端末で確認する
-  const guardian = await otherDevice(browser);
-  await register(guardian, guardianLink, "保護者 花子");
+  await guardian.goto("/family");
   await expect(guardian.getByRole("heading", { name: `${name}さんの練習` })).toBeVisible();
   await expect(guardian.getByText("ていねいに。")).toBeVisible();
   await expectNoSidewaysScroll(guardian);

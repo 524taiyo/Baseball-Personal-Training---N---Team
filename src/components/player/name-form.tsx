@@ -1,0 +1,62 @@
+"use client";
+
+import Link from "next/link";
+import type { PlayerState } from "@/actions/players";
+import { TextField } from "@/components/account/fields";
+import { FieldError, inputClass } from "@/components/ui";
+import { useFormAction } from "@/components/use-form-action";
+
+/** 保護者の同意の前に扱えるのは、名前だけ */
+export function NameForm({
+  action,
+  initial,
+  coaches,
+  submitLabel,
+  cancelHref,
+}: {
+  action: (state: PlayerState, form: FormData) => Promise<PlayerState>;
+  initial?: string;
+  /** 管理者が登録するときに選ぶ、担当コーチ */
+  coaches?: { id: string; display_name: string }[];
+  submitLabel: string;
+  cancelHref: string;
+}) {
+  const { state, pending, onSubmit, formRef, failed } = useFormAction(action, {} as PlayerState);
+  return (
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-6">
+      <p className="text-slate-700">
+        登録できるのは名前だけです。身長・球速・怪我などは、保護者が同意した後に入力します。
+      </p>
+      <TextField
+        name="name"
+        label="氏名"
+        autoComplete="off"
+        defaultValue={initial}
+        error={state.errors?.name}
+      />
+      {coaches && (
+        <div>
+          <label htmlFor="coach_id" className="font-bold">
+            担当コーチ
+          </label>
+          <select id="coach_id" name="coach_id" className={inputClass}>
+            {coaches.map(({ id, display_name }) => (
+              <option key={id} value={id}>
+                {display_name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <FieldError id="form-error" message={failed ?? state.message} />
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" className="btn-primary flex-1" disabled={pending}>
+          {pending ? "保存中…" : submitLabel}
+        </button>
+        <Link href={cancelHref} className="btn-secondary">
+          保存せずに戻る
+        </Link>
+      </div>
+    </form>
+  );
+}

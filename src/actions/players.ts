@@ -2,33 +2,76 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { PLAYER_CONSENT_VERSION } from "@/lib/consent";
 import type { Enums } from "@/lib/database.types";
 import { hashToken, newInvitationToken } from "@/lib/invitations";
-import { categoryLabels, parsePlayer, type PlayerErrors } from "@/lib/player-form";
+import { categoryLabels, parseName, parsePlayer, type PlayerErrors } from "@/lib/player-form";
+import { removeAllFiles } from "@/lib/player-files";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export type PlayerState = { errors?: PlayerErrors; message?: string };
 
 const SAVE_FAILED = "保存できませんでした。時間をおいて、もう一度お試しください。";
 
-export async function createPlayer(_: PlayerState, form: FormData): Promise<PlayerState> {
-  const parsed = parsePlayer(form);
-  if (parsed.errors) return { errors: parsed.errors };
-  const v = parsed.values;
+export async function createPlayer(
+  returnTo: "coach" | "admin",
+  _: PlayerState,
+  form: FormData,
+): Promise<PlayerState> {
+  const { name, error: invalid } = parseName(form);
+  if (invalid) return { errors: { name: invalid } };
   const supabase = await createClient();
   const { data: playerId, error } = await supabase.rpc("create_player", {
-    p_name: v.name,
-    p_positions: v.positions,
-    p_throws: v.throws,
-    p_bats: v.bats,
-    p_height_cm: v.height_cm,
-    p_weight_kg: v.weight_kg,
-    p_current_speed_kmh: v.current_speed_kmh,
-    p_target_speed_kmh: v.target_speed_kmh,
-    p_injury_notes: v.injury_notes,
+    p_name: name,
+    // コーチ本人の登録では、担当は本人になる
+    ...(returnTo === "admin" && { p_coach_id: String(form.get("coach_id") ?? "") }),
   });
   if (error) return { message: SAVE_FAILED };
+  redirect(`/${returnTo}/players/${playerId}`);
+}
+
+export async function renamePlayer(
+  playerId: string,
+  _: PlayerState,
+  form: FormData,
+): Promise<PlayerState> {
+  const { name, error: invalid } = parseName(form);
+  if (invalid) return { errors: { name: invalid } };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("players")
+    .update({ name })
+    .eq("id", playerId)
+    .select("id");
+  if (error || data.length === 0) return { message: SAVE_FAILED };
   redirect(`/coach/players/${playerId}`);
+}
+
+export async function givePlayerConsent(playerId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("give_player_consent", {
+    p_player_id: playerId,
+    p_version: PLAYER_CONSENT_VERSION,
+  });
+  revalidatePath("/family", "layout");
+  return !error;
+}
+
+/**
+ * 保護者から頼まれたときに、管理者がすべて消す。
+ * 新しい登録を止めてからファイルを消し、残っていないことをDBが確かめて記録を消す。
+ * 途中で失敗しても、もう一度押せば続きから消える。
+ */
+export async function deletePlayer(playerId: string): Promise<boolean> {
+  const supabase = await createClient();
+  // 管理者かどうかはDBが判定する。通らなければ、秘密キーでの削除に進まない
+  const stopped = await supabase.rpc("stop_player", { p_player_id: playerId });
+  if (stopped.error) return false;
+  if (!(await removeAllFiles(createAdminClient(), playerId))) return false;
+  const { error } = await supabase.rpc("delete_player", { p_player_id: playerId });
+  revalidatePath("/", "layout");
+  return !error;
 }
 
 export async function updatePlayer(

@@ -34,9 +34,7 @@ function ActionButton({
         type="button"
         className={className}
         disabled={disabled || pending}
-        onClick={() =>
-          startTransition(async () => setFailed(!(await action().catch(() => false))))
-        }
+        onClick={() => startTransition(async () => setFailed(!(await action().catch(() => false))))}
       >
         {pending ? "保存中…" : label}
       </button>
@@ -49,7 +47,14 @@ function ActionButton({
   );
 }
 
-export function ConsentForm({ playerId, playerName }: { playerId: string; playerName: string }) {
+/** 説明を読んだことを確かめてから同意する */
+export function AgreeForm({
+  statement,
+  action,
+}: {
+  statement: string;
+  action: () => Promise<boolean>;
+}) {
   const [agreed, setAgreed] = useState(false);
   return (
     <div className="space-y-4">
@@ -60,15 +65,24 @@ export function ConsentForm({ playerId, playerName }: { playerId: string; player
           onChange={(event) => setAgreed(event.target.checked)}
           className="size-6 shrink-0 accent-brand"
         />
-        {playerName}さんの保護者として説明を読み、写真の登録に同意します
+        {statement}
       </label>
       <ActionButton
         label="同意する"
         className="btn-primary w-full"
         disabled={!agreed}
-        action={() => giveConsent(playerId)}
+        action={action}
       />
     </div>
+  );
+}
+
+export function ConsentForm({ playerId, playerName }: { playerId: string; playerName: string }) {
+  return (
+    <AgreeForm
+      statement={`${playerName}さんの保護者として説明を読み、写真の登録に同意します`}
+      action={() => giveConsent(playerId)}
+    />
   );
 }
 
@@ -85,7 +99,15 @@ export function WithdrawButton({ playerId }: { playerId: string }) {
   );
 }
 
-export function DeletePhotosButton({ sessionId, date, hasEvaluation }: { sessionId: string; date: string; hasEvaluation: boolean }) {
+export function DeletePhotosButton({
+  sessionId,
+  date,
+  hasEvaluation,
+}: {
+  sessionId: string;
+  date: string;
+  hasEvaluation: boolean;
+}) {
   return (
     <ConfirmButton
       label="この日の写真を消す"
@@ -98,8 +120,19 @@ export function DeletePhotosButton({ sessionId, date, hasEvaluation }: { session
   );
 }
 
-export function EvaluationForm({ sessionId, date, evaluation }: { sessionId: string; date: string; evaluation: string | null }) {
-  const { state, pending, onSubmit } = useFormAction(saveEvaluation.bind(null, sessionId), {});
+export function EvaluationForm({
+  sessionId,
+  date,
+  evaluation,
+}: {
+  sessionId: string;
+  date: string;
+  evaluation: string | null;
+}) {
+  const { state, pending, onSubmit, failed } = useFormAction(
+    saveEvaluation.bind(null, sessionId),
+    {},
+  );
   const id = `evaluation-${sessionId}`;
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-2">
@@ -115,11 +148,15 @@ export function EvaluationForm({ sessionId, date, evaluation }: { sessionId: str
         aria-describedby={state.error ? `${id}-error` : undefined}
         className={textareaClass}
       />
-      <FieldError id={`${id}-error`} message={state.error} />
-      <button type="submit" className={evaluation ? "btn-secondary" : "btn-primary"} disabled={pending}>
+      <FieldError id={`${id}-error`} message={failed ?? state.error} />
+      <button
+        type="submit"
+        className={evaluation ? "btn-secondary" : "btn-primary"}
+        disabled={pending}
+      >
         {pending ? "保存中…" : evaluation ? "評価を直す" : "評価を保存する"}
       </button>
-      {state.savedAt && !state.error && (
+      {state.savedAt && !state.error && !failed && (
         <p role="status" className="font-bold text-brand-dark">
           評価を保存しました。
         </p>
@@ -128,7 +165,13 @@ export function EvaluationForm({ sessionId, date, evaluation }: { sessionId: str
   );
 }
 
-export function EndCoachingButton({ playerId, playerName }: { playerId: string; playerName: string }) {
+export function EndCoachingButton({
+  playerId,
+  playerName,
+}: {
+  playerId: string;
+  playerName: string;
+}) {
   return (
     <ConfirmButton
       label="指導を終了する"
@@ -146,7 +189,13 @@ export function EndCoachingButton({ playerId, playerName }: { playerId: string; 
   );
 }
 
-export function EndedActions({ playerId, filesRemain }: { playerId: string; filesRemain: boolean }) {
+export function EndedActions({
+  playerId,
+  filesRemain,
+}: {
+  playerId: string;
+  filesRemain: boolean;
+}) {
   return filesRemain ? (
     <ActionButton
       label="写真と動画をもう一度消す"

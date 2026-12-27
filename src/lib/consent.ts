@@ -1,11 +1,51 @@
 /**
- * 身体写真への同意の説明文。
+ * 保護者への説明文。
  * 内容を変えるときは、前の版を残したまま新しい版を足す（誰がどの版に同意したかを残すため）。
  * 第1版は下書き。専門家の確認を受けるまで、実在の選手には使わない。
  */
-export const CONSENT_VERSION = 1;
-
 type Section = { title: string; body: string };
+
+/** 選手情報・動画・AIの扱い。同意するまで、名前のほかは登録できない */
+export const PLAYER_CONSENT_VERSION = 1;
+
+const playerVersions: Record<number, Section[]> = {
+  1: [
+    {
+      title: "何のために使うか",
+      body: "選手に合った練習メニューを作り、動画を見て助言するためだけに使います。広告・SNS・ほかの選手への紹介には使いません。病気やけがの診断はしません。",
+    },
+    {
+      title: "登録するもの",
+      body: "選手の名前、ポジション、投打、身長、体重、球速、怪我・痛み、練習の課題、届いた練習メニュー、練習動画、コーチの返信です。保護者の名前とメールアドレスも、ログインのために保存します。怪我・痛みは書かなくても使えます。",
+    },
+    {
+      title: "見られる人",
+      body: "担当コーチ、招待された保護者・選手、管理者です。ほかの選手や保護者は見られません。",
+    },
+    {
+      title: "保存する場所",
+      body: "外部のデータ保存サービス（Supabase、東京）に、公開しない設定で保存します。画面の表示にはVercelのサービスを使います。",
+    },
+    {
+      title: "AIの利用",
+      body: "コーチは、課題に合うメニューを探すときに外部のAI（Cloudflare）を使うことがあります。送るのは課題の文章かコーチの声だけで、登録した名前は文章から自動で除きます。動画・写真・体格・怪我の情報を、アプリからAIへ送ることはありません。",
+    },
+    {
+      title: "消すとき",
+      body: "動画は、ドリルごとに最新と前回だけを残します。指導が終わったら動画と写真をすぐに消し、その他の情報は1年後に消します。途中でも、担当コーチか管理者に頼めば、すべてすぐに消します。故障に備えた控えには、消した後も最大7日ほど文字の情報が残ります。",
+    },
+    {
+      title: "身体写真は別に確認します",
+      body: "身体写真の登録は、「写真」の画面で別に同意した場合だけ行います。",
+    },
+    {
+      title: "同意は自由です",
+      body: "同意しない場合、このアプリは使えません。分からないことは、同意する前に担当コーチに聞いてください。",
+    },
+  ],
+};
+
+export const CONSENT_VERSION = 1;
 
 const versions: Record<number, Section[]> = {
   1: [
@@ -36,5 +76,7 @@ const versions: Record<number, Section[]> = {
   ],
 };
 
+export const playerConsentText = (version: number): Section[] =>
+  playerVersions[version] ?? playerVersions[PLAYER_CONSENT_VERSION]!;
 export const consentText = (version: number): Section[] =>
   versions[version] ?? versions[CONSENT_VERSION]!;

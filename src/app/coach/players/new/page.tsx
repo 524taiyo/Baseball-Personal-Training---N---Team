@@ -1,6 +1,6 @@
 import { createPlayer } from "@/actions/players";
 import { BackLink } from "@/components/back-link";
-import { PlayerForm } from "@/components/player/player-form";
+import { NameForm } from "@/components/player/name-form";
 import { requireRole } from "@/lib/viewer";
 
 export default async function NewPlayerPage() {
@@ -11,7 +11,7 @@ export default async function NewPlayerPage() {
         <BackLink href="/coach">担当選手</BackLink>
         <h1 className="text-2xl font-bold">選手の登録</h1>
       </div>
-      <PlayerForm action={createPlayer} submitLabel="選手を登録する" cancelHref="/coach" />
+      <NameForm action={createPlayer.bind(null, "coach")} submitLabel="選手を登録する" cancelHref="/coach" />
     </div>
   );
 }

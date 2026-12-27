@@ -6,7 +6,10 @@ import { FieldError, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 
 export function TagForm({ tag }: { tag?: { id: string; name: string } }) {
-  const { state, pending, onSubmit } = useFormAction(saveTag.bind(null, tag?.id ?? null), {});
+  const { state, pending, onSubmit, failed } = useFormAction(
+    saveTag.bind(null, tag?.id ?? null),
+    {},
+  );
   const id = `tag-${tag?.id ?? "new"}`;
   return (
     // 追加できたら key を変えて入力欄を空にする
@@ -28,8 +31,8 @@ export function TagForm({ tag }: { tag?: { id: string; name: string } }) {
           {tag ? "変更する" : "追加する"}
         </button>
       </div>
-      <FieldError id={`${id}-error`} message={state.error} />
-      {state.savedAt && !state.error && (
+      <FieldError id={`${id}-error`} message={failed ?? state.error} />
+      {state.savedAt && !state.error && !failed && (
         <p role="status" className="mt-2 font-bold text-brand-dark">
           保存しました。
         </p>

@@ -28,7 +28,18 @@ export type PlayerValues = Record<NumberField, number> & {
   bats: Enums<"batting_side">;
   injury_notes: string;
 };
+/** 保護者の同意の後、最初に入力するまでは名前だけがある */
+export type PlayerInitial = {
+  [Key in keyof PlayerValues]: PlayerValues[Key] | null;
+} & { name: string; injury_notes: string };
 export type PlayerErrors = Partial<Record<keyof PlayerValues, string>>;
+
+export function parseName(form: FormData): { name: string; error?: string } {
+  const name = String(form.get("name") ?? "").trim();
+  if (!name) return { name, error: "氏名を入力してください。" };
+  if (name.length > 50) return { name, error: "氏名は50文字以内にしてください。" };
+  return { name };
+}
 
 export function parsePlayer(
   form: FormData,
@@ -36,9 +47,8 @@ export function parsePlayer(
   const text = (name: string) => String(form.get(name) ?? "").trim();
   const errors: PlayerErrors = {};
 
-  const name = text("name");
-  if (!name) errors.name = "氏名を入力してください。";
-  else if (name.length > 50) errors.name = "氏名は50文字以内にしてください。";
+  const { name, error: nameError } = parseName(form);
+  if (nameError) errors.name = nameError;
 
   const positions = form.getAll("positions").map(String).filter((p) => POSITIONS.includes(p));
   if (positions.length === 0) errors.positions = "ポジションを1つ以上選んでください。";

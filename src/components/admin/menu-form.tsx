@@ -30,7 +30,7 @@ export function MenuForm({
   submitLabel: string;
   cancelHref: string;
 }) {
-  const { state, pending, onSubmit, formRef } = useFormAction(action, {} as MenuState);
+  const { state, pending, onSubmit, failed, formRef } = useFormAction(action, {} as MenuState);
   const [videoId, setVideoId] = useState(initial?.video?.id ?? initialVideoId);
   const [startText, setStartText] = useState(toText(initial?.start_seconds));
   const [endText, setEndText] = useState(toText(initial?.end_seconds));
@@ -164,7 +164,7 @@ export function MenuForm({
         )}
       </fieldset>
 
-      <FieldError id="form-error" message={state.message} />
+      <FieldError id="form-error" message={failed ?? state.message} />
       <div className="flex flex-wrap gap-3">
         <button type="submit" className="btn-primary flex-1" disabled={pending}>
           {pending ? "保存中…" : submitLabel}

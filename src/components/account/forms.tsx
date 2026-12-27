@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
   acceptWithCurrentAccount,
@@ -9,12 +10,12 @@ import {
   register,
   resetPassword,
 } from "@/actions/account";
-import { useFormAction } from "@/components/use-form-action";
+import { CONNECTION_FAILED, useFormAction } from "@/components/use-form-action";
 import { FieldError } from "@/components/ui";
 import { NewPasswordField, TextField } from "./fields";
 
 export function LoginForm({ next }: { next: string }) {
-  const { state, pending, onSubmit } = useFormAction(login, {});
+  const { state, pending, onSubmit, failed } = useFormAction(login, {});
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       <input type="hidden" name="next" value={next} />
@@ -25,7 +26,7 @@ export function LoginForm({ next }: { next: string }) {
         type="password"
         autoComplete="current-password"
       />
-      <FieldError id="form-error" message={state.message} />
+      <FieldError id="form-error" message={failed ?? state.message} />
       <button type="submit" className="btn-primary w-full" disabled={pending}>
         {pending ? "ログイン中…" : "ログインする"}
       </button>
@@ -34,15 +35,10 @@ export function LoginForm({ next }: { next: string }) {
 }
 
 export function RegisterForm({ token }: { token: string }) {
-  const { state, pending, onSubmit } = useFormAction(register.bind(null, token), {});
+  const { state, pending, onSubmit, failed } = useFormAction(register.bind(null, token), {});
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
-      <TextField
-        name="name"
-        label="お名前"
-        autoComplete="name"
-        error={state.errors?.name}
-      />
+      <TextField name="name" label="お名前" autoComplete="name" error={state.errors?.name} />
       <TextField
         name="email"
         label="メールアドレス"
@@ -51,7 +47,7 @@ export function RegisterForm({ token }: { token: string }) {
         error={state.errors?.email}
       />
       <NewPasswordField error={state.errors?.password} />
-      <FieldError id="form-error" message={state.message} />
+      <FieldError id="form-error" message={failed ?? state.message} />
       <button type="submit" className="btn-primary w-full" disabled={pending}>
         {pending ? "登録中…" : "アカウントを作成する"}
       </button>
@@ -82,7 +78,8 @@ export function AcceptForm({
   return (
     <div className="space-y-4">
       <p>
-        <strong>{viewerName}</strong>さんとしてログイン中です。このアカウントで招待を受け取りますか？
+        <strong>{viewerName}</strong>
+        さんとしてログイン中です。このアカウントで招待を受け取りますか？
       </p>
       {staffWarning && (
         <div className="card space-y-2">
@@ -99,7 +96,14 @@ export function AcceptForm({
         className="btn-primary w-full"
         disabled={pending}
         onClick={() =>
-          startTransition(async () => setMessage((await acceptWithCurrentAccount(token)).message))
+          startTransition(async () => {
+            try {
+              setMessage((await acceptWithCurrentAccount(token)).message);
+            } catch (error) {
+              unstable_rethrow(error);
+              setMessage(CONNECTION_FAILED);
+            }
+          })
         }
       >
         {pending ? "処理中…" : "招待を受け取る"}
@@ -114,11 +118,11 @@ export function AcceptForm({
 }
 
 export function ResetForm({ token }: { token: string }) {
-  const { state, pending, onSubmit } = useFormAction(resetPassword.bind(null, token), {});
+  const { state, pending, onSubmit, failed } = useFormAction(resetPassword.bind(null, token), {});
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       <NewPasswordField error={state.errors?.password} />
-      <FieldError id="form-error" message={state.message} />
+      <FieldError id="form-error" message={failed ?? state.message} />
       <button type="submit" className="btn-primary w-full" disabled={pending}>
         {pending ? "保存中…" : "パスワードを変更する"}
       </button>

@@ -185,6 +185,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"player_consents": {
+                  Row: {
+                    "agreed_at": string,"agreed_by": string | null,"player_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agreed_at"?: string,"agreed_by"?: string | null,"player_id": string,"version": number
+                  }
+                  Update: {
+                    "agreed_at"?: string,"agreed_by"?: string | null,"player_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "player_consents_agreed_by_fkey"
+      columns: ["agreed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_consents_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: false
+      referencedRelation: "players"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"player_issue_tags": {
                   Row: {
                     "issue_id": string,"tag_id": string
@@ -233,14 +259,14 @@ isOneToOne: false
                   ]
                 },"players": {
                   Row: {
-                    "bats": Database["public"]['Enums']["batting_side"],"created_at": string,"current_speed_kmh": number,"ended_at": string | null,"height_cm": number,"id": string,"injury_notes": string,"name": string,"positions": (string)[],"target_speed_kmh": number,"throws": Database["public"]['Enums']["throwing_hand"],"updated_at": string,"weight_kg": number
+                    "bats": Database["public"]['Enums']["batting_side"] | null,"created_at": string,"current_speed_kmh": number | null,"ended_at": string | null,"height_cm": number | null,"id": string,"injury_notes": string,"name": string,"positions": (string)[] | null,"target_speed_kmh": number | null,"throws": Database["public"]['Enums']["throwing_hand"] | null,"updated_at": string,"weight_kg": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "bats": Database["public"]['Enums']["batting_side"],"created_at"?: string,"current_speed_kmh": number,"ended_at"?: string | null,"height_cm": number,"id"?: string,"injury_notes"?: string,"name": string,"positions": (string)[],"target_speed_kmh": number,"throws": Database["public"]['Enums']["throwing_hand"],"updated_at"?: string,"weight_kg": number
+                    "bats"?: Database["public"]['Enums']["batting_side"] | null,"created_at"?: string,"current_speed_kmh"?: number | null,"ended_at"?: string | null,"height_cm"?: number | null,"id"?: string,"injury_notes"?: string,"name": string,"positions"?: (string)[] | null,"target_speed_kmh"?: number | null,"throws"?: Database["public"]['Enums']["throwing_hand"] | null,"updated_at"?: string,"weight_kg"?: number | null
                   }
                   Update: {
-                    "bats"?: Database["public"]['Enums']["batting_side"],"created_at"?: string,"current_speed_kmh"?: number,"ended_at"?: string | null,"height_cm"?: number,"id"?: string,"injury_notes"?: string,"name"?: string,"positions"?: (string)[],"target_speed_kmh"?: number,"throws"?: Database["public"]['Enums']["throwing_hand"],"updated_at"?: string,"weight_kg"?: number
+                    "bats"?: Database["public"]['Enums']["batting_side"] | null,"created_at"?: string,"current_speed_kmh"?: number | null,"ended_at"?: string | null,"height_cm"?: number | null,"id"?: string,"injury_notes"?: string,"name"?: string,"positions"?: (string)[] | null,"target_speed_kmh"?: number | null,"throws"?: Database["public"]['Enums']["throwing_hand"] | null,"updated_at"?: string,"weight_kg"?: number | null
                   }
                   Relationships: [
                     
@@ -462,7 +488,10 @@ isOneToOne: false
 { Args: { "p_kind": Database["public"]['Enums']["invitation_kind"],"p_player_id"?: string,"p_target_user_id"?: string,"p_token_hash": string }; Returns: string
                            },
 "create_player":
-{ Args: { "p_bats": Database["public"]['Enums']["batting_side"],"p_current_speed_kmh": number,"p_height_cm": number,"p_injury_notes": string,"p_name": string,"p_positions": (string)[],"p_target_speed_kmh": number,"p_throws": Database["public"]['Enums']["throwing_hand"],"p_weight_kg": number }; Returns: string
+{ Args: { "p_coach_id"?: string,"p_name": string }; Returns: string
+                           },
+"delete_player":
+{ Args: { "p_player_id": string }; Returns: undefined
                            },
 "delete_session_photos":
 { Args: { "p_session_id": string }; Returns: undefined
@@ -474,6 +503,9 @@ isOneToOne: false
 { Args: { "p_player_id": string }; Returns: undefined
                            },
 "give_photo_consent":
+{ Args: { "p_player_id": string,"p_version": number }; Returns: undefined
+                           },
+"give_player_consent":
 { Args: { "p_player_id": string,"p_version": number }; Returns: undefined
                            },
 "mark_feedback_read":
@@ -499,6 +531,9 @@ isOneToOne: false
                            },
 "save_photo":
 { Args: { "p_angle": Database["public"]['Enums']["photo_angle"],"p_path": string,"p_taken_on": string }; Returns: string
+                           },
+"stop_player":
+{ Args: { "p_player_id": string }; Returns: undefined
                            },
 "submit_video":
 { Args: { "p_path": string }; Returns: string

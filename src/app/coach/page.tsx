@@ -61,15 +61,17 @@ export default async function CoachPage() {
                       active ? "bg-brand-soft text-brand-dark" : "bg-slate-100 text-slate-700"
                     }`}
                   >
-                    {active
-                      ? `配信中（${formatDate(active.end_date)}まで）`
-                      : next
-                        ? `配信予定（${formatDate(next.start_date)}から）`
-                        : "配信なし"}
+                    {player.consents.length === 0
+                      ? "同意待ち"
+                      : active
+                        ? `配信中（${formatDate(active.end_date)}まで）`
+                        : next
+                          ? `配信予定（${formatDate(next.start_date)}から）`
+                          : "配信なし"}
                   </span>
                 </span>
                 <span className="mt-1 block text-sm text-slate-600">
-                  {player.positions.join("、")}
+                  {player.positions?.join("、") ?? "プロフィール未入力"}
                 </span>
                 {player.issues.length > 0 && (
                   <span className="mt-2 block text-slate-700">

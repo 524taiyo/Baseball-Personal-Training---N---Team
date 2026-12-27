@@ -58,17 +58,25 @@ export const playerFields = {
   target_speed_kmh: 100,
 } as const;
 
+/** consent: false なら、名前だけを登録した同意待ちの選手を作る */
 export async function createPlayer(
   name: string,
-  links: { coach?: TestUser; guardian?: TestUser } = {},
+  links: { coach?: TestUser; guardian?: TestUser; consent?: boolean } = {},
 ): Promise<string> {
   const { id } = must(
     await admin
       .from("players")
-      .insert({ ...playerFields, positions: [...playerFields.positions], name })
+      .insert(
+        links.consent === false
+          ? { name }
+          : { ...playerFields, positions: [...playerFields.positions], name },
+      )
       .select("id")
       .single(),
   );
+  if (links.consent !== false) {
+    must(await admin.from("player_consents").insert({ player_id: id, version: 1 }).select());
+  }
   if (links.coach) {
     must(await admin.from("coach_players").insert({ coach_id: links.coach.id, player_id: id }).select());
   }

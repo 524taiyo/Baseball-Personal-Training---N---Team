@@ -1,6 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ConsentText } from "@/components/consent-text";
+import { PlayerConsentForm } from "@/components/player/player-consent";
 import { EmptyCard, Notice } from "@/components/ui";
+import { PLAYER_CONSENT_VERSION, playerConsentText } from "@/lib/consent";
 import { listGuardianPlayers } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
@@ -25,6 +28,8 @@ export async function FamilyFrame({
   const viewer = await requireRole("guardian");
   const players = await listGuardianPlayers(viewer.id);
   const player = players.find(({ id }) => id === requested) ?? players[0];
+  // 終了した選手には、いまから同意を求めない
+  const waiting = player && !player.ended_at && player.consents.length === 0;
   if (!player) {
     return (
       <EmptyCard title="選手がまだ登録されていません">
@@ -53,28 +58,57 @@ export async function FamilyFrame({
         </nav>
       )}
       <h1 className="text-2xl font-bold">{player.name}さんの練習</h1>
-      <nav aria-label="ページの切り替え" className="flex border-b border-slate-300">
-        {tabs.map((tab) => (
-          <Link
-            key={tab.path}
-            href={`${tab.path}?player=${player.id}`}
-            aria-current={tab.path === path ? "page" : undefined}
-            className={`flex min-h-11 flex-auto items-center justify-center border-b-4 text-sm font-bold ${
-              tab.path === path
-                ? "border-brand text-brand-dark"
-                : "border-transparent text-slate-600 hover:bg-slate-100"
-            }`}
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
-      {player.ended_at && (
-        <Notice>
-          指導は終了しました。写真と動画は消去し、その他の情報は終了から1年後に消えます。
-        </Notice>
+      {waiting ? (
+        <section className="card space-y-4">
+          <h2 className="text-lg font-bold">はじめに読んでください</h2>
+          <p>
+            {player.name}
+            さんの情報を登録する前に、保護者の同意が必要です。次の説明を読んでください。
+          </p>
+          <ConsentText
+            version={PLAYER_CONSENT_VERSION}
+            sections={playerConsentText(PLAYER_CONSENT_VERSION)}
+          />
+          <PlayerConsentForm key={player.id} playerId={player.id} playerName={player.name} />
+        </section>
+      ) : (
+        <>
+          <nav aria-label="ページの切り替え" className="flex border-b border-slate-300">
+            {tabs.map((tab) => (
+              <Link
+                key={tab.path}
+                href={`${tab.path}?player=${player.id}`}
+                aria-current={tab.path === path ? "page" : undefined}
+                className={`flex min-h-11 flex-auto items-center justify-center border-b-4 text-sm font-bold ${
+                  tab.path === path
+                    ? "border-brand text-brand-dark"
+                    : "border-transparent text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                {tab.label}
+              </Link>
+            ))}
+          </nav>
+          {player.ended_at && (
+            <Notice>
+              指導は終了しました。写真と動画は消去し、その他の情報は終了から1年後に消えます。
+            </Notice>
+          )}
+          {!player.ended_at && !player.positions && (
+            <section className="card space-y-3">
+              <h2 className="font-bold">プロフィールを入力してください</h2>
+              <p>身長や球速などを入れると、コーチが練習メニューを選びやすくなります。</p>
+              <Link
+                href={`/family/profile/edit?player=${player.id}`}
+                className="btn-primary w-full"
+              >
+                プロフィールを入力する
+              </Link>
+            </section>
+          )}
+          {await children(player)}
+        </>
       )}
-      {await children(player)}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { Submissions } from "@/components/video/submissions";
 import { listDrillSubmissions, listGuardianPlayers } from "@/lib/queries";
@@ -16,11 +16,14 @@ export default async function FamilyDrillVideosPage({
   ]);
   const player = children.find(({ id }) => id === requested);
   if (!player) notFound();
+  if (player.consents.length === 0) redirect(`/family?player=${player.id}`);
   const submissions = await listDrillSubmissions(player.id, menuId);
   return (
     <div className="space-y-6">
       <div>
-        <BackLink href={`/family/videos?player=${player.id}`}>{`${player.name}さんの動画`}</BackLink>
+        <BackLink
+          href={`/family/videos?player=${player.id}`}
+        >{`${player.name}さんの動画`}</BackLink>
         <h1 className="text-2xl font-bold">{submissions[0]?.menu?.name ?? "動画"}</h1>
       </div>
       <Submissions submissions={submissions} side="family" />

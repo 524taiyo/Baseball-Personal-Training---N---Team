@@ -11,7 +11,7 @@ import {
   numberFields,
   POSITIONS,
   throwsLabels,
-  type PlayerValues,
+  type PlayerInitial,
 } from "@/lib/player-form";
 
 export function PlayerForm({
@@ -21,11 +21,11 @@ export function PlayerForm({
   cancelHref,
 }: {
   action: (state: PlayerState, form: FormData) => Promise<PlayerState>;
-  initial?: PlayerValues;
+  initial?: PlayerInitial;
   submitLabel: string;
   cancelHref: string;
 }) {
-  const { state, pending, onSubmit, formRef } = useFormAction(action, {} as PlayerState);
+  const { state, pending, onSubmit, failed, formRef } = useFormAction(action, {} as PlayerState);
   const errors = state.errors ?? {};
 
   return (
@@ -42,7 +42,7 @@ export function PlayerForm({
                 type="checkbox"
                 name="positions"
                 value={position}
-                defaultChecked={initial?.positions.includes(position)}
+                defaultChecked={initial?.positions?.includes(position)}
                 aria-invalid={Boolean(errors.positions)}
                 className="size-5 accent-brand"
               />
@@ -57,14 +57,14 @@ export function PlayerForm({
         name="throws"
         legend="投げる手"
         labels={throwsLabels}
-        initial={initial?.throws}
+        initial={initial?.throws ?? undefined}
         error={errors.throws}
       />
       <RadioGroup
         name="bats"
         legend="打席"
         labels={batsLabels}
-        initial={initial?.bats}
+        initial={initial?.bats ?? undefined}
         error={errors.bats}
       />
 
@@ -76,7 +76,7 @@ export function PlayerForm({
             label={`${label}（${unit}）`}
             inputMode="decimal"
             autoComplete="off"
-            defaultValue={initial?.[name]}
+            defaultValue={initial?.[name] ?? undefined}
             error={errors[name]}
           />
         ))}
@@ -98,7 +98,7 @@ export function PlayerForm({
         <FieldError id="injury_notes-error" message={errors.injury_notes} />
       </div>
 
-      <FieldError id="form-error" message={state.message} />
+      <FieldError id="form-error" message={failed ?? state.message} />
       <div className="flex flex-wrap gap-3">
         <button type="submit" className="btn-primary flex-1" disabled={pending}>
           {pending ? "保存中…" : submitLabel}

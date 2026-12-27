@@ -18,7 +18,7 @@ export function VideoForm({
   initial?: VideoDetail;
   submitLabel: string;
 }) {
-  const { state, pending, onSubmit, formRef } = useFormAction(action, {} as VideoState);
+  const { state, pending, onSubmit, failed, formRef } = useFormAction(action, {} as VideoState);
   const [source, setSource] = useState<string | undefined>(initial?.source);
   const errors = state.errors ?? {};
   return (
@@ -79,7 +79,7 @@ export function VideoForm({
           <FieldError id="terms-error" message={errors.terms} />
         </div>
       )}
-      <FieldError id="form-error" message={state.message} />
+      <FieldError id="form-error" message={failed ?? state.message} />
       <button type="submit" className="btn-primary w-full" disabled={pending}>
         {pending ? "保存中…" : submitLabel}
       </button>

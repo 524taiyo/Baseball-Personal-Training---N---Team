@@ -26,6 +26,7 @@ export default async function CoachPhotosPage({
         <h1 className="text-2xl font-bold">身体写真と評価</h1>
       </div>
       {!player.ended_at &&
+        player.consents.length > 0 &&
         (consent ? (
           <PhotoUpload playerId={player.id} today={todayInTokyo()} />
         ) : (

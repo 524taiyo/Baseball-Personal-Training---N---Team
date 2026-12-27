@@ -73,6 +73,7 @@ const TABLES = [
   "photo_consents",
   "photo_sessions",
   "body_photos",
+  "player_consents",
 ] as const;
 
 describe("未ログイン", () => {
@@ -158,17 +159,7 @@ describe("保護者", () => {
   });
 });
 
-const newPlayer = {
-  p_name: "新しい選手",
-  p_positions: ["投手"],
-  p_throws: playerFields.throws,
-  p_bats: playerFields.bats,
-  p_height_cm: 150,
-  p_weight_kg: 40,
-  p_current_speed_kmh: 90,
-  p_target_speed_kmh: 100,
-  p_injury_notes: "",
-};
+const newPlayer = { p_name: "新しい選手" };
 
 describe("コーチ", () => {
   it("登録した選手の担当になる", async () => {
@@ -713,5 +704,106 @@ describe.each([
     runSql("update private.ai_usage set day = day - 1");
     expect((await use(coach.client)).data).toBe(true);
     runSql("delete from private.ai_usage");
+  });
+});
+
+describe("保護者の同意", () => {
+  const consent = (user: { client: Client }, id: string) =>
+    user.client.rpc("give_player_consent", { p_player_id: id, p_version: 1 });
+  const profile = { ...playerFields, positions: [...playerFields.positions] };
+
+  it("同意の前は名前しか登録できず、同意すると登録できる", async () => {
+    const id = await createPlayer("同意待ち", { coach, guardian, consent: false });
+    const issueOf = (user: TestUser) =>
+      user.client
+        .from("player_issues")
+        .insert({ player_id: id, category: "technical", description: "課題" });
+    const edit = (user: TestUser, values: object) =>
+      user.client.from("players").update(values).eq("id", id).select("id");
+
+    for (const user of [coach, guardian]) {
+      expect((await edit(user, profile)).error?.code).toBe(DENIED);
+      expect((await edit(user, { injury_notes: "肩の痛み" })).error?.code).toBe(DENIED);
+    }
+    expect((await edit(coach, { name: "名前の直し" })).data).toHaveLength(1);
+    expect((await issueOf(coach)).error?.code).toBe(DENIED);
+    await expect(deliver(coach.client, id, 0)).rejects.toMatchObject({ code: DENIED });
+    expect(
+      (await guardian.client.rpc("give_photo_consent", { p_player_id: id, p_version: 1 })).error,
+    ).toBeNull();
+    const photo = `${id}/${crypto.randomUUID()}.jpg`;
+    const image = new Blob(["x"], { type: "image/jpeg" });
+    expect((await guardian.client.storage.from("photos").upload(photo, image)).error).not.toBeNull();
+
+    // 同意できるのは、その選手の保護者だけ
+    for (const user of [coach, manager, otherGuardian, nobody, { client: anonymous() }]) {
+      expect((await consent(user, id)).error?.code).toBe(DENIED);
+    }
+    const forged = await coach.client.from("player_consents").insert({ player_id: id, version: 1 });
+    expect(forged.error?.code).toBe(DENIED);
+    expect((await consent(guardian, id)).error).toBeNull();
+    expect((await consent(guardian, id)).error).toBeNull();
+    const seen = await coach.client.from("player_consents").select("agreed_by").eq("player_id", id);
+    expect(seen.data).toEqual([{ agreed_by: guardian.id }]);
+    const hidden = await otherCoach.client.from("player_consents").select("*").eq("player_id", id);
+    expect(hidden.data).toEqual([]);
+
+    // 体格などは、一部だけでは登録できない
+    expect((await edit(guardian, { height_cm: 150 })).error?.code).toBe("23514");
+    expect((await edit(guardian, profile)).data).toHaveLength(1);
+    expect((await issueOf(coach)).error).toBeNull();
+    await expect(deliver(coach.client, id, 0)).resolves.toBeTruthy();
+  });
+});
+
+describe("選手の完全な削除", () => {
+  it("管理者だけが、ファイルを消した後に、記録と保護者のアカウントを消せる", async () => {
+    const [alone, shared] = await Promise.all([
+      createUser("この選手だけの保護者", ["guardian"]),
+      createUser("ほかにも子がいる保護者", ["guardian"]),
+    ]);
+    const id = await createPlayer("消す選手", { coach, guardian: alone });
+    await admin.from("guardian_players").insert({ guardian_id: shared.id, player_id: id });
+    await createPlayer("残る選手", { coach, guardian: shared });
+    await deliver(coach.client, id, 0);
+    const file = `${id}/${crypto.randomUUID()}.jpg`;
+    await admin.storage.from("photos").upload(file, new Blob(["x"], { type: "image/jpeg" }));
+
+    const stop = (client: Client) => client.rpc("stop_player", { p_player_id: id });
+    const remove = (client: Client) => client.rpc("delete_player", { p_player_id: id });
+    for (const client of [coach.client, alone.client, nobody.client, anonymous()]) {
+      expect((await stop(client)).error?.code).toBe(DENIED);
+      expect((await remove(client)).error?.code).toBe(DENIED);
+    }
+    // 新しい登録を止める前と、ファイルが残っている間は消せない
+    expect((await remove(manager.client)).error?.code).toBe("55000");
+    expect((await stop(manager.client)).error).toBeNull();
+    await expect(deliver(coach.client, id, 20)).rejects.toMatchObject({ code: DENIED });
+    expect((await remove(manager.client)).error?.code).toBe("55000");
+    await admin.storage.from("photos").remove([file]);
+    expect((await remove(manager.client)).error).toBeNull();
+
+    expect((await admin.from("players").select("id").eq("id", id)).data).toEqual([]);
+    for (const table of ["training_assignments", "player_consents"] as const) {
+      expect((await admin.from(table).select("*").eq("player_id", id)).data).toEqual([]);
+    }
+    expect((await admin.auth.admin.getUserById(alone.id)).data.user).toBeNull();
+    expect((await admin.auth.admin.getUserById(shared.id)).data.user).not.toBeNull();
+    expect((await admin.auth.admin.getUserById(coach.id)).data.user).not.toBeNull();
+  });
+});
+
+describe("選手の登録", () => {
+  it("管理者は担当コーチを選べる。コーチは自分の担当としてだけ登録できる", async () => {
+    const create = (client: Client, coachId?: string) =>
+      client.rpc("create_player", { p_name: "登録の確認", p_coach_id: coachId });
+    const created = await create(manager.client, coach.id);
+    const { data } = await admin.from("coach_players").select("coach_id").eq("player_id", created.data!);
+    expect(data).toEqual([{ coach_id: coach.id }]);
+    // 担当にできるのはコーチだけ
+    expect((await create(manager.client, guardian.id)).error?.code).toBe(DENIED);
+    expect((await create(coach.client, otherCoach.id)).error?.code).toBe(DENIED);
+    expect((await create(guardian.client, coach.id)).error?.code).toBe(DENIED);
+    expect((await create(coach.client)).error).toBeNull();
   });
 });

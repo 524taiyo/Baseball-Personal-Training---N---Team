@@ -1,11 +1,13 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
-import { deliverAssignment } from "@/actions/assignments";
+import { deliverAssignment, type DeliverResult } from "@/actions/assignments";
 import { optionClass, TagChips, type Tag } from "@/components/choices";
 import { AiSearch } from "@/components/coach/ai-search";
 import { SegmentPlayer } from "@/components/menu/segment-player";
 import { FieldError, inputClass, textareaClass } from "@/components/ui";
+import { CONNECTION_FAILED } from "@/components/use-form-action";
 import {
   COMMENT_MAX_LENGTH,
   endDateFor,
@@ -53,7 +55,8 @@ export function AssignForm({
   // どのメニューにも付いていないタグは、選んでも見つからないので出さない
   const usefulTags = tags.filter(
     ({ id }) =>
-      filter.tagIds.includes(id) || menus.some((menu) => menu.tags.some((tag) => tag.tag_id === id)),
+      filter.tagIds.includes(id) ||
+      menus.some((menu) => menu.tags.some((tag) => tag.tag_id === id)),
   );
 
   function toggleTag(id: string) {
@@ -72,7 +75,15 @@ export function AssignForm({
     event.preventDefault();
     if (pending) return;
     startTransition(async () => {
-      const result = await deliverAssignment(playerId, { menuIds, startDate, weeks, comment });
+      const result = await deliverAssignment(playerId, {
+        menuIds,
+        startDate,
+        weeks,
+        comment,
+      }).catch((error: unknown): DeliverResult => {
+        unstable_rethrow(error);
+        return { message: CONNECTION_FAILED };
+      });
       const problems = result.errors ?? {};
       setErrors(problems);
       setSaveError(result.message ?? "");
@@ -219,7 +230,9 @@ export function AssignForm({
         {isValidDate(startDate) && (
           <p>
             配信期間：
-            <strong>{formatPeriod({ start_date: startDate, end_date: endDateFor(startDate, weeks) })}</strong>
+            <strong>
+              {formatPeriod({ start_date: startDate, end_date: endDateFor(startDate, weeks) })}
+            </strong>
           </p>
         )}
       </section>

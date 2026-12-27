@@ -24,6 +24,7 @@ export async function listCoachPlayers(coachId: string) {
     .from("players")
     .select(
       `id, name, positions, ended_at,
+       consents:player_consents (version),
        coach_players!inner (coach_id),
        issues:player_issues (id, description),
        assignments:training_assignments (start_date, end_date, canceled_at)`,
@@ -38,7 +39,10 @@ export async function listGuardianPlayers(guardianId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("players")
-    .select("id, name, ended_at, guardian_players!inner (guardian_id)")
+    .select(
+      `id, name, positions, ended_at, guardian_players!inner (guardian_id),
+       consents:player_consents (version)`,
+    )
     .eq("guardian_players.guardian_id", guardianId)
     .order("name");
   if (error) throw error;
@@ -53,6 +57,7 @@ export async function getPlayer(playerId: string) {
     .select(
       `id, name, positions, throws, bats, height_cm, weight_kg,
        current_speed_kmh, target_speed_kmh, injury_notes, ended_at,
+       consents:player_consents (version, agreed_at),
        issues:player_issues (id, category, description, created_at, tags:player_issue_tags (tag_id)),
        coaches:coach_players (profile:profiles (id, display_name)),
        guardians:guardian_players (profile:profiles (id, display_name))`,
@@ -108,7 +113,11 @@ export async function getFamilyItem(guardianId: string, itemId: string) {
   if (error) throw error;
   if (!data || data.assignment.canceled_at) return null;
   const children = await listGuardianPlayers(guardianId);
-  return children.some(({ id }) => id === data.assignment.player_id) ? data : null;
+  return children.some(
+    ({ id, consents }) => id === data.assignment.player_id && consents.length > 0,
+  )
+    ? data
+    : null;
 }
 
 export async function listMenus() {
@@ -303,7 +312,9 @@ export async function listUsers() {
 
 export async function listAllPlayers() {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("players").select("id, name, positions").order("name");
+  const { data, error } = await supabase.from("players")
+    .select("id, name, positions, consents:player_consents (version)")
+    .order("name");
   if (error) throw error;
   return data;
 }

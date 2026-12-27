@@ -5,6 +5,9 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "野球個別トレーニング",
+  // 検索結果に出さない
+  robots: { index: false, follow: false },
+  appleWebApp: { title: "野球トレ" },
   description: "コーチが選手一人ひとりに合わせた練習メニューを届けるサービス",
 };
 

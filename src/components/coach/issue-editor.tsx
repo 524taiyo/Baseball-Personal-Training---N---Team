@@ -77,7 +77,7 @@ export function IssueEditor({
 }
 
 function IssueForm({ playerId, issue, tags }: { playerId: string; issue?: Issue; tags: Tag[] }) {
-  const { state, pending, onSubmit } = useFormAction(
+  const { state, pending, onSubmit, failed } = useFormAction(
     saveIssue.bind(null, playerId, issue?.id ?? null),
     {},
   );
@@ -118,7 +118,7 @@ function IssueForm({ playerId, issue, tags }: { playerId: string; issue?: Issue;
           aria-describedby={state.error ? `${id}-error` : undefined}
           className={inputClass}
         />
-        <FieldError id={`${id}-error`} message={state.error} />
+        <FieldError id={`${id}-error`} message={failed ?? state.error} />
       </fieldset>
       <TagChips
         legend="タグ（任意）"
@@ -128,7 +128,7 @@ function IssueForm({ playerId, issue, tags }: { playerId: string; issue?: Issue;
       <button type="submit" className="btn-secondary" disabled={pending}>
         {pending ? "保存中…" : issue ? "課題を保存する" : "課題を追加する"}
       </button>
-      {issue && state.savedAt && (
+      {issue && state.savedAt && !state.error && !failed && (
         <p role="status" className="font-bold text-brand-dark">
           保存しました。
         </p>
