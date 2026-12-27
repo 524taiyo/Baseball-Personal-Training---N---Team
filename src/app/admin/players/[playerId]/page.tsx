@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Board } from "@/components/board";
+import { CoachEditor } from "@/components/admin/coach-editor";
 import { InviteButton } from "@/components/invite-button";
 import { AssignmentHistory, AssignmentSummary } from "@/components/player/assignment-summary";
 import { DeletePlayerButton } from "@/components/player/player-consent";
@@ -7,7 +8,7 @@ import { IssueList, PlayerProfile } from "@/components/player/player-profile";
 import { DrillLinks } from "@/components/video/submissions";
 import { playerSummary } from "@/lib/player-form";
 import { groupAssignments, todayInTokyo } from "@/lib/assignments";
-import { getPlayer, listAssignments, listSubmissions } from "@/lib/queries";
+import { getPlayer, listAssignments, listSubmissions, listUsers } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
 export default async function AdminPlayerPage({ params }: PageProps<"/admin/players/[playerId]">) {
@@ -15,9 +16,14 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
   const player = await getPlayer((await params).playerId);
   if (!player) notFound();
   const today = todayInTokyo();
-  const assignments = await listAssignments(player.id);
+  const [assignments, users] = await Promise.all([listAssignments(player.id), listUsers()]);
   const { active, upcoming } = groupAssignments(assignments, today);
-  const current = active ? [active, ...upcoming] : upcoming;
+  const current = [...active, ...upcoming];
+  const coaches = player.coaches.flatMap(({ profile }) => profile ?? []);
+  const others = users.filter(
+    ({ id, user_roles }) =>
+      user_roles.some(({ role }) => role === "coach") && !coaches.some((coach) => coach.id === id),
+  );
   return (
     <div className="space-y-8">
       <Board
@@ -39,7 +45,7 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
         {current.length === 0 && <p className="card text-slate-700">配信はありません。</p>}
         {current.map((assignment) => (
           <article key={assignment.id} className="card space-y-3">
-            <AssignmentSummary assignment={assignment} />
+            <AssignmentSummary assignment={assignment} today={today} />
           </article>
         ))}
       </section>
@@ -59,6 +65,15 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
           </summary>
           <AssignmentHistory assignments={assignments} today={today} />
         </details>
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">担当コーチ</h2>
+        <CoachEditor
+          playerId={player.id}
+          playerName={player.name}
+          coaches={coaches}
+          others={others}
+        />
       </section>
       <section className="space-y-3">
         <h2 className="text-lg font-bold">保護者</h2>

@@ -65,12 +65,13 @@ export function statusOf(assignment: AssignmentLike, today: string): AssignmentS
   return "active";
 }
 
-/** 1人の選手の配信を、配信中・配信予定（近い順）・過去（新しい順、取り消しを含む）に分ける */
+/** 1人の選手の配信を、配信中（終わりが近い順）・配信予定（近い順）・過去（新しい順、取り消しを含む）に分ける */
 export function groupAssignments<T extends AssignmentLike>(assignments: T[], today: string) {
   const by = (...statuses: AssignmentStatus[]) =>
     assignments.filter((assignment) => statuses.includes(statusOf(assignment, today)));
   return {
-    active: by("active")[0],
+    // コーチが複数いると、配信中も複数になる
+    active: by("active").sort((a, b) => a.end_date.localeCompare(b.end_date)),
     upcoming: by("upcoming").sort((a, b) => a.start_date.localeCompare(b.start_date)),
     past: by("ended", "canceled").sort((a, b) => b.start_date.localeCompare(a.start_date)),
   };
@@ -104,7 +105,7 @@ export function validateDraft(
       end_date: endDateFor(draft.startDate, draft.weeks),
     });
     if (overlap) {
-      errors.startDate = `${formatPeriod(overlap)}の配信と重なっています。期間を変えるか、選手の画面で先に配信を取り消してください。`;
+      errors.startDate = `${formatPeriod(overlap)}の、自分の配信と重なっています。期間を変えるか、選手の画面で先に配信を取り消してください。`;
     }
   }
   if (draft.comment.trim().length > COMMENT_MAX_LENGTH) {

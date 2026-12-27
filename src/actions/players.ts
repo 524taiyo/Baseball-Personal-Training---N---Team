@@ -48,6 +48,27 @@ export async function renamePlayer(
   redirect(`/coach/players/${playerId}/info`);
 }
 
+/** 担当を変えられるのが管理者だけであることは、DBが判定する */
+export async function addCoach(playerId: string, coachId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("add_player_coach", {
+    p_player_id: playerId,
+    p_coach_id: coachId,
+  });
+  revalidatePath("/", "layout");
+  return !error;
+}
+
+export async function removeCoach(playerId: string, coachId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("remove_player_coach", {
+    p_player_id: playerId,
+    p_coach_id: coachId,
+  });
+  revalidatePath("/", "layout");
+  return !error;
+}
+
 export async function givePlayerConsent(playerId: string): Promise<boolean> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("give_player_consent", {

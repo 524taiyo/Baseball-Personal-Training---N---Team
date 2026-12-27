@@ -4,6 +4,7 @@ import { PhotoBoard } from "@/components/photo/photo-board";
 import { PhotoUpload } from "@/components/photo/photo-upload";
 import { EmptyCard } from "@/components/ui";
 import { todayInTokyo } from "@/lib/assignments";
+import { canTakeOver } from "@/lib/coaches";
 import { getCoachPlayer, getPhotoConsent, listPhotoSessions } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
@@ -31,7 +32,15 @@ export default async function CoachPhotosPage({
             保護者が「写真」の画面で同意すると、写真を登録できます。
           </EmptyCard>
         ))}
-      <PhotoBoard sessions={sessions} playerId={player.id} side="coach" left={left} right={right} />
+      <PhotoBoard
+        sessions={sessions}
+        playerId={player.id}
+        canEvaluate={({ evaluation, evaluated_by }) =>
+          evaluation === null || canTakeOver(evaluated_by, viewer.id, player.coaches)
+        }
+        left={left}
+        right={right}
+      />
     </div>
   );
 }

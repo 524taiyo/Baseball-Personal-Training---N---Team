@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FamilyFrame } from "@/components/family/family-frame";
+import { CoachName } from "@/components/player/assignment-summary";
 import { EmptyCard } from "@/components/ui";
 import {
   daysLeft,
@@ -42,53 +43,52 @@ export default async function FamilyPage({ searchParams }: PageProps<"/family">)
                 </ul>
               </section>
             )}
-            {active ? (
-              <>
-                <section className="card space-y-3">
+            {active.map((assignment) => (
+              <section key={assignment.id} className="space-y-3">
+                <h2 className="text-lg font-bold">いまの練習メニュー</h2>
+                <div className="card space-y-3">
                   <div>
-                    <h2 className="text-sm font-bold text-slate-600">練習する期間</h2>
                     <p className="flex flex-wrap items-baseline justify-between gap-x-3 font-bold">
-                      {formatPeriod(active)}
+                      {formatPeriod(assignment)}
                       <span className="text-sm text-slate-700">
-                        {daysLeft(active.end_date, today)}
+                        {daysLeft(assignment.end_date, today)}
                       </span>
                     </p>
+                    <CoachName profile={assignment.coach} />
                   </div>
-                  {active.comment && (
+                  {assignment.comment && (
                     <div>
-                      <h2 className="text-sm font-bold text-slate-600">コーチから</h2>
-                      <p className="whitespace-pre-wrap">{active.comment}</p>
+                      <h3 className="text-sm font-bold text-slate-600">コーチから</h3>
+                      <p className="whitespace-pre-wrap">{assignment.comment}</p>
                     </div>
                   )}
-                </section>
-                <section className="space-y-3">
-                  <h2 className="text-lg font-bold">いまの練習メニュー</h2>
-                  {groupByArea(active.items).map(({ area, items }) => (
-                    <div key={area} className="space-y-2">
-                      <h3 className="font-bold text-brand">{areaLabels[area]}</h3>
-                      <ul className="list-card">
-                        {items.map(({ id, menu }) => (
-                          <li key={id}>
-                            <Link
-                              href={`/family/menus/${id}`}
-                              className="block px-4 py-3 hover:bg-slate-50"
-                            >
-                              <span className="block text-lg font-bold">{menu?.name}</span>
-                              <span className="mt-1 block text-slate-700">{menu?.purpose}</span>
-                              {menu && menu.areas.length > 1 && (
-                                <span className="mt-1 block text-sm text-slate-600">
-                                  {areaNames(menu.areas)}
-                                </span>
-                              )}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </section>
-              </>
-            ) : (
+                </div>
+                {groupByArea(assignment.items).map(({ area, items }) => (
+                  <div key={area} className="space-y-2">
+                    <h3 className="font-bold text-brand">{areaLabels[area]}</h3>
+                    <ul className="list-card">
+                      {items.map(({ id, menu }) => (
+                        <li key={id}>
+                          <Link
+                            href={`/family/menus/${id}`}
+                            className="block px-4 py-3 hover:bg-slate-50"
+                          >
+                            <span className="block text-lg font-bold">{menu?.name}</span>
+                            <span className="mt-1 block text-slate-700">{menu?.purpose}</span>
+                            {menu && menu.areas.length > 1 && (
+                              <span className="mt-1 block text-sm text-slate-600">
+                                {areaNames(menu.areas)}
+                              </span>
+                            )}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </section>
+            ))}
+            {active.length === 0 && (
               <EmptyCard title="いまの練習メニューはありません">
                 コーチから届くと、ここに表示されます。
               </EmptyCard>

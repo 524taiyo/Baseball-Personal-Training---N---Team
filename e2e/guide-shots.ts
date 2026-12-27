@@ -15,7 +15,8 @@ async function shoot(page: Page, name: string, target?: Locator) {
       const mark = document.createElement("div");
       mark.id = "guide-mark";
       mark.style.cssText = `position:fixed;z-index:99;pointer-events:none;border:4px solid #e8350e;border-radius:12px;left:${Math.max(2, x - 6)}px;top:${y - 6}px;width:${Math.min(width + 12, 371 - Math.max(2, x - 6))}px;height:${height + 12}px;box-sizing:border-box`;
-      document.body.append(mark);
+      // 開いている確認画面より手前に出す
+      (document.querySelector("dialog[open]") ?? document.body).append(mark);
     }, box);
   } else {
     await page.waitForTimeout(900);
@@ -156,7 +157,11 @@ test("保護者とコーチ", async ({ page, browser }) => {
 test("管理者", async ({ page }) => {
   test.setTimeout(60_000);
   const user = await createUser("見本 管理者", ["admin"]);
-  const player = await createPlayer("見本 次郎");
+  const [coach] = await Promise.all([
+    createUser("見本 コーチ1", ["coach"]),
+    createUser("見本 コーチ2", ["coach"]),
+  ]);
+  const player = await createPlayer("見本 次郎", { coach });
   await login(page, user);
   await page.goto("/admin");
   await shoot(page, "admin-invite-1", button(page, "コーチの招待リンクを発行する"));
@@ -168,6 +173,14 @@ test("管理者", async ({ page }) => {
   await shoot(page, "admin-password-2", button(page, "パスワード再設定リンクを発行する").first());
   await page.goto(`/admin/players/${player}`);
   await shoot(page, "admin-delete-1", button(page, "この選手の情報をすべて消す"));
+  await page.goto(`/admin/players/${player}`);
+  await shoot(page, "admin-coach-1", page.getByLabel("追加するコーチ"));
+  await button(page, "担当に追加する").click();
+  await shoot(
+    page,
+    "admin-coach-2",
+    page.getByRole("dialog").getByRole("button", { name: "追加する" }),
+  );
   await page.goto("/admin/videos");
   await shoot(page, "admin-menu-1", link(page, "動画を登録する"));
   await link(page, "動画を登録する").click();

@@ -28,7 +28,13 @@ export default async function CoachPlayerInfoPage({
       {!player.ended_at && (
         <section className="space-y-3">
           <h2 className="text-lg font-bold">指導の終了</h2>
-          <EndCoachingButton playerId={player.id} playerName={player.name} />
+          {player.coaches.length > 1 ? (
+            <p className="card">
+              ほかにも担当コーチがいるため、指導を終了できません。自分だけ担当を外れるときは、管理者に伝えてください。
+            </p>
+          ) : (
+            <EndCoachingButton playerId={player.id} playerName={player.name} />
+          )}
         </section>
       )}
     </div>

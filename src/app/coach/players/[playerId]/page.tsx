@@ -7,7 +7,8 @@ import { EndedCard, PlayerBoard } from "@/components/coach/player-board";
 import { AssignmentSummary } from "@/components/player/assignment-summary";
 import { IssueList } from "@/components/player/player-profile";
 import { Notice } from "@/components/ui";
-import { daysLeft, formatPeriod, groupAssignments, todayInTokyo } from "@/lib/assignments";
+import { formatPeriod, groupAssignments, todayInTokyo } from "@/lib/assignments";
+import { canTakeOver } from "@/lib/coaches";
 import { getCoachPlayer, listAssignments, listTags, type AssignmentDetail } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
@@ -29,12 +30,14 @@ export default async function PlayerPage({
 
   const card = (assignment: AssignmentDetail) => (
     <article key={assignment.id} className="card space-y-4">
-      <AssignmentSummary assignment={assignment} />
-      <CancelButton
-        playerId={player.id}
-        assignmentId={assignment.id}
-        period={formatPeriod(assignment)}
-      />
+      <AssignmentSummary assignment={assignment} today={today} />
+      {canTakeOver(assignment.coach_id, viewer.id, player.coaches) && (
+        <CancelButton
+          playerId={player.id}
+          assignmentId={assignment.id}
+          period={formatPeriod(assignment)}
+        />
+      )}
     </article>
   );
 
@@ -65,15 +68,9 @@ export default async function PlayerPage({
 
       {!waiting && (
         <section className="space-y-3">
-          <h2 className="flex items-baseline justify-between text-lg font-bold">
-            配信中のメニュー
-            {active && (
-              <span className="text-sm text-slate-600">{daysLeft(active.end_date, today)}</span>
-            )}
-          </h2>
-          {active ? (
-            card(active)
-          ) : (
+          <h2 className="text-lg font-bold">配信中のメニュー</h2>
+          {active.map(card)}
+          {active.length === 0 && (
             <p className="card text-slate-700">配信中のメニューはありません。</p>
           )}
         </section>

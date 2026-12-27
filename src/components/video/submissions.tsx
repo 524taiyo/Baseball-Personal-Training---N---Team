@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CoachName } from "@/components/player/assignment-summary";
 import type { Submission } from "@/lib/queries";
 import { formatDateTime, groupByMenu, isUnread, isUnreviewed } from "@/lib/submissions";
 import { DeleteSubmissionButton, FeedbackForm, MarkRead } from "./feedback-form";
@@ -7,7 +8,16 @@ import { SubmissionVideo } from "./submission-video";
 type Side = "coach" | "family" | "admin";
 
 /** 1つのドリルへの提出。最新と前回の動画を並べ、その下に返信を新しい順で出す */
-export function Submissions({ submissions, side }: { submissions: Submission[]; side: Side }) {
+export function Submissions({
+  submissions,
+  side,
+  canReply = () => false,
+}: {
+  submissions: Submission[];
+  side: Side;
+  /** コーチが返信を書ける（直せる）提出か */
+  canReply?: (submission: Submission) => boolean;
+}) {
   if (submissions.length === 0) {
     return <p className="card text-slate-700">提出された動画はまだありません。</p>;
   }
@@ -16,9 +26,7 @@ export function Submissions({ submissions, side }: { submissions: Submission[]; 
     ["最新", "前回"][withVideo.indexOf(submission)] ?? "以前";
   return (
     <div className="space-y-4">
-      {side === "family" && (
-        <MarkRead ids={submissions.filter(isUnread).map(({ id }) => id)} />
-      )}
+      {side === "family" && <MarkRead ids={submissions.filter(isUnread).map(({ id }) => id)} />}
       {withVideo.length > 0 && (
         <ul className={`grid gap-3 ${withVideo.length > 1 ? "grid-cols-2" : "max-w-sm"}`}>
           {withVideo.map((submission) => (
@@ -37,7 +45,7 @@ export function Submissions({ submissions, side }: { submissions: Submission[]; 
       <ul className="space-y-3">
         {submissions.map((submission) => (
           <li key={submission.id} className="card space-y-3">
-            {side === "coach" && submission.storage_path ? (
+            {submission.storage_path && canReply(submission) ? (
               <FeedbackForm
                 id={submission.id}
                 label={label(submission)}
@@ -54,10 +62,13 @@ export function Submissions({ submissions, side }: { submissions: Submission[]; 
                 <p className="mt-1 whitespace-pre-wrap">
                   {submission.feedback ?? (
                     <span className="text-slate-700">
-                      {submission.storage_path ? "コーチの返信を待っています。" : "返信はありません。"}
+                      {submission.storage_path
+                        ? "コーチの返信を待っています。"
+                        : "返信はありません。"}
                     </span>
                   )}
                 </p>
+                {submission.feedback !== null && <CoachName profile={submission.replier} />}
               </div>
             )}
             {side === "family" && submission.storage_path && (

@@ -223,6 +223,86 @@ describe("管理者", () => {
   });
 });
 
+describe("複数の担当コーチ", () => {
+  let shared: string, second: TestUser, parent: TestUser, first: string;
+  const change = (user: TestUser, name: "add_player_coach" | "remove_player_coach", target: TestUser) =>
+    user.client.rpc(name, { p_player_id: shared, p_coach_id: target.id });
+
+  beforeAll(async () => {
+    [second, parent] = await Promise.all([
+      createUser("2人目", ["coach"]),
+      createUser("共通の保護者", ["guardian"]),
+    ]);
+    shared = await createPlayer("2人が担当", { coach, guardian: parent });
+    first = await deliver(coach.client, shared, 0);
+  });
+
+  it("担当を変えられるのは管理者だけで、コーチ以外は担当にできず、最後の1人は外せない", async () => {
+    for (const user of [coach, second, parent, nobody]) {
+      expect((await change(user, "add_player_coach", second)).error?.code).toBe(DENIED);
+      expect((await change(user, "remove_player_coach", coach)).error?.code).toBe(DENIED);
+    }
+    expect((await change(manager, "add_player_coach", parent)).error?.code).toBe(DENIED);
+    expect((await change(manager, "remove_player_coach", coach)).error?.code).toBe("55000");
+    expect((await second.client.from("players").select("id").eq("id", shared)).data).toEqual([]);
+    expect((await change(manager, "add_player_coach", second)).error).toBeNull();
+    expect((await second.client.from("players").select("id").eq("id", shared)).data).toHaveLength(1);
+  });
+
+  it("同じ期間にそれぞれ配信でき、自分の配信どうしは重ねられず、互いの名前と配信が見える", async () => {
+    await deliver(second.client, shared, 0);
+    await expect(deliver(second.client, shared, 3)).rejects.toMatchObject({ code: "23P01" });
+    for (const { client } of [coach, second, parent]) {
+      const { data } = await client
+        .from("training_assignments")
+        .select("coach:profiles (display_name)")
+        .eq("player_id", shared);
+      expect(data!.map((row) => row.coach?.display_name).sort()).toEqual(["2人目", "コーチ"]);
+    }
+  });
+
+  it("配信・返信・評価を変えられるのは本人だけで、担当を外れたら残りの担当が引き継ぐ", async () => {
+    const { data: submission } = await admin
+      .from("video_submissions")
+      .insert({ player_id: shared, menu_id: menus[0]!, submitted_by: parent.id })
+      .select("id")
+      .single();
+    const { data: session } = await admin
+      .from("photo_sessions")
+      .insert({ player_id: shared, taken_on: dateFromToday(0) })
+      .select("id")
+      .single();
+    const reply = (user: TestUser) =>
+      user.client.rpc("save_feedback", { p_submission_id: submission!.id, p_feedback: user.name });
+    const evaluate = (user: TestUser) =>
+      user.client.rpc("save_evaluation", { p_session_id: session!.id, p_evaluation: user.name });
+    const cancel = (user: TestUser) =>
+      user.client
+        .from("training_assignments")
+        .update({ canceled_at: new Date().toISOString() })
+        .eq("id", first)
+        .select();
+    for (const save of [reply, evaluate]) {
+      expect((await save(coach)).error).toBeNull();
+      expect((await save(second)).error?.code).toBe(DENIED);
+      expect((await save(coach)).error).toBeNull();
+    }
+    expect((await cancel(second)).data).toEqual([]);
+
+    // ほかに担当がいる間は、写真と動画が消える「指導の終了」はできない
+    const end = await coach.client.rpc("end_coaching", { p_player_id: shared });
+    expect(end.error?.code).toBe("55000");
+
+    expect((await change(manager, "remove_player_coach", coach)).error).toBeNull();
+    expect((await coach.client.from("players").select("id").eq("id", shared)).data).toEqual([]);
+    expect((await reply(coach)).error?.code).toBe(DENIED);
+    expect((await reply(second)).error).toBeNull();
+    expect((await evaluate(second)).error).toBeNull();
+    expect((await cancel(second)).data).toHaveLength(1);
+    expect((await second.client.rpc("end_coaching", { p_player_id: shared })).error).toBeNull();
+  });
+});
+
 describe("招待", () => {
   const accept = (hash: string, user: TestUser) =>
     admin.rpc("accept_invitation", { p_token_hash: hash, p_user_id: user.id });

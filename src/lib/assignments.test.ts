@@ -45,10 +45,14 @@ describe("配信状態", () => {
     const next = { ...base, start_date: "2026-07-08", end_date: "2026-07-14" };
     const later = { ...base, start_date: "2026-08-01", end_date: "2026-08-07" };
     expect(groupAssignments([later, older, canceled, next], "2026-07-01")).toEqual({
-      active: undefined,
+      active: [],
       upcoming: [next, later],
       past: [canceled, older],
     });
+  });
+  it("複数のコーチの配信中は、終わりが近い順に並ぶ", () => {
+    const longer = { ...base, end_date: "2026-07-14" };
+    expect(groupAssignments([longer, base], "2026-07-02").active).toEqual([base, longer]);
   });
 });
 

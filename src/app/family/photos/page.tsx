@@ -31,13 +31,7 @@ export default async function FamilyPhotosPage({ searchParams }: PageProps<"/fam
                 </section>
               ))}
             {(consent || sessions.length > 0) && (
-              <PhotoBoard
-                sessions={sessions}
-                playerId={player.id}
-                side="family"
-                left={left}
-                right={right}
-              />
+              <PhotoBoard sessions={sessions} playerId={player.id} left={left} right={right} />
             )}
             {consent && (
               <section className="card space-y-4">

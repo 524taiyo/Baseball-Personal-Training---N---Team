@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import { Board } from "@/components/board";
 import { AssignForm } from "@/components/coach/assign-form";
-import { todayInTokyo } from "@/lib/assignments";
-import { getCoachPlayer, listActiveMenus, listTags } from "@/lib/queries";
+import { AssignmentSummary } from "@/components/player/assignment-summary";
+import { groupAssignments, todayInTokyo } from "@/lib/assignments";
+import { getCoachPlayer, listActiveMenus, listAssignments, listTags } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
 export default async function AssignPage({
@@ -12,12 +13,19 @@ export default async function AssignPage({
   const viewer = await requireRole("coach");
   const player = await getCoachPlayer(viewer.id, (await params).playerId);
   if (!player || player.ended_at || player.consents.length === 0) notFound();
-  const [menus, tags, { issue: issueId }] = await Promise.all([
+  const [menus, tags, assignments, { issue: issueId }] = await Promise.all([
     listActiveMenus(),
     listTags(),
+    listAssignments(player.id),
     searchParams,
   ]);
   const issue = player.issues.find(({ id }) => id === issueId);
+  const today = todayInTokyo();
+  const { active, upcoming } = groupAssignments(
+    assignments.filter(({ coach_id }) => coach_id !== viewer.id),
+    today,
+  );
+  const others = [...active, ...upcoming];
   return (
     <div className="space-y-6">
       <Board
@@ -29,6 +37,17 @@ export default async function AssignPage({
             : undefined
         }
       />
+      {others.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold">ほかのコーチの配信</h2>
+          <p className="text-sm text-slate-700">練習が多くなりすぎないか、確かめてください。</p>
+          {others.map((assignment) => (
+            <article key={assignment.id} className="card space-y-3">
+              <AssignmentSummary assignment={assignment} today={today} />
+            </article>
+          ))}
+        </section>
+      )}
       <AssignForm
         playerId={player.id}
         playerName={player.name}
@@ -36,7 +55,7 @@ export default async function AssignPage({
         tags={tags}
         issues={player.issues.map(({ description }) => description)}
         initialTagIds={issue?.tags.map((tag) => tag.tag_id) ?? []}
-        today={todayInTokyo()}
+        today={today}
       />
     </div>
   );

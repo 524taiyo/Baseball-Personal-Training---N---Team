@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 // コーチ・保護者の画面では担当・自分の子への絞り込みも行う。
 
 const ASSIGNMENTS = `
-  id, player_id, start_date, end_date, comment, canceled_at,
+  id, player_id, coach_id, start_date, end_date, comment, canceled_at,
+  coach:profiles (display_name),
   items:training_assignment_items (
     id, position,
     menu:training_menus (id, name, areas, purpose)
@@ -27,7 +28,7 @@ export async function listCoachPlayers(coachId: string) {
        consents:player_consents (version),
        coach_players!inner (coach_id),
        issues:player_issues (id, description),
-       assignments:training_assignments (start_date, end_date, canceled_at)`,
+       assignments:training_assignments (coach_id, start_date, end_date, canceled_at)`,
     )
     .eq("coach_players.coach_id", coachId)
     .order("name");
@@ -106,6 +107,7 @@ export async function getFamilyItem(guardianId: string, itemId: string) {
        ),
        assignment:training_assignments!inner (
          player_id, start_date, end_date, comment, canceled_at,
+         coach:profiles (display_name),
          player:players (ended_at)
        )`,
     )
@@ -197,7 +199,8 @@ export async function getVideo(videoId: string) {
 }
 
 const SUBMISSION = `
-  id, player_id, menu_id, storage_path, created_at, feedback, feedback_at, feedback_read_at,
+  id, player_id, menu_id, storage_path, created_at, feedback, feedback_at, feedback_by, feedback_read_at,
+  replier:profiles!feedback_by (display_name),
   menu:training_menus (name)
 ` as const;
 
@@ -270,7 +273,11 @@ export async function listPhotoSessions(playerId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("photo_sessions")
-    .select("id, taken_on, evaluation, photos:body_photos (angle, storage_path)")
+    .select(
+      `id, taken_on, evaluation, evaluated_by,
+       evaluator:profiles!evaluated_by (display_name),
+       photos:body_photos (angle, storage_path)`,
+    )
     .eq("player_id", playerId)
     .order("taken_on", { ascending: false });
   if (error) throw error;

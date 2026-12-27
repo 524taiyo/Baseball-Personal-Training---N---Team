@@ -9,6 +9,7 @@ import {
   type DraftErrors,
 } from "@/lib/assignments";
 import { createClient } from "@/lib/supabase/server";
+import { requireRole } from "@/lib/viewer";
 
 export type DeliverResult = { errors?: DraftErrors; message?: string };
 
@@ -16,11 +17,14 @@ export async function deliverAssignment(
   playerId: string,
   draft: AssignmentDraft,
 ): Promise<DeliverResult> {
+  const viewer = await requireRole("coach");
   const supabase = await createClient();
+  // 重なりを禁止するのは、自分の配信どうしだけ
   const existing = await supabase
     .from("training_assignments")
     .select("start_date, end_date, canceled_at")
-    .eq("player_id", playerId);
+    .eq("player_id", playerId)
+    .eq("coach_id", viewer.id);
   if (existing.error) return { message: "配信できませんでした。もう一度お試しください。" };
 
   const errors = validateDraft(draft, existing.data, todayInTokyo());
@@ -35,7 +39,9 @@ export async function deliverAssignment(
   });
   // 確認の直後に別の配信が登録された場合は、DBの制約が止める
   if (error?.code === "23P01") {
-    return { errors: { startDate: "ほかの配信と期間が重なっています。期間を変えてください。" } };
+    return {
+      errors: { startDate: "自分のほかの配信と期間が重なっています。期間を変えてください。" },
+    };
   }
   if (error?.code === "42501") {
     return {

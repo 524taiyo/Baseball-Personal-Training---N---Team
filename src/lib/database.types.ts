@@ -478,6 +478,9 @@ isOneToOne: false
             "accept_invitation":
 { Args: { "p_display_name"?: string,"p_token_hash": string,"p_user_id": string }; Returns: Database["public"]['Enums']["invitation_kind"]
                            },
+"add_player_coach":
+{ Args: { "p_coach_id": string,"p_player_id": string }; Returns: undefined
+                           },
 "consume_password_reset":
 { Args: { "p_token_hash": string }; Returns: string
                            },
@@ -513,6 +516,9 @@ isOneToOne: false
                            },
 "player_files_remain":
 { Args: { "p_player_id": string }; Returns: boolean
+                           },
+"remove_player_coach":
+{ Args: { "p_coach_id": string,"p_player_id": string }; Returns: undefined
                            },
 "resume_coaching":
 { Args: { "p_player_id": string }; Returns: undefined

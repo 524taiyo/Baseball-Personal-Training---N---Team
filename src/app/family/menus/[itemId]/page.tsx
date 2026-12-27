@@ -1,5 +1,6 @@
 import { Board } from "@/components/board";
 import { SegmentPlayer } from "@/components/menu/segment-player";
+import { CoachName } from "@/components/player/assignment-summary";
 import { SubmitVideo } from "@/components/video/submit-video";
 import { Submissions } from "@/components/video/submissions";
 import { EmptyCard } from "@/components/ui";
@@ -57,6 +58,7 @@ export default async function MenuPage({ params }: PageProps<"/family/menus/[ite
       {assignment.comment && (
         <section className="card">
           <h2 className="font-bold">コーチから</h2>
+          <CoachName profile={assignment.coach} />
           <p className="mt-2 whitespace-pre-wrap">{assignment.comment}</p>
         </section>
       )}

@@ -1,9 +1,9 @@
+import { CoachName } from "@/components/player/assignment-summary";
 import { inputClass } from "@/components/ui";
 import { angleLabels, angles, formatTakenOn } from "@/lib/photos";
 import type { PhotoSession } from "@/lib/queries";
 import { DeletePhotosButton, EvaluationForm } from "./photo-controls";
 
-type Side = "coach" | "family";
 type Param = string | string[] | undefined;
 
 function Photo({ session, angle }: { session: PhotoSession; angle: (typeof angles)[number] }) {
@@ -97,13 +97,14 @@ function Comparison({
 export function PhotoBoard({
   sessions,
   playerId,
-  side,
+  canEvaluate = () => false,
   left,
   right,
 }: {
   sessions: PhotoSession[];
   playerId: string;
-  side: Side;
+  /** コーチが評価を書ける（直せる）撮影日か */
+  canEvaluate?: (session: PhotoSession) => boolean;
   left: Param;
   right: Param;
 }) {
@@ -133,7 +134,7 @@ export function PhotoBoard({
                 ) : (
                   <p className="text-slate-700">写真は消去済みです。</p>
                 )}
-                {side === "coach" ? (
+                {canEvaluate(session) ? (
                   <EvaluationForm
                     sessionId={session.id}
                     date={date}
@@ -147,6 +148,7 @@ export function PhotoBoard({
                         <span className="text-slate-700">まだありません。</span>
                       )}
                     </p>
+                    {session.evaluation !== null && <CoachName profile={session.evaluator} />}
                   </div>
                 )}
                 {session.photos.length > 0 && (

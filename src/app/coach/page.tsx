@@ -19,20 +19,24 @@ export default async function CoachPage() {
   const players = allPlayers
     .filter((player) => !player.ended_at)
     .map((player) => {
-      const { active, upcoming } = groupAssignments(player.assignments, today);
+      const { active, upcoming } = groupAssignments(
+        player.assignments.filter(({ coach_id }) => coach_id === viewer.id),
+        today,
+      );
       const next = upcoming[0];
+      const current = active[0];
       if (player.consents.length === 0) {
         return { ...player, status: "同意待ち", idle: false, order: "9" };
       }
-      if (active) {
-        const status = daysLeft(active.end_date, today);
-        return { ...player, status, idle: false, order: `1${active.end_date}` };
+      if (current) {
+        const status = daysLeft(current.end_date, today);
+        return { ...player, status, idle: false, order: `1${current.end_date}` };
       }
       return next
         ? { ...player, status: `${formatDate(next.start_date)}から`, idle: false, order: "2" }
         : { ...player, status: "配信なし", idle: true, order: "0" };
     })
-    // 対応が要る選手を上に出す。配信のない選手、終わりが近い選手の順
+    // 状態は自分の配信で決める。対応が要る選手を上に出す。配信のない選手、終わりが近い選手の順
     .sort((a, b) => a.order.localeCompare(b.order));
   return (
     <div className="space-y-6">

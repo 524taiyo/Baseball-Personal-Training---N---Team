@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Board } from "@/components/board";
 import { Submissions } from "@/components/video/submissions";
+import { canTakeOver } from "@/lib/coaches";
 import { getCoachPlayer, listDrillSubmissions, listUnreviewed } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
@@ -24,7 +25,13 @@ export default async function CoachDrillVideosPage({
         title={submissions[0]!.menu?.name ?? "動画"}
         back={{ href: `/coach/players/${player.id}/videos`, label: player.name }}
       />
-      <Submissions submissions={submissions} side="coach" />
+      <Submissions
+        submissions={submissions}
+        side="coach"
+        canReply={({ feedback, feedback_by }) =>
+          feedback === null || canTakeOver(feedback_by, viewer.id, player.coaches)
+        }
+      />
       {next && (
         <Link
           href={`/coach/players/${next.player.id}/videos/${next.menu_id}`}

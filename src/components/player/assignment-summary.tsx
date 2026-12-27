@@ -1,18 +1,33 @@
 import Link from "next/link";
-import { formatPeriod, groupAssignments } from "@/lib/assignments";
+import { daysLeft, formatPeriod, groupAssignments, statusOf } from "@/lib/assignments";
 import type { AssignmentDetail } from "@/lib/queries";
+
+/** 誰の配信・返信・評価か。担当を外れたコーチの名前は、権限がなく出ない */
+export function CoachName({ profile }: { profile: { display_name: string } | null }) {
+  return profile && <p className="text-sm text-slate-600">コーチ：{profile.display_name}</p>;
+}
 
 /** 配信1件の内容。itemHref を渡すと、メニュー名が詳細へのリンクになる */
 export function AssignmentSummary({
   assignment,
+  today,
   itemHref,
 }: {
   assignment: AssignmentDetail;
+  today: string;
   itemHref?: (itemId: string) => string;
 }) {
   return (
     <>
-      <h3 className="font-bold">{formatPeriod(assignment)}</h3>
+      <div>
+        <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 font-bold">
+          {formatPeriod(assignment)}
+          {statusOf(assignment, today) === "active" && (
+            <span className="text-sm text-slate-700">{daysLeft(assignment.end_date, today)}</span>
+          )}
+        </h3>
+        <CoachName profile={assignment.coach} />
+      </div>
       {assignment.canceled_at && (
         <p className="text-sm font-bold text-red-700">取り消した配信（保護者には表示されません）</p>
       )}
@@ -59,7 +74,7 @@ export function AssignmentHistory({
     <ul className="space-y-4">
       {past.map((assignment) => (
         <li key={assignment.id} className="card space-y-3">
-          <AssignmentSummary assignment={assignment} itemHref={itemHref} />
+          <AssignmentSummary assignment={assignment} today={today} itemHref={itemHref} />
         </li>
       ))}
     </ul>
