@@ -6,7 +6,7 @@ import { MenuForm } from "@/components/menu/menu-form";
 import { ArchiveButton } from "@/components/menu/record-actions";
 import { SegmentPlayer } from "@/components/menu/segment-player";
 import { EmptyCard, Notice } from "@/components/ui";
-import { canEditMenu, type Side } from "@/lib/library";
+import { canEdit, type Side } from "@/lib/library";
 import { areaNames } from "@/lib/menu-areas";
 import { getMenu, listMenus, listTags, listVideos, type MenuSummary } from "@/lib/queries";
 import { menuSegment, timeLabel } from "@/lib/video";
@@ -18,7 +18,7 @@ export async function MenuListPage({ side, saved }: { side: Side; saved: boolean
   const viewer = await requireRole(side);
   const [menus, tags] = await Promise.all([listMenus(), listTags()]);
   const active = menus.filter((menu) => !menu.archived_at);
-  const editable = (menu: MenuSummary) => canEditMenu(side, viewer.id, menu);
+  const editable = (menu: MenuSummary) => canEdit(side, viewer.id, menu);
   // コーチには、自分が追加したものを先に見せる
   const groups =
     side === "admin"
@@ -136,7 +136,7 @@ export async function MenuPage({ side, menuId }: { side: Side; menuId: string })
   const archivedNote = archived && (
     <p className="card font-bold">いまは使わないメニューです。新しい配信では選べません。</p>
   );
-  if (!canEditMenu(side, viewer.id, menu)) {
+  if (!canEdit(side, viewer.id, menu)) {
     const segment = menuSegment(menu);
     return (
       <div className="space-y-6">

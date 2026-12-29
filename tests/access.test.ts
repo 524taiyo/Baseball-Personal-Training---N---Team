@@ -427,20 +427,20 @@ describe("メニュー・動画・タグ", () => {
       .single();
   }
 
-  it("保護者と役割のない人は追加も変更もできず、コーチは管理者の分とタグを変えられない", async () => {
+  it("保護者と役割のない人は追加も変更もできず、コーチは管理者の分を変えられない", async () => {
     const video = (await addVideo()).data!.id;
     const tag = (await admin.from("tags").select("id").limit(1).single()).data!.id;
     for (const { client } of [guardian, nobody]) {
       const denied = await Promise.all([
         client.rpc("save_menu", newMenu()),
         client.from("videos").insert({ provider: "youtube", external_id: unique(), title: "x", source: "own" }),
+        client.from("tags").insert({ name: unique() }),
       ]);
       denied.forEach(({ error }) => expect(error?.code).toBe(DENIED));
     }
     for (const { client } of [coach, guardian, nobody]) {
       const denied = await Promise.all([
         client.rpc("save_menu", { ...newMenu(), p_menu_id: menus[0] }),
-        client.from("tags").insert({ name: unique() }),
         client.from("training_menu_tags").insert({ menu_id: menus[2]!, tag_id: tag }),
       ]);
       denied.forEach(({ error }) => expect(error?.code).toBe(DENIED));
@@ -454,6 +454,23 @@ describe("メニュー・動画・タグ", () => {
       ]);
       ignored.forEach(({ data }) => expect(data).toEqual([]));
     }
+  });
+
+  it("コーチはタグを追加でき、名前を直せるのは自分の分だけ。削除は管理者だけ", async () => {
+    const name = unique();
+    const added = await coach.client.from("tags").insert({ name }).select("id, created_by").single();
+    expect(added.data?.created_by).toBe(coach.id);
+    const { id } = added.data!;
+    const forged = await coach.client.from("tags").insert({ name: unique(), created_by: otherCoach.id });
+    expect(forged.error?.code).toBe(DENIED);
+    const taken = await otherCoach.client.from("tags").update({ created_by: otherCoach.id }).eq("id", id);
+    expect(taken.error?.code).toBe(DENIED);
+    const rename = async (user: TestUser) =>
+      (await user.client.from("tags").update({ name: unique() }).eq("id", id).select()).data!.length;
+    expect([await rename(coach), await rename(otherCoach), await rename(manager)]).toEqual([1, 0, 1]);
+    const remove = async (user: TestUser) =>
+      (await user.client.from("tags").delete().eq("id", id).select()).data!.length;
+    expect([await remove(coach), await remove(otherCoach), await remove(manager)]).toEqual([0, 0, 1]);
   });
 
   it("コーチは動画とメニューを追加でき、直せるのは自分の分だけ", async () => {

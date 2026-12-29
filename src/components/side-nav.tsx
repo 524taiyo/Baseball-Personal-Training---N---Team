@@ -14,6 +14,7 @@ const tabs = {
     { href: "/coach", label: "担当選手" },
     { href: "/coach/menus", label: "メニュー" },
     { href: "/coach/videos", label: "見本の動画" },
+    { href: "/coach/tags", label: "タグ" },
   ],
 };
 

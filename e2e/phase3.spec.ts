@@ -335,3 +335,38 @@ test("コーチが動画とドリルを追加でき、ほかのコーチの分�
   await page.goto("/admin/menus");
   await expect(page).toHaveURL(/\/coach$/);
 });
+
+test("コーチがタグを追加して直せ、ほかのコーチの分は名前だけが見える", async ({
+  page,
+  browser,
+}) => {
+  const [coach, second] = await Promise.all([
+    createUser("コーチ1", ["coach"]),
+    createUser("コーチ2", ["coach"]),
+  ]);
+  const key = randomUUID().slice(0, 6);
+  await login(page, coach);
+  await page.getByRole("link", { name: "タグ", exact: true }).click();
+  await page.getByLabel("タグを追加").fill(`軸${key}`);
+  await page.getByRole("button", { name: "追加する" }).click();
+  const mine = page.getByRole("region", { name: "自分が追加したタグ" });
+  await mine.getByText(`軸${key}`).click();
+  await expect(mine.getByRole("button", { name: "このタグを削除する" })).toHaveCount(0);
+  await mine.getByLabel("新しい名前").fill(`軸足${key}`);
+  await mine.getByRole("button", { name: "変更する" }).click();
+  await expect(mine.getByText(`軸足${key}`)).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expectNoSidewaysScroll(page);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/tag.png` });
+
+  const other = await otherDevice(browser);
+  await login(other, second);
+  await other.goto("/coach/tags");
+  await expect(
+    other.getByRole("region", { name: "ほかの人が追加したタグ" }).getByText(`軸足${key}`),
+  ).toBeVisible();
+  await expect(other.getByLabel("新しい名前")).toHaveCount(0);
+  await other.goto("/coach/menus/new");
+  await expect(other.getByRole("checkbox", { name: `軸足${key}` })).toBeVisible();
+  await other.context().close();
+});

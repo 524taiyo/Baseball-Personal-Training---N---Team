@@ -161,7 +161,9 @@ export async function listTagsWithUsage() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("tags")
-    .select("id, name, menus:training_menu_tags (count), issues:player_issue_tags (count)")
+    .select(
+      "id, name, created_by, menus:training_menu_tags (count), issues:player_issue_tags (count)",
+    )
     .order("name");
   if (error) throw error;
   return data.map(({ menus, issues, ...tag }) => ({

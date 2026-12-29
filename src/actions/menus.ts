@@ -116,6 +116,7 @@ export async function saveTag(
   if (error?.code === DUPLICATE) return { error: `「${name}」は登録済みです。` };
   if (error) return { error: SAVE_FAILED };
   revalidatePath("/admin/tags");
+  revalidatePath("/coach/tags");
   return { savedAt: Date.now() };
 }
 
@@ -123,5 +124,6 @@ export async function deleteTag(tagId: string): Promise<boolean> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("tags").delete().eq("id", tagId).select("id");
   revalidatePath("/admin/tags");
+  revalidatePath("/coach/tags");
   return !error && data.length > 0;
 }
