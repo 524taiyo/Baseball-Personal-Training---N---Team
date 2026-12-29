@@ -4,10 +4,10 @@ import { getViewer, type Role } from "@/lib/viewer";
 import { Logo } from "./logo";
 import { NavLink } from "./nav-link";
 
-const sides: { role: Role; href: string; label: string }[] = [
-  { role: "admin", href: "/admin", label: "管理" },
-  { role: "coach", href: "/coach", label: "コーチ" },
-  { role: "guardian", href: "/family", label: "保護者・選手" },
+const sides: { role: Role; href: string; label: string; person: string }[] = [
+  { role: "admin", href: "/admin", label: "管理", person: "管理者" },
+  { role: "coach", href: "/coach", label: "コーチ", person: "コーチ" },
+  { role: "guardian", href: "/family", label: "保護者・選手", person: "保護者・選手" },
 ];
 
 const menuClass = "min-h-11 rounded-lg px-2 text-sm font-bold text-board-sub hover:bg-white/10";
@@ -36,6 +36,12 @@ export async function Header() {
             </div>
           )}
         </div>
+        {viewer && (
+          <p className="truncate text-xs text-board-sub">
+            ログイン中：{viewer.name}
+            {own.length > 0 && `（${own.map(({ person }) => person).join("・")}）`}
+          </p>
+        )}
         {own.length > 1 && (
           <nav aria-label="画面の切り替え" className="flex gap-1">
             {own.map(({ href, label }) => (

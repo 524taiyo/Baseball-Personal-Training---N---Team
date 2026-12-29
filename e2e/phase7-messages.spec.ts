@@ -26,6 +26,10 @@ test("保護者とコーチが1対1で連絡し、ほかのコーチには見え
     login(m!, manager),
   ]);
 
+  // だれでログインしているかが、どの画面でも分かる
+  await expect(page.getByRole("banner")).toContainText(`ログイン中：保護者${key}（保護者・選手）`);
+  await expect(c!.getByRole("banner")).toContainText(`ログイン中：田中${key}（コーチ）`);
+
   // 保護者から送る。空では送れない
   await page.goto("/family");
   await page.getByRole("link", { name: `田中${key}` }).click();
