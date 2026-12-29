@@ -9,6 +9,7 @@ import {
   type AccountErrors,
 } from "@/lib/account-form";
 import { findInvitationKind, hashToken } from "@/lib/invitations";
+import { removeDevice } from "@/lib/push";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
@@ -26,7 +27,7 @@ function openInvitedSide(kind: string): never {
 
 export async function login(_: AccountState, form: FormData): Promise<AccountState> {
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email: String(form.get("email") ?? "").trim(),
     password: String(form.get("password") ?? ""),
   });
@@ -40,11 +41,14 @@ export async function login(_: AccountState, form: FormData): Promise<AccountSta
             : RETRY,
     };
   }
+  // 同じ端末で別の人がログインしたら、前の人の通知を止める
+  await removeDevice(data.user.id);
   redirect(safeNextPath(form.get("next")));
 }
 
 export async function logout() {
   const supabase = await createClient();
+  await removeDevice();
   await supabase.auth.signOut({ scope: "local" });
   redirect("/login");
 }
@@ -93,6 +97,7 @@ export async function register(
 
   const supabase = await createClient();
   await supabase.auth.signInWithPassword({ email: input.email, password: input.password });
+  await removeDevice(created.data.user.id);
   openInvitedSide(kind);
 }
 

@@ -4,9 +4,10 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { statusOf, todayInTokyo } from "@/lib/assignments";
 import { getFamilyItem } from "@/lib/queries";
+import { notifyCoaches, notifyFamily } from "@/lib/push";
 import { validateFile, videoFormat } from "@/lib/submissions";
 import { createClient } from "@/lib/supabase/server";
-import { getViewer } from "@/lib/viewer";
+import { getViewer, requireRole } from "@/lib/viewer";
 
 const BUCKET = "submissions";
 const RETRY = "送信できませんでした。電波のよい場所で、もう一度お試しください。";
@@ -38,6 +39,8 @@ export async function completeUpload(path: string): Promise<{ error?: string }> 
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_video", { p_path: path });
   if (error) return { error: RETRY };
+  const [playerId, menuId] = path.split("/") as [string, string];
+  notifyCoaches(playerId, (await getViewer())?.id, { kind: "video", menuId });
   await removeUnusedFiles(path.slice(0, path.lastIndexOf("/")));
   revalidatePath("/family", "layout");
   return {};
@@ -99,12 +102,22 @@ export async function saveFeedback(
   const feedback = String(form.get("feedback") ?? "").trim();
   if (!feedback) return { error: "返信を入力してください。" };
   if (feedback.length > 1000) return { error: "返信は1000文字以内にしてください。" };
+  const viewer = await requireRole("coach");
   const supabase = await createClient();
+  const { data: before } = await supabase
+    .from("video_submissions")
+    .select("player_id, menu_id, feedback")
+    .eq("id", id)
+    .maybeSingle();
   const { error } = await supabase.rpc("save_feedback", {
     p_submission_id: id,
     p_feedback: feedback,
   });
   if (error) return { error: "送信できませんでした。もう一度お試しください。" };
+  // 書き直しでは知らせない
+  if (before && !before.feedback) {
+    notifyFamily(before.player_id, viewer, { kind: "feedback", menuId: before.menu_id });
+  }
   revalidatePath("/coach", "layout");
   return { savedAt: Date.now() };
 }

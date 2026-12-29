@@ -8,6 +8,7 @@ import {
   type AssignmentDraft,
   type DraftErrors,
 } from "@/lib/assignments";
+import { notifyFamily } from "@/lib/push";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/viewer";
 
@@ -50,6 +51,7 @@ export async function deliverAssignment(
     };
   }
   if (error) return { message: "配信できませんでした。もう一度お試しください。" };
+  notifyFamily(playerId, viewer, { kind: "delivered", startDate: draft.startDate });
   redirect(`/coach/players/${playerId}?delivered=1`);
 }
 

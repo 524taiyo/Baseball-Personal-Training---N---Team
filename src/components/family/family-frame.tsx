@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Board, BoardTabs, SpeedGauge } from "@/components/board";
 import { ConsentText } from "@/components/consent-text";
 import { PlayerConsentForm } from "@/components/player/player-consent";
+import { PushPrompt } from "@/components/push/push-prompt";
 import { EmptyCard, Notice } from "@/components/ui";
 import { PLAYER_CONSENT_VERSION, playerConsentText } from "@/lib/consent";
 import { playerSummary } from "@/lib/player-form";
@@ -110,6 +111,12 @@ export async function FamilyFrame({
                 プロフィールを入力する
               </Link>
             </section>
+          )}
+          {path === "/family" && !player.ended_at && (
+            <PushPrompt
+              userId={viewer.id}
+              text="練習メニューや返信が届いたら、スマホに通知できます。"
+            />
           )}
           {await children(player)}
         </>

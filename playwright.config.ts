@@ -21,6 +21,7 @@ export default defineConfig({
   webServer: [
     // 本物のAIの代わりに、決まった答えを返す
     { command: "node e2e/fake-ai.mjs", url: "http://localhost:3101" },
+    { command: "node e2e/fake-push.mjs", url: "http://localhost:3102" },
     {
       command: "npm run start -- -p 3100",
       url: `${url}/login`,
@@ -30,6 +31,7 @@ export default defineConfig({
         SUPABASE_SECRET_KEY: LOCAL_SECRET_KEY,
         CLOUDFLARE_AI_URL: "http://localhost:3101",
         CLOUDFLARE_API_TOKEN: "test",
+        PUSH_TEST_URL: "http://localhost:3102",
       },
     },
   ],

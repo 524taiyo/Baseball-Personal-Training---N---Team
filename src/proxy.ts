@@ -33,8 +33,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // アイコン・ホーム画面用の情報・使い方の画像（架空の選手だけ）は、ログイン前にも読み込まれる
+  // アイコン・ホーム画面用の情報・使い方の画像（架空の選手だけ）・通知の仕組みは、ログイン前にも読み込まれる
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon|apple-icon|guide/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon|apple-icon|guide/|sw.js).*)",
   ],
 };

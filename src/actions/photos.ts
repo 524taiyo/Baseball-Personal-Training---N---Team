@@ -13,7 +13,9 @@ import {
   type Angle,
 } from "@/lib/photos";
 import { removeAllFiles, removeFolder } from "@/lib/player-files";
+import { notifyCoaches, notifyFamily } from "@/lib/push";
 import { createClient } from "@/lib/supabase/server";
+import { getViewer, requireRole } from "@/lib/viewer";
 
 function refresh() {
   revalidatePath("/family", "layout");
@@ -63,6 +65,17 @@ export async function savePhoto(playerId: string, form: FormData): Promise<{ err
     return { error: "登録できませんでした。同意の状態と電波を確かめて、もう一度お試しください。" };
   }
   if (saved.data) await bucket.remove([saved.data]);
+  // 同じ日の2枚目からは知らせない
+  const { data: session, error } = await supabase
+    .from("photo_sessions")
+    .select("photos:body_photos (angle)")
+    .eq("player_id", playerId)
+    .eq("taken_on", takenOn)
+    .maybeSingle();
+  if (error) console.error("写真の枚数を確かめられませんでした", error.code);
+  if (session?.photos.length === 1 && !saved.data) {
+    notifyCoaches(playerId, (await getViewer())?.id, { kind: "photo" });
+  }
   refresh();
   return {};
 }
@@ -93,12 +106,22 @@ export async function saveEvaluation(
   if (evaluation.length > EVALUATION_MAX_LENGTH) {
     return { error: `評価は${EVALUATION_MAX_LENGTH}文字以内にしてください。` };
   }
+  const viewer = await requireRole("coach");
   const supabase = await createClient();
+  const { data: before } = await supabase
+    .from("photo_sessions")
+    .select("player_id, evaluation")
+    .eq("id", sessionId)
+    .maybeSingle();
   const { error } = await supabase.rpc("save_evaluation", {
     p_session_id: sessionId,
     p_evaluation: evaluation,
   });
   if (error) return { error: "保存できませんでした。もう一度お試しください。" };
+  // 書き直しでは知らせない
+  if (before && !before.evaluation) {
+    notifyFamily(before.player_id, viewer, { kind: "evaluated" });
+  }
   refresh();
   return { savedAt: Date.now() };
 }

@@ -285,6 +285,40 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"push_devices": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": string,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"p256dh": string,"user_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_devices_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"push_keys": {
+                  Row: {
+                    "id": boolean,"private_key": string,"public_key": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"private_key": string,"public_key": string
+                  }
+                  Update: {
+                    "id"?: boolean,"private_key"?: string,"public_key"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"tags": {
                   Row: {
                     "created_at": string,"created_by": string | null,"id": string,"name": string
@@ -520,6 +554,18 @@ isOneToOne: false
 "end_coaching":
 { Args: { "p_player_id": string }; Returns: undefined
                            },
+"ensure_push_keys":
+{ Args: { "p_private_key": string,"p_public_key": string }; Returns: {
+              "id": boolean,
+"private_key": string,
+"public_key": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "push_keys"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "give_photo_consent":
 { Args: { "p_player_id": string,"p_version": number }; Returns: undefined
                            },

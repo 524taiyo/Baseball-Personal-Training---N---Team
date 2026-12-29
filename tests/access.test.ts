@@ -75,6 +75,8 @@ const TABLES = [
   "photo_sessions",
   "body_photos",
   "player_consents",
+  "push_devices",
+  "push_keys",
 ] as const;
 
 describe("未ログイン", () => {
@@ -87,6 +89,23 @@ describe("未ログイン", () => {
     const signUp = await anonymous().auth.signUp({ email: "x@example.com", password: "password-123" });
     expect(signUp.error).not.toBeNull();
     await expect(deliver(anonymous(), player, 20)).rejects.toMatchObject({ code: DENIED });
+  });
+});
+
+describe("通知の送り先と鍵", () => {
+  it("ログインしていても、管理者でも、利用者の接続からは読み書きできない", async () => {
+    for (const { client, id } of [manager, coach, guardian]) {
+      const denied = await Promise.all([
+        client.from("push_devices").select("*"),
+        client.from("push_keys").select("*"),
+        client
+          .from("push_devices")
+          .insert({ user_id: id, endpoint: "https://web.push.apple.com/x", p256dh: "x", auth: "x" }),
+        client.from("push_keys").insert({ public_key: "x", private_key: "x" }),
+        client.rpc("ensure_push_keys", { p_public_key: "x", p_private_key: "x" }),
+      ]);
+      denied.forEach(({ error }) => expect(error?.code).toBe(DENIED));
+    }
   });
 });
 

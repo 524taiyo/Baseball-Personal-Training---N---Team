@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Board, BoardStats } from "@/components/board";
+import { PushPrompt } from "@/components/push/push-prompt";
 import { SideNav } from "@/components/side-nav";
 import { EmptyCard } from "@/components/ui";
 import { daysLeft, formatDate, groupAssignments, todayInTokyo } from "@/lib/assignments";
@@ -56,6 +57,7 @@ export default async function CoachPage() {
             ]}
           />
         </Board>
+        <PushPrompt userId={viewer.id} text="練習動画が届いたら、スマホに通知できます。" />
         {videos.length > 0 && (
           <section className="space-y-3">
             <h2 className="text-lg font-bold">返信を待っている動画</h2>
