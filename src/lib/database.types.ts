@@ -379,17 +379,23 @@ isOneToOne: false
                   ]
                 },"training_menus": {
                   Row: {
-                    "archived_at": string | null,"areas": (Database["public"]['Enums']["menu_area"])[],"category": Database["public"]['Enums']["menu_category"] | null,"created_at": string,"end_seconds": number | null,"id": string,"instructions": (string)[],"name": string,"purpose": string,"start_seconds": number | null,"updated_at": string,"video_id": string | null
+                    "archived_at": string | null,"areas": (Database["public"]['Enums']["menu_area"])[],"category": Database["public"]['Enums']["menu_category"] | null,"created_at": string,"created_by": string | null,"end_seconds": number | null,"id": string,"instructions": (string)[],"name": string,"purpose": string,"start_seconds": number | null,"updated_at": string,"video_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"areas": (Database["public"]['Enums']["menu_area"])[],"category"?: Database["public"]['Enums']["menu_category"] | null,"created_at"?: string,"end_seconds"?: number | null,"id"?: string,"instructions": (string)[],"name": string,"purpose": string,"start_seconds"?: number | null,"updated_at"?: string,"video_id"?: string | null
+                    "archived_at"?: string | null,"areas": (Database["public"]['Enums']["menu_area"])[],"category"?: Database["public"]['Enums']["menu_category"] | null,"created_at"?: string,"created_by"?: string | null,"end_seconds"?: number | null,"id"?: string,"instructions": (string)[],"name": string,"purpose": string,"start_seconds"?: number | null,"updated_at"?: string,"video_id"?: string | null
                   }
                   Update: {
-                    "archived_at"?: string | null,"areas"?: (Database["public"]['Enums']["menu_area"])[],"category"?: Database["public"]['Enums']["menu_category"] | null,"created_at"?: string,"end_seconds"?: number | null,"id"?: string,"instructions"?: (string)[],"name"?: string,"purpose"?: string,"start_seconds"?: number | null,"updated_at"?: string,"video_id"?: string | null
+                    "archived_at"?: string | null,"areas"?: (Database["public"]['Enums']["menu_area"])[],"category"?: Database["public"]['Enums']["menu_category"] | null,"created_at"?: string,"created_by"?: string | null,"end_seconds"?: number | null,"id"?: string,"instructions"?: (string)[],"name"?: string,"purpose"?: string,"start_seconds"?: number | null,"updated_at"?: string,"video_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "training_menus_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "training_menus_video_id_fkey"
       columns: ["video_id"]
 isOneToOne: false
@@ -457,17 +463,23 @@ isOneToOne: false
                   ]
                 },"videos": {
                   Row: {
-                    "created_at": string,"external_id": string,"id": string,"provider": Database["public"]['Enums']["video_provider"],"source": Database["public"]['Enums']["video_source"],"terms_confirmed": boolean,"title": string,"updated_at": string
+                    "created_at": string,"created_by": string | null,"external_id": string,"id": string,"provider": Database["public"]['Enums']["video_provider"],"source": Database["public"]['Enums']["video_source"],"terms_confirmed": boolean,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"external_id": string,"id"?: string,"provider": Database["public"]['Enums']["video_provider"],"source": Database["public"]['Enums']["video_source"],"terms_confirmed"?: boolean,"title": string,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"external_id": string,"id"?: string,"provider": Database["public"]['Enums']["video_provider"],"source": Database["public"]['Enums']["video_source"],"terms_confirmed"?: boolean,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"external_id"?: string,"id"?: string,"provider"?: Database["public"]['Enums']["video_provider"],"source"?: Database["public"]['Enums']["video_source"],"terms_confirmed"?: boolean,"title"?: string,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"external_id"?: string,"id"?: string,"provider"?: Database["public"]['Enums']["video_provider"],"source"?: Database["public"]['Enums']["video_source"],"terms_confirmed"?: boolean,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "videos_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 }
           }

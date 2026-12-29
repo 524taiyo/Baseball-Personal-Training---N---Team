@@ -14,7 +14,7 @@ const ASSIGNMENTS = `
 ` as const;
 
 const MENU = `
-  id, name, areas, purpose, instructions, start_seconds, end_seconds, archived_at,
+  id, name, areas, purpose, instructions, start_seconds, end_seconds, archived_at, created_by,
   video:videos (id, provider, external_id, title),
   tags:training_menu_tags (tag_id)
 ` as const;
@@ -172,8 +172,8 @@ export async function listTagsWithUsage() {
 }
 
 const VIDEO = `
-  id, provider, external_id, title, source,
-  menus:training_menus (id, name, start_seconds, end_seconds, archived_at)
+  id, provider, external_id, title, source, created_by,
+  menus:training_menus (id, name, start_seconds, end_seconds, archived_at, created_by)
 ` as const;
 
 export async function listVideos() {

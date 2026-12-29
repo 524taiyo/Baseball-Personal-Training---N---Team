@@ -81,7 +81,11 @@ test("管理者が2人目の担当を追加し、2人が同じ期間に配信す
   await b.goto(`/coach/players/${player}/assign`);
   await b.getByRole("checkbox", { name: /ヒップヒンジ/ }).check();
   await b.getByLabel("開始日").fill(dateFromToday(20));
-  await page.getByRole("listitem").filter({ hasText: second.name }).getByText("分野を変える").click();
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: second.name })
+    .getByText("分野を変える")
+    .click();
   const choices = page.getByRole("group", { name: `${second.name}さんの分野` });
   await choices.getByRole("checkbox", { name: "バッティング" }).check();
   await choices.getByRole("checkbox", { name: "体づくり" }).uncheck();

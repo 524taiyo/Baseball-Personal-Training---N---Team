@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { deleteVideo, setMenuArchived } from "@/actions/menus";
 import { ConfirmButton } from "@/components/confirm-button";
+import type { Side } from "@/lib/library";
 
 export function ArchiveButton({ menu }: { menu: { id: string; name: string; archived: boolean } }) {
   return menu.archived ? (
@@ -26,7 +27,13 @@ export function ArchiveButton({ menu }: { menu: { id: string; name: string; arch
   );
 }
 
-export function DeleteVideoButton({ video }: { video: { id: string; title: string } }) {
+export function DeleteVideoButton({
+  video,
+  side,
+}: {
+  video: { id: string; title: string };
+  side: Side;
+}) {
   const router = useRouter();
   return (
     <ConfirmButton
@@ -37,7 +44,7 @@ export function DeleteVideoButton({ video }: { video: { id: string; title: strin
       keepLabel="残す"
       onConfirm={async () => {
         const ok = await deleteVideo(video.id);
-        if (ok) router.replace("/admin/videos");
+        if (ok) router.replace(`/${side}/videos`);
         return ok;
       }}
     />

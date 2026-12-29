@@ -145,7 +145,7 @@ test("選手10人・半年分のデータで、主な画面が3秒以内に表�
       `/coach/players/${child}/photos`,
       `/coach/players/${child}/info`,
     ],
-    [coach, `/coach/players/${child}/videos/${menus![0]!.id}`],
+    [coach, `/coach/players/${child}/videos/${menus![0]!.id}`, "/coach/menus", "/coach/videos"],
     [guardian, "/family", "/family/history", "/family/videos", "/family/photos", "/family/profile"],
     [manager, "/admin", `/admin/players/${child}`, "/admin/menus"],
   ] as const;

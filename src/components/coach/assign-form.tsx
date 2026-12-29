@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { deliverAssignment, type DeliverResult } from "@/actions/assignments";
@@ -159,9 +160,14 @@ export function AssignForm({
           <div className="card space-y-3">
             <p className="font-bold">
               {menus.length === 0
-                ? "担当の分野に、使えるメニューがありません。管理者に登録を依頼してください。"
+                ? "担当の分野に、使えるメニューがありません。"
                 : "条件に合うメニューがありません。"}
             </p>
+            {menus.length === 0 && (
+              <Link href="/coach/menus/new" className="btn-secondary">
+                メニューを登録する
+              </Link>
+            )}
             {menus.length > 0 && (
               <button
                 type="button"

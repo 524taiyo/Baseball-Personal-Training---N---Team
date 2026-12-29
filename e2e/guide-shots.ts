@@ -64,7 +64,7 @@ async function setUp() {
 }
 
 test("保護者とコーチ", async ({ page, browser }) => {
-  test.setTimeout(100_000);
+  test.setTimeout(120_000);
   const { coach, guardian, player, item, menuName } = await setUp();
   const other = await browser.newContext({
     viewport: { width: 375, height: 480 },
@@ -154,6 +154,7 @@ test("保護者とコーチ", async ({ page, browser }) => {
   await shoot(c, "coach-register-3", button(c, "保護者の招待リンクを発行する"));
   await button(c, "保護者の招待リンクを発行する").click();
   await shoot(c, "coach-register-4", button(c, "リンクをコピーする"));
+  await shootLibrary(c, "coach");
 });
 
 test("管理者", async ({ page }) => {
@@ -187,15 +188,22 @@ test("管理者", async ({ page }) => {
     "admin-coach-2",
     page.getByRole("dialog").getByRole("button", { name: "追加する" }),
   );
-  await page.goto("/admin/videos");
-  await shoot(page, "admin-menu-1", link(page, "動画を登録する"));
+  await shootLibrary(page, "admin");
+});
+
+/** 動画とドリルの登録は、管理者とコーチで同じ操作 */
+async function shootLibrary(page: Page, side: "admin" | "coach") {
+  await page.goto(`/${side}/videos`);
+  await shoot(page, `${side}-menu-1`, link(page, "動画を登録する"));
   await link(page, "動画を登録する").click();
-  await page.getByLabel("動画のURL").fill("https://youtu.be/abcdefghijk");
+  await page
+    .getByLabel("動画のURL")
+    .fill(`https://youtu.be/${side === "admin" ? "abcdefghijk" : "lmnopqrstuv"}`);
   await page.getByLabel("動画の名前").fill("投球フォームの基本");
   await page.getByRole("radio", { name: "自分たちの動画" }).check();
-  await shoot(page, "admin-menu-2", button(page, "動画を登録する"));
+  await shoot(page, `${side}-menu-2`, button(page, "動画を登録する"));
   await button(page, "動画を登録する").click();
-  await shoot(page, "admin-menu-3", link(page, "この動画からドリルを追加する"));
+  await shoot(page, `${side}-menu-3`, link(page, "この動画からドリルを追加する"));
   await link(page, "この動画からドリルを追加する").click();
-  await shoot(page, "admin-menu-4", button(page, "メニューを登録する"));
-});
+  await shoot(page, `${side}-menu-4`, button(page, "メニューを登録する"));
+}

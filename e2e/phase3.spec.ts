@@ -265,3 +265,73 @@ test("InstagramとXの動画を、時間なしでも登録できる", async ({ p
   await expect(guardian.locator("iframe")).toHaveAttribute("src", new RegExp(`/p/${code}/embed`));
   await guardian.context().close();
 });
+
+test("コーチが動画とドリルを追加でき、ほかのコーチの分は見るだけになる", async ({
+  page,
+  browser,
+}) => {
+  const [coach, second] = await Promise.all([
+    createUser("コーチ1", ["coach"]),
+    createUser("コーチ2", ["coach"]),
+  ]);
+  const key = randomUUID().slice(0, 6);
+  await blockYouTube(page);
+  await login(page, coach);
+  await page.getByRole("link", { name: "見本の動画" }).click();
+  await page.getByRole("link", { name: "動画を登録する" }).click();
+  await page.getByLabel("動画のURL").fill(`https://youtu.be/${newToken().token.slice(0, 11)}`);
+  await page.getByLabel("動画の名前").fill(`動画${key}`);
+  await page.getByRole("radio", { name: "自分たちの動画" }).check();
+  await page.getByRole("button", { name: "動画を登録する" }).click();
+  await expect(page).toHaveURL(/\/coach\/videos\/[0-9a-f-]+\?saved=1/);
+  const videoPath = new URL(page.url()).pathname;
+
+  const addDrill = async (target: Page, name: string) => {
+    await target.getByRole("link", { name: "この動画からドリルを追加する" }).click();
+    await target.getByLabel("メニュー名").fill(name);
+    await target.getByRole("checkbox", { name: "守備" }).check();
+    await target.getByLabel("目的").fill("目的の説明");
+    await target.getByLabel("やり方").fill("立つ");
+    await target.getByLabel("開始").fill("0:05");
+    await target.getByLabel("終了").fill("0:12");
+    await target.getByRole("button", { name: "メニューを登録する" }).click();
+    await expect(target.getByRole("link", { name })).toBeVisible();
+  };
+  await addDrill(page, `甲${key}`);
+  await expect(page.getByRole("button", { name: "動画の情報を保存する" })).toBeVisible();
+  await page.getByRole("link", { name: "メニュー", exact: true }).click();
+  const mine = page.getByRole("region", { name: "自分が追加したメニュー" });
+  await mine.getByRole("link", { name: new RegExp(`甲${key}`) }).click();
+  await page.getByLabel("目的").fill("直した目的");
+  await page.getByRole("button", { name: "変更を保存する" }).click();
+  await expect(page.getByText("メニューを保存しました。")).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/lib1.png` });
+
+  const other = await otherDevice(browser);
+  await blockYouTube(other);
+  await login(other, second);
+  await other.goto("/coach/menus");
+  await other
+    .getByRole("region", { name: "ほかの人が追加したメニュー" })
+    .getByRole("link", { name: new RegExp(`甲${key}`) })
+    .click();
+  await expect(other.getByText("直せるのは、追加した人と管理者だけです。")).toBeVisible();
+  await expect(other.getByText("直した目的")).toBeVisible();
+  await expect(other.getByLabel("メニュー名")).toHaveCount(0);
+  if (process.env.SHOTS) await other.screenshot({ path: `${process.env.SHOTS}/lib2.png` });
+  await other.goto(videoPath);
+  await expect(
+    other.getByText("動画の情報を直せるのは、追加した人と管理者だけです。"),
+  ).toBeVisible();
+  await addDrill(other, `乙${key}`);
+  await expectNoSidewaysScroll(other);
+  await other.context().close();
+
+  // ほかの人のドリルでも使われたら、動画を追加した本人も直せない
+  await page.goto(videoPath);
+  await expect(page.getByText(/ほかの人のドリルでも使っているため/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "動画の情報を保存する" })).toHaveCount(0);
+  await page.goto("/admin/menus");
+  await expect(page).toHaveURL(/\/coach$/);
+});

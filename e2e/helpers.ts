@@ -23,7 +23,9 @@ export async function register(page: Page, link: string, name: string) {
 
 /** 別の端末を想定した、Cookieを共有しない画面 */
 export async function otherDevice(browser: Browser) {
-  return (await browser.newContext({ viewport: { width: 375, height: 812 }, locale: "ja-JP" })).newPage();
+  return (
+    await browser.newContext({ viewport: { width: 375, height: 812 }, locale: "ja-JP" })
+  ).newPage();
 }
 
 export async function expectNoSidewaysScroll(page: Page) {

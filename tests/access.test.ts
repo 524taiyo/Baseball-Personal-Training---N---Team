@@ -427,15 +427,20 @@ describe("メニュー・動画・タグ", () => {
       .single();
   }
 
-  it("管理者以外は追加も変更もできない", async () => {
+  it("保護者と役割のない人は追加も変更もできず、コーチは管理者の分とタグを変えられない", async () => {
     const video = (await addVideo()).data!.id;
     const tag = (await admin.from("tags").select("id").limit(1).single()).data!.id;
-    for (const { client } of [coach, guardian, nobody]) {
+    for (const { client } of [guardian, nobody]) {
       const denied = await Promise.all([
         client.rpc("save_menu", newMenu()),
+        client.from("videos").insert({ provider: "youtube", external_id: unique(), title: "x", source: "own" }),
+      ]);
+      denied.forEach(({ error }) => expect(error?.code).toBe(DENIED));
+    }
+    for (const { client } of [coach, guardian, nobody]) {
+      const denied = await Promise.all([
         client.rpc("save_menu", { ...newMenu(), p_menu_id: menus[0] }),
         client.from("tags").insert({ name: unique() }),
-        client.from("videos").insert({ provider: "youtube", external_id: unique(), title: "x", source: "own" }),
         client.from("training_menu_tags").insert({ menu_id: menus[2]!, tag_id: tag }),
       ]);
       denied.forEach(({ error }) => expect(error?.code).toBe(DENIED));
@@ -449,6 +454,53 @@ describe("メニュー・動画・タグ", () => {
       ]);
       ignored.forEach(({ data }) => expect(data).toEqual([]));
     }
+  });
+
+  it("コーチは動画とメニューを追加でき、直せるのは自分の分だけ", async () => {
+    const tag = (await admin.from("tags").select("id").limit(1).single()).data!.id;
+    const fields = () => ({
+      provider: "youtube" as const,
+      external_id: unique(),
+      title: "動画",
+      source: "own" as const,
+    });
+    const added = await coach.client.from("videos").insert(fields()).select("id, created_by").single();
+    expect(added.data?.created_by).toBe(coach.id);
+    const video = added.data!.id;
+    const segment = { p_video_id: video, p_start_seconds: 1, p_end_seconds: 5 };
+    const draft = { ...newMenu(), ...segment, p_tag_ids: [tag] };
+    const own = (await coach.client.rpc("save_menu", draft)).data!;
+    expect(own).toBeTruthy();
+    expect((await coach.client.rpc("save_menu", { ...draft, p_menu_id: own })).error).toBeNull();
+    const rename = async (user: TestUser) =>
+      (await user.client.from("videos").update({ title: "直した" }).eq("id", video).select()).data!.length;
+    expect(await rename(coach)).toBe(1);
+
+    // 追加した人を偽ることも、後から変えることもできない
+    const forged = await coach.client.from("videos").insert({ ...fields(), created_by: otherCoach.id });
+    expect(forged.error?.code).toBe(DENIED);
+    const taken = await otherCoach.client
+      .from("training_menus")
+      .update({ created_by: otherCoach.id })
+      .eq("id", own);
+    expect(taken.error?.code).toBe(DENIED);
+
+    // ほかのコーチは見て使えるが、直せない
+    const { client } = otherCoach;
+    expect((await client.from("training_menus").select("id").eq("id", own)).data).toHaveLength(1);
+    expect((await client.rpc("save_menu", { ...draft, p_menu_id: own })).error?.code).toBe(DENIED);
+    const ignored = await Promise.all([
+      client.from("training_menus").update({ archived_at: new Date().toISOString() }).eq("id", own).select(),
+      client.from("training_menu_tags").delete().eq("menu_id", own).select(),
+      client.from("videos").delete().eq("id", video).select(),
+    ]);
+    ignored.forEach(({ data }) => expect(data).toEqual([]));
+    expect(await rename(otherCoach)).toBe(0);
+
+    // ほかの人がドリルを作った後は、動画を追加した本人も直せない
+    expect((await client.rpc("save_menu", { ...newMenu(), ...segment })).error).toBeNull();
+    expect(await rename(coach)).toBe(0);
+    expect(await rename(manager)).toBe(1);
   });
 
   it("管理者でもメニューは削除できず、不正な区間や利用条件の未確認はDBが拒否する", async () => {

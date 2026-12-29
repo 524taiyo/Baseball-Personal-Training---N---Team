@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Board, BoardStats } from "@/components/board";
+import { SideNav } from "@/components/side-nav";
 import { EmptyCard } from "@/components/ui";
 import { daysLeft, formatDate, groupAssignments, todayInTokyo } from "@/lib/assignments";
 import { listCoachPlayers, listUnreviewed } from "@/lib/queries";
@@ -39,91 +40,94 @@ export default async function CoachPage() {
     // 状態は自分の配信で決める。対応が要る選手を上に出す。配信のない選手、終わりが近い選手の順
     .sort((a, b) => a.order.localeCompare(b.order));
   return (
-    <div className="space-y-6">
-      <Board title="担当選手">
-        <BoardStats
-          stats={[
-            { label: "未確認の動画", value: videos.length, hot: videos.length > 0 },
-            {
-              label: "配信なしの選手",
-              value: players.filter(({ idle }) => idle).length,
-              hot: players.some(({ idle }) => idle),
-            },
-            { label: "担当選手", value: players.length },
-          ]}
-        />
-      </Board>
-      {videos.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold">返信を待っている動画</h2>
-          <ul className="list-card">
-            {videos.map(({ id, menu_id, created_at, menu, player }) => (
-              <li key={id}>
-                <Link href={`/coach/players/${player.id}/videos/${menu_id}`} className={rowClass}>
-                  <span>
-                    <span className="block font-bold">{player.name}</span>
-                    <span className="block text-sm text-slate-600">
-                      {menu?.name}・{formatDateTime(created_at)}
+    <>
+      <SideNav side="coach" />
+      <div className="space-y-6 pt-6">
+        <Board title="担当選手">
+          <BoardStats
+            stats={[
+              { label: "未確認の動画", value: videos.length, hot: videos.length > 0 },
+              {
+                label: "配信なしの選手",
+                value: players.filter(({ idle }) => idle).length,
+                hot: players.some(({ idle }) => idle),
+              },
+              { label: "担当選手", value: players.length },
+            ]}
+          />
+        </Board>
+        {videos.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="text-lg font-bold">返信を待っている動画</h2>
+            <ul className="list-card">
+              {videos.map(({ id, menu_id, created_at, menu, player }) => (
+                <li key={id}>
+                  <Link href={`/coach/players/${player.id}/videos/${menu_id}`} className={rowClass}>
+                    <span>
+                      <span className="block font-bold">{player.name}</span>
+                      <span className="block text-sm text-slate-600">
+                        {menu?.name}・{formatDateTime(created_at)}
+                      </span>
                     </span>
-                  </span>
-                  <span className="shrink-0 text-sm font-bold text-alert">見る</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <section className="space-y-3">
-        <h2 className="text-lg font-bold">選手</h2>
-        {players.length === 0 ? (
-          <EmptyCard title="担当選手はまだいません">
-            「選手を登録する」から、最初の選手を登録してください。
-          </EmptyCard>
-        ) : (
-          <ul className="list-card">
-            {players.map((player) => (
-              <li key={player.id}>
-                <Link href={`/coach/players/${player.id}`} className={rowClass}>
-                  <span>
-                    <span className="block text-lg font-bold">{player.name}</span>
-                    <span className="block text-sm text-slate-600">
-                      {[
-                        player.positions?.join("、") ?? "プロフィール未入力",
-                        ...player.issues.slice(0, 1).map(({ description }) => description),
-                      ].join("・")}
-                    </span>
-                  </span>
-                  <span
-                    className={`shrink-0 text-sm font-bold ${player.idle ? "text-alert" : "text-slate-700"}`}
-                  >
-                    {player.status}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    <span className="shrink-0 text-sm font-bold text-alert">見る</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
-        <Link
-          href="/coach/players/new"
-          className={`w-full ${players.length === 0 ? "btn-primary" : "btn-secondary"}`}
-        >
-          選手を登録する
-        </Link>
-      </section>
-      {ended.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-bold">指導を終了した選手</h2>
-          <ul className="list-card">
-            {ended.map(({ id, name }) => (
-              <li key={id}>
-                <Link href={`/coach/players/${id}`} className={`${rowClass} font-bold`}>
-                  {name}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <h2 className="text-lg font-bold">選手</h2>
+          {players.length === 0 ? (
+            <EmptyCard title="担当選手はまだいません">
+              「選手を登録する」から、最初の選手を登録してください。
+            </EmptyCard>
+          ) : (
+            <ul className="list-card">
+              {players.map((player) => (
+                <li key={player.id}>
+                  <Link href={`/coach/players/${player.id}`} className={rowClass}>
+                    <span>
+                      <span className="block text-lg font-bold">{player.name}</span>
+                      <span className="block text-sm text-slate-600">
+                        {[
+                          player.positions?.join("、") ?? "プロフィール未入力",
+                          ...player.issues.slice(0, 1).map(({ description }) => description),
+                        ].join("・")}
+                      </span>
+                    </span>
+                    <span
+                      className={`shrink-0 text-sm font-bold ${player.idle ? "text-alert" : "text-slate-700"}`}
+                    >
+                      {player.status}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Link
+            href="/coach/players/new"
+            className={`w-full ${players.length === 0 ? "btn-primary" : "btn-secondary"}`}
+          >
+            選手を登録する
+          </Link>
         </section>
-      )}
-    </div>
+        {ended.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="text-lg font-bold">指導を終了した選手</h2>
+            <ul className="list-card">
+              {ended.map(({ id, name }) => (
+                <li key={id}>
+                  <Link href={`/coach/players/${id}`} className={`${rowClass} font-bold`}>
+                    {name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    </>
   );
 }

@@ -9,9 +9,10 @@ import {
   type MenuErrors,
   type VideoErrors,
 } from "@/lib/menu-form";
+import type { Side } from "@/lib/library";
 import { createClient } from "@/lib/supabase/server";
 
-// 変更できるのが管理者だけであることは、DBのRLSが強制する
+// 直せるのが管理者と、追加したコーチだけであることは、DBのRLSが強制する
 
 const SAVE_FAILED = "保存できませんでした。画面を読み込み直して、もう一度お試しください。";
 const DUPLICATE = "23505";
@@ -60,6 +61,7 @@ export async function setMenuArchived(menuId: string, archived: boolean): Promis
     .eq("id", menuId)
     .select("id");
   revalidatePath("/admin/menus", "layout");
+  revalidatePath("/coach/menus", "layout");
   return !error && data.length > 0;
 }
 
@@ -67,6 +69,7 @@ export type VideoState = { errors?: VideoErrors; message?: string };
 
 export async function saveVideo(
   videoId: string | null,
+  side: Side,
   _: VideoState,
   form: FormData,
 ): Promise<VideoState> {
@@ -83,7 +86,7 @@ export async function saveVideo(
     return { errors: { url: "この動画は登録済みです。動画の一覧から選んでください。" } };
   }
   if (error) return { message: SAVE_FAILED };
-  redirect(`/admin/videos/${data.id}?saved=1`);
+  redirect(`/${side}/videos/${data.id}?saved=1`);
 }
 
 /** メニューで使っている動画は、DBの外部キーが削除を止める */
@@ -91,6 +94,7 @@ export async function deleteVideo(videoId: string): Promise<boolean> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("videos").delete().eq("id", videoId).select("id");
   revalidatePath("/admin/videos", "layout");
+  revalidatePath("/coach/videos", "layout");
   return !error && data.length > 0;
 }
 
