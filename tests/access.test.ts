@@ -78,6 +78,7 @@ const TABLES = [
   "push_devices",
   "push_keys",
   "messages",
+  "line_links",
 ] as const;
 
 describe("未ログイン", () => {
@@ -99,6 +100,8 @@ describe("通知の送り先と鍵", () => {
       const denied = await Promise.all([
         client.from("push_devices").select("*"),
         client.from("push_keys").select("*"),
+        client.from("line_links").select("*"),
+        client.from("line_links").insert({ user_id: id, line_user_id: `U${"0".repeat(32)}` }),
         client
           .from("push_devices")
           .insert({ user_id: id, endpoint: "https://web.push.apple.com/x", p256dh: "x", auth: "x" }),

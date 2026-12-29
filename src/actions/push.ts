@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { removeLine } from "@/lib/line";
 import { parsePushSubscription } from "@/lib/notices";
 import { addDevice, removeDevice, sendPush } from "@/lib/push";
 import { getViewer } from "@/lib/viewer";
@@ -24,6 +25,12 @@ export async function turnOnPush(subscription: unknown): Promise<boolean> {
 export async function turnOffPush(): Promise<void> {
   await removeDevice();
   revalidatePath("/", "layout");
+}
+
+export async function turnOffLine(): Promise<void> {
+  const viewer = await getViewer();
+  if (viewer) await removeLine(viewer.id);
+  revalidatePath("/notifications");
 }
 
 /** 案内を30日間出さない */

@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { after } from "next/server";
 import { generateRequestDetails, generateVAPIDKeys } from "web-push";
 import { todayInTokyo } from "@/lib/assignments";
+import { siteUrl } from "@/lib/env";
+import { sendLine } from "@/lib/line";
 import {
   coachNotice,
   familyNotice,
@@ -17,7 +19,6 @@ import type { Viewer } from "@/lib/viewer";
 /** この端末の登録を指すCookie。ログアウトしたときに、この端末の分だけを止める */
 const DEVICE = "push_device";
 const DAY_SECONDS = 24 * 60 * 60;
-const SUBJECT = "https://baseball-personal-training.vercel.app";
 
 /** 送り主の鍵。なければ作る */
 async function getKeys() {
@@ -94,7 +95,7 @@ export async function sendPush(userIds: string[], notice: Notice): Promise<void>
     .in("user_id", userIds);
   if (error) throw error;
   if (devices.length === 0) return;
-  const vapidDetails = { subject: SUBJECT, ...(await getKeys()) };
+  const vapidDetails = { subject: siteUrl(), ...(await getKeys()) };
   await Promise.all(
     devices.map(async ({ id, endpoint, p256dh, auth }) => {
       const { hostname } = new URL(endpoint);
@@ -127,6 +128,13 @@ export async function sendPush(userIds: string[], notice: Notice): Promise<void>
       }
     }),
   );
+}
+
+/** アプリの通知は全員に、LINEはつないだ人にも送る。片方の失敗で、もう片方を止めない */
+async function send(userIds: string[], notice: Notice): Promise<void> {
+  const results = await Promise.allSettled([sendPush(userIds, notice), sendLine(userIds, notice)]);
+  const failed = results.find((result) => result.status === "rejected");
+  if (failed) throw failed.reason;
 }
 
 /** 画面の応答を待たせないよう、返した後に送る。失敗しても、元の操作は成功のまま */
@@ -165,7 +173,7 @@ export function notifyFamily(playerId: string, coach: Viewer, event: FamilyEvent
     await Promise.all(
       guardians.map((id) => {
         const many = data.filter(({ guardian_id }) => guardian_id === id).length > 1;
-        return sendPush([id], familyNotice(event, coach.name, player, many, todayInTokyo()));
+        return send([id], familyNotice(event, coach.name, player, many, todayInTokyo()));
       }),
     );
   });
@@ -178,6 +186,6 @@ export function notifyCoaches(playerId: string, senderId: string | undefined, ev
     const coaches = player.coach_players
       .map(({ coach_id }) => coach_id)
       .filter((id) => id !== senderId && (event.kind !== "message" || id === event.coachId));
-    await sendPush(coaches, coachNotice(event, player));
+    await send(coaches, coachNotice(event, player));
   });
 }

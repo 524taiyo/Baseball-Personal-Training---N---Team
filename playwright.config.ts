@@ -22,6 +22,7 @@ export default defineConfig({
     // 本物のAIの代わりに、決まった答えを返す
     { command: "node e2e/fake-ai.mjs", url: "http://localhost:3101" },
     { command: "node e2e/fake-push.mjs", url: "http://localhost:3102" },
+    { command: "node e2e/fake-line.mjs", url: "http://localhost:3103" },
     {
       command: "npm run start -- -p 3100",
       url: `${url}/login`,
@@ -32,6 +33,9 @@ export default defineConfig({
         CLOUDFLARE_AI_URL: "http://localhost:3101",
         CLOUDFLARE_API_TOKEN: "test",
         PUSH_TEST_URL: "http://localhost:3102",
+        LINE_API_URL: "http://localhost:3103",
+        LINE_CHANNEL_ID: "100",
+        LINE_CHANNEL_SECRET: "line-secret",
       },
     },
   ],

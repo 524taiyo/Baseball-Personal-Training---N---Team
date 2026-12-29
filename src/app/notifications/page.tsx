@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Board } from "@/components/board";
+import { LineCard } from "@/components/push/line-card";
 import { PushSwitch } from "@/components/push/push-switch";
 import { getPushPublicKey, isPushOn } from "@/lib/push";
 import { getViewer, type Role } from "@/lib/viewer";
@@ -27,6 +28,7 @@ export default async function NotificationsPage() {
     <div className="space-y-6">
       <Board title="通知の設定" back={{ href: "/", label: "最初の画面" }} />
       <PushSwitch publicKey={publicKey} on={on} />
+      <LineCard userId={viewer.id} />
       {items.length > 0 && (
         <section className="card">
           <h2 className="font-bold">知らせること</h2>
@@ -41,7 +43,7 @@ export default async function NotificationsPage() {
         <li>
           選手やコーチの名前が、ロック中の画面にも出ます。出したくないときは、スマホの設定で変えられます。
         </li>
-        <li>設定は端末ごとです。ログアウトすると、その端末には届かなくなります。</li>
+        <li>アプリの通知の設定は端末ごとです。ログアウトすると、その端末には届かなくなります。</li>
       </ul>
     </div>
   );

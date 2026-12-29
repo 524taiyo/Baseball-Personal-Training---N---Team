@@ -133,6 +133,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"line_links": {
+                  Row: {
+                    "created_at": string,"line_user_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"line_user_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"line_user_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "line_links_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"messages": {
                   Row: {
                     "body": string,"coach_id": string,"created_at": string,"from_coach": boolean,"id": string,"player_id": string,"read_at": string | null,"sender_id": string | null

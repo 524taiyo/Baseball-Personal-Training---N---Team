@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/env";
 
-const publicPaths = ["/login", "/invite/"];
+const publicPaths = ["/login", "/invite/", "/api/line"];
 
 /** ログイン状態を更新し、未ログインならログイン画面へ移す。データの保護はDBのRLSが担う */
 export async function proxy(request: NextRequest) {
