@@ -15,6 +15,7 @@
 3. [SupabaseのAPIキー画面](https://supabase.com/dashboard/project/neqevuigepdxkhkdaedt/settings/api-keys)で、Secret key（`sb_secret_` で始まる値）をコピーする。
 4. `.env.local` をテキストエディタで開き、`SUPABASE_SECRET_KEY=` の直後に貼り付けて保存する。このファイルとキーは、他人に渡さない。
 5. AI検索も使う場合は、同じように `CLOUDFLARE_ACCOUNT_ID` と `CLOUDFLARE_API_TOKEN` に値を入れる。[CloudflareのWorkers AI画面](https://dash.cloudflare.com/?to=/:account/ai/workers-ai)の「Use REST API」で得られる。
+6. LINEの通知も使う場合は、`LINE_CHANNEL_ID` と `LINE_CHANNEL_SECRET` に値を入れる。[LINE公式アカウントの管理画面](https://manager.line.biz/)の「設定」→「Messaging API」で得られる。公開先ではVercelの環境変数に入れ、Webhook URLを `<公開先のアドレス>/api/line` にする。
 6. `npm run dev` を実行し、ブラウザで <http://localhost:3000> を開く。終了するときはターミナルで `Ctrl + C`。
 
 ## テスト
