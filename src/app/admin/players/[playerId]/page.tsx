@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Board } from "@/components/board";
 import { CoachEditor } from "@/components/admin/coach-editor";
@@ -8,7 +9,14 @@ import { IssueList, PlayerProfile } from "@/components/player/player-profile";
 import { DrillLinks } from "@/components/video/submissions";
 import { playerSummary } from "@/lib/player-form";
 import { groupAssignments, todayInTokyo } from "@/lib/assignments";
-import { getPlayer, listAssignments, listSubmissions, listUsers } from "@/lib/queries";
+import {
+  getPlayer,
+  listAssignments,
+  listMessageThreads,
+  listSubmissions,
+  listUsers,
+} from "@/lib/queries";
+import { formatDateTime } from "@/lib/submissions";
 import { requireRole } from "@/lib/viewer";
 
 export default async function AdminPlayerPage({ params }: PageProps<"/admin/players/[playerId]">) {
@@ -16,7 +24,11 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
   const player = await getPlayer((await params).playerId);
   if (!player) notFound();
   const today = todayInTokyo();
-  const [assignments, users] = await Promise.all([listAssignments(player.id), listUsers()]);
+  const [assignments, users, threads] = await Promise.all([
+    listAssignments(player.id),
+    listUsers(),
+    listMessageThreads(player.id),
+  ]);
   const { active, upcoming } = groupAssignments(assignments, today);
   const current = [...active, ...upcoming];
   const coaches = player.coaches.flatMap(({ profile, areas }) =>
@@ -58,6 +70,26 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
           side="admin"
           href={(menuId) => `/admin/players/${player.id}/videos/${menuId}`}
         />
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">コーチとの連絡</h2>
+        {threads.length === 0 ? (
+          <p className="card text-slate-700">連絡はありません。</p>
+        ) : (
+          <ul className="list-card">
+            {threads.map(({ coach_id, coach_name, last_at }) => (
+              <li key={coach_id}>
+                <Link
+                  href={`/admin/players/${player.id}/messages/${coach_id}`}
+                  className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50"
+                >
+                  <span className="font-bold">{coach_name}</span>
+                  <span className="shrink-0 text-sm text-slate-700">{formatDateTime(last_at)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       <section className="space-y-3">
         <h2 className="text-lg font-bold">過去の配信</h2>

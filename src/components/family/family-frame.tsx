@@ -115,7 +115,7 @@ export async function FamilyFrame({
           {path === "/family" && !player.ended_at && (
             <PushPrompt
               userId={viewer.id}
-              text="練習メニューや返信が届いたら、スマホに通知できます。"
+              text="練習メニューや連絡が届いたら、スマホに通知できます。"
             />
           )}
           {await children(player)}

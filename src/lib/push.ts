@@ -171,13 +171,13 @@ export function notifyFamily(playerId: string, coach: Viewer, event: FamilyEvent
   });
 }
 
-/** 担当コーチ全員へ知らせる。操作の権限は、呼ぶ前にDBが確かめていること */
+/** 担当コーチ全員（連絡は、その相手だけ）へ知らせる。操作の権限は、呼ぶ前にDBが確かめていること */
 export function notifyCoaches(playerId: string, senderId: string | undefined, event: CoachEvent) {
   later(async () => {
     const player = await getPlayer(playerId);
     const coaches = player.coach_players
       .map(({ coach_id }) => coach_id)
-      .filter((id) => id !== senderId);
+      .filter((id) => id !== senderId && (event.kind !== "message" || id === event.coachId));
     await sendPush(coaches, coachNotice(event, player));
   });
 }

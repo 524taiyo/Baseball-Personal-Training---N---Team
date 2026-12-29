@@ -148,6 +148,26 @@ test("配信・動画・返信・写真・評価を、相手の端末だけに�
     .poll(async () => (await family!.read()).slice(3).map(({ body }) => body))
     .toEqual(["写真の評価がありました。"]);
 
+  // 連絡は、相手のコーチだけに届く
+  await page.goto(`/family/messages/${coach.id}?player=${player}`);
+  await page.getByLabel(`田中${key}さんへの連絡`).fill("来週は休みます。");
+  await page.getByRole("button", { name: "連絡を送る" }).click();
+  await expect(page.getByText("連絡を送りました。")).toBeVisible();
+  const message = `${name}さんから新しい連絡があります`;
+  await expect.poll(tanaka!.titles).toEqual(["BASE ONE", sent, photo, message]);
+  expect(await suzuki!.titles()).toEqual(["BASE ONE", sent, photo]);
+  expect(JSON.stringify((await tanaka!.read())[3])).not.toContain("来週は休みます。");
+  await c!.goto((await tanaka!.read())[3]!.url);
+  await c!.getByLabel(/への連絡$/).fill("分かりました。");
+  await c!.getByRole("button", { name: "連絡を送る" }).click();
+  await expect
+    .poll(async () => (await family!.read())[4])
+    .toEqual({
+      title: `田中${key}コーチから`,
+      body: "新しい連絡があります。",
+      url: `/family/messages/${coach.id}?player=${player}`,
+    });
+
   // 担当でないコーチには何も届かず、ログアウトした端末にも届かない
   expect(await stranger!.titles()).toEqual(["BASE ONE"]);
   await s!.getByRole("button", { name: "ログアウト" }).click();

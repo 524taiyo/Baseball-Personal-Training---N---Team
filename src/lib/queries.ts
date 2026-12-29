@@ -43,7 +43,7 @@ export async function listGuardianPlayers(guardianId: string) {
     .select(
       `id, name, positions, throws, bats, current_speed_kmh, target_speed_kmh, ended_at,
        guardian_players!inner (guardian_id),
-       coaches:coach_players (coach_id, areas),
+       coaches:coach_players (coach_id, areas, profile:profiles (display_name)),
        consents:player_consents (version)`,
     )
     .eq("guardian_players.guardian_id", guardianId)
@@ -328,6 +328,42 @@ export async function listAllPlayers() {
     .order("name");
   if (error) throw error;
   return data;
+}
+
+/** 新しい方から limit 件を、古い順に返す。more は、それより前があるか */
+export async function listMessages(playerId: string, coachId: string, limit = 1000) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("messages")
+    .select(
+      "id, from_coach, body, created_at, read_at, sender:profiles!messages_sender_id_fkey (display_name)",
+    )
+    .eq("player_id", playerId)
+    .eq("coach_id", coachId)
+    .order("created_at", { ascending: false })
+    .limit(Math.min(limit + 1, 1000));
+  if (error) throw error;
+  return { messages: data.slice(0, limit).reverse(), more: data.length > limit };
+}
+
+export async function listMessageThreads(playerId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("message_threads", { p_player_id: playerId });
+  if (error) throw error;
+  return data;
+}
+
+/** 自分あての未読の連絡がある選手 */
+export async function listUnreadPlayers(coachId: string): Promise<Set<string>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("messages")
+    .select("player_id")
+    .eq("coach_id", coachId)
+    .eq("from_coach", false)
+    .is("read_at", null);
+  if (error) throw error;
+  return new Set(data.map(({ player_id }) => player_id));
 }
 
 function isUuid(value: string): boolean {

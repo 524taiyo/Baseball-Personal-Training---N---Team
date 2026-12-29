@@ -8,6 +8,7 @@ const tabs = [
   { path: "", label: "練習" },
   { path: "/videos", label: "動画" },
   { path: "/photos", label: "写真" },
+  { path: "/messages", label: "連絡" },
   { path: "/info", label: "情報" },
 ] as const;
 

@@ -133,6 +133,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"messages": {
+                  Row: {
+                    "body": string,"coach_id": string,"created_at": string,"from_coach": boolean,"id": string,"player_id": string,"read_at": string | null,"sender_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"coach_id": string,"created_at"?: string,"from_coach": boolean,"id"?: string,"player_id": string,"read_at"?: string | null,"sender_id"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"coach_id"?: string,"created_at"?: string,"from_coach"?: boolean,"id"?: string,"player_id"?: string,"read_at"?: string | null,"sender_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "messages_coach_id_fkey"
+      columns: ["coach_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: false
+      referencedRelation: "players"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_sender_id_fkey"
+      columns: ["sender_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"photo_consents": {
                   Row: {
                     "agreed_at": string,"agreed_by": string | null,"id": string,"player_id": string,"version": number,"withdrawn_at": string | null
@@ -575,6 +607,14 @@ isOneToOne: false
 "mark_feedback_read":
 { Args: { "p_submission_ids": (string)[] }; Returns: undefined
                            },
+"mark_messages_read":
+{ Args: { "p_coach_id": string,"p_player_id": string,"p_until": string }; Returns: undefined
+                           },
+"message_threads":
+{ Args: { "p_player_id": string }; Returns: {
+              "coach_id": string,"coach_name": string,"last_at": string,"unread_from_coach": number
+            }[]
+                           },
 "player_files_remain":
 { Args: { "p_player_id": string }; Returns: boolean
                            },
@@ -598,6 +638,9 @@ isOneToOne: false
                            },
 "save_photo":
 { Args: { "p_angle": Database["public"]['Enums']["photo_angle"],"p_path": string,"p_taken_on": string }; Returns: string
+                           },
+"send_message":
+{ Args: { "p_body": string,"p_coach_id": string,"p_player_id": string }; Returns: undefined
                            },
 "set_player_coach":
 { Args: { "p_areas": (Database["public"]['Enums']["menu_area"])[],"p_coach_id": string,"p_player_id": string }; Returns: undefined

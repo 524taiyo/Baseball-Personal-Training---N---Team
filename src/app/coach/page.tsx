@@ -4,7 +4,7 @@ import { PushPrompt } from "@/components/push/push-prompt";
 import { SideNav } from "@/components/side-nav";
 import { EmptyCard } from "@/components/ui";
 import { daysLeft, formatDate, groupAssignments, todayInTokyo } from "@/lib/assignments";
-import { listCoachPlayers, listUnreviewed } from "@/lib/queries";
+import { listCoachPlayers, listUnreadPlayers, listUnreviewed } from "@/lib/queries";
 import { formatDateTime } from "@/lib/submissions";
 import { requireRole } from "@/lib/viewer";
 
@@ -12,9 +12,10 @@ const rowClass = "flex min-h-16 items-center justify-between gap-3 px-4 py-3 hov
 
 export default async function CoachPage() {
   const viewer = await requireRole("coach");
-  const [allPlayers, videos] = await Promise.all([
+  const [allPlayers, videos, unread] = await Promise.all([
     listCoachPlayers(viewer.id),
     listUnreviewed(viewer.id),
+    listUnreadPlayers(viewer.id),
   ]);
   const ended = allPlayers.filter((player) => player.ended_at);
   const today = todayInTokyo();
@@ -57,7 +58,24 @@ export default async function CoachPage() {
             ]}
           />
         </Board>
-        <PushPrompt userId={viewer.id} text="練習動画が届いたら、スマホに通知できます。" />
+        <PushPrompt userId={viewer.id} text="練習動画や連絡が届いたら、スマホに通知できます。" />
+        {unread.size > 0 && (
+          <section className="space-y-3">
+            <h2 className="text-lg font-bold">新しい連絡</h2>
+            <ul className="list-card">
+              {allPlayers
+                .filter(({ id }) => unread.has(id))
+                .map(({ id, name }) => (
+                  <li key={id}>
+                    <Link href={`/coach/players/${id}/messages`} className={rowClass}>
+                      <span className="font-bold">{name}</span>
+                      <span className="shrink-0 text-sm font-bold text-alert">読む</span>
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        )}
         {videos.length > 0 && (
           <section className="space-y-3">
             <h2 className="text-lg font-bold">返信を待っている動画</h2>

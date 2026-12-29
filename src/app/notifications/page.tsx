@@ -5,11 +5,16 @@ import { getPushPublicKey, isPushOn } from "@/lib/push";
 import { getViewer, type Role } from "@/lib/viewer";
 
 const kinds: Partial<Record<Role, string[]>> = {
-  coach: ["担当選手の練習動画が送信されたとき", "担当選手の写真が登録されたとき"],
+  coach: [
+    "担当選手の練習動画が送信されたとき",
+    "担当選手の写真が登録されたとき",
+    "担当選手から連絡が届いたとき",
+  ],
   guardian: [
     "コーチから練習メニューが届いたとき",
     "練習動画に返信があったとき",
     "写真の評価があったとき",
+    "コーチから連絡が届いたとき",
   ],
 };
 

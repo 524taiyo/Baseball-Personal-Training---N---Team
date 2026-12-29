@@ -77,6 +77,7 @@ const TABLES = [
   "player_consents",
   "push_devices",
   "push_keys",
+  "messages",
 ] as const;
 
 describe("未ログイン", () => {
@@ -1040,5 +1041,88 @@ describe("選手の登録", () => {
     expect((await create(coach.client, otherCoach.id)).error?.code).toBe(DENIED);
     expect((await create(guardian.client, coach.id)).error?.code).toBe(DENIED);
     expect((await create(coach.client)).error).toBeNull();
+  });
+});
+
+describe("コーチと保護者の連絡", () => {
+  let coach2: TestUser;
+  let child: string;
+  const send = async (user: TestUser, coachId: string, body = "本文", id = child) =>
+    (await user.client.rpc("send_message", { p_player_id: id, p_coach_id: coachId, p_body: body }))
+      .error?.code;
+  const bodies = async (user: TestUser) =>
+    (await user.client.from("messages").select("body").eq("player_id", child)).data!.map(
+      ({ body }) => body,
+    );
+  const read = (user: TestUser, coachId: string) =>
+    user.client.rpc("mark_messages_read", {
+      p_player_id: child,
+      p_coach_id: coachId,
+      p_until: new Date(Date.now() + 60_000).toISOString(),
+    });
+  const unread = async () =>
+    (await admin.from("messages").select("body").eq("player_id", child).is("read_at", null))
+      .data!.length;
+
+  beforeAll(async () => {
+    coach2 = await createUser("2人目", ["coach"]);
+    child = await createPlayer("連絡の選手", { coach, guardian });
+    await admin.from("coach_players").insert({ coach_id: coach2.id, player_id: child });
+    expect(await send(coach, coach.id, "コーチから")).toBeUndefined();
+    expect(await send(guardian, coach.id, "保護者から")).toBeUndefined();
+  });
+
+  it("読めるのは、相手のコーチ・保護者・管理者だけ", async () => {
+    for (const user of [coach, guardian, manager]) {
+      expect((await bodies(user)).sort()).toEqual(["コーチから", "保護者から"]);
+    }
+    for (const user of [coach2, otherCoach, otherGuardian, nobody]) {
+      expect(await bodies(user)).toEqual([]);
+      const threads = await user.client.rpc("message_threads", { p_player_id: child });
+      expect(threads.data).toEqual([]);
+    }
+  });
+  it("関係のない人、ほかのコーチの相手、管理者は送れない", async () => {
+    for (const user of [coach2, otherCoach, otherGuardian, nobody, manager]) {
+      expect(await send(user, coach.id)).toBe(DENIED);
+    }
+    for (const user of [otherCoach, manager]) expect(await send(user, user.id)).toBe(DENIED);
+    expect(await send(guardian, otherCoach.id)).toBe(DENIED);
+    expect(await send(guardian, coach.id, " ")).toBe("23514");
+    expect(await send(guardian, coach.id, "あ".repeat(1001))).toBe("23514");
+  });
+  it("表へ直接書いたり、直したり、消したりできない", async () => {
+    for (const { client, id } of [coach, guardian, manager]) {
+      const row = { player_id: child, coach_id: coach.id, sender_id: id, body: "偽", from_coach: true };
+      const results = await Promise.all([
+        client.from("messages").insert(row),
+        client.from("messages").update({ body: "変更" }).eq("player_id", child),
+        client.from("messages").delete().eq("player_id", child),
+      ]);
+      results.forEach(({ error }) => expect(error?.code).toBe(DENIED));
+    }
+  });
+  it("既読になるのは、受け取った人が開いた分だけ", async () => {
+    for (const user of [manager, coach2, otherGuardian]) await read(user, coach.id);
+    expect(await unread()).toBe(2);
+    await read(coach, coach.id);
+    expect(await unread()).toBe(1);
+    await read(guardian, coach.id);
+    expect(await unread()).toBe(0);
+  });
+  it("同意の前、指導の終了後、担当から外れた後は送れない", async () => {
+    const waiting = await createPlayer("同意待ち", { coach, guardian, consent: false });
+    expect(await send(coach, coach.id, "本文", waiting)).toBe(DENIED);
+    expect(await send(guardian, coach.id, "本文", waiting)).toBe(DENIED);
+    await admin.from("coach_players").delete().eq("coach_id", coach.id).eq("player_id", child);
+    expect(await send(coach, coach.id)).toBe(DENIED);
+    expect(await send(guardian, coach.id)).toBe(DENIED);
+    expect(await bodies(coach)).toEqual([]);
+    expect(await bodies(guardian)).toHaveLength(2);
+    expect(await send(guardian, coach2.id)).toBeUndefined();
+    await admin.from("players").update({ ended_at: new Date().toISOString() }).eq("id", child);
+    expect(await send(guardian, coach2.id)).toBe(DENIED);
+    await admin.from("players").delete().eq("id", child);
+    expect((await admin.from("messages").select("id").eq("player_id", child)).data).toEqual([]);
   });
 });

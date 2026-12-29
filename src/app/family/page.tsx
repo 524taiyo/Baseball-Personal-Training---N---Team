@@ -10,7 +10,8 @@ import {
   todayInTokyo,
 } from "@/lib/assignments";
 import { areaLabels, areaNames, groupByArea } from "@/lib/menu-areas";
-import { listFamilyAssignments, listSubmissions } from "@/lib/queries";
+import { listContacts } from "@/lib/messages";
+import { listFamilyAssignments, listMessageThreads, listSubmissions } from "@/lib/queries";
 import { groupByMenu, isUnread } from "@/lib/submissions";
 
 export default async function FamilyPage({ searchParams }: PageProps<"/family">) {
@@ -18,14 +19,34 @@ export default async function FamilyPage({ searchParams }: PageProps<"/family">)
     <FamilyFrame path="/family" requested={(await searchParams).player}>
       {async (player) => {
         const today = todayInTokyo();
-        const [assignments, submissions] = await Promise.all([
+        const [assignments, submissions, threads] = await Promise.all([
           listFamilyAssignments(player.id),
           listSubmissions(player.id),
+          listMessageThreads(player.id),
         ]);
+        const contacts = listContacts(player.coaches, threads);
+        const news = contacts.filter(({ unread }) => unread > 0);
         const { active, upcoming } = groupAssignments(assignments, today);
         const unread = groupByMenu(submissions.filter(isUnread)).map(([first]) => first!);
         return (
           <>
+            {news.length > 0 && (
+              <section className="space-y-3">
+                <h2 className="text-lg font-bold">コーチから連絡が届いています</h2>
+                <ul className="list-card">
+                  {news.map(({ id, name }) => (
+                    <li key={id}>
+                      <Link
+                        href={`/family/messages/${id}?player=${player.id}`}
+                        className="flex min-h-12 items-center px-4 py-3 font-bold text-alert hover:bg-slate-50"
+                      >
+                        {name}さんの連絡を読む
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {unread.length > 0 && (
               <section className="space-y-3">
                 <h2 className="text-lg font-bold">コーチから返信が届いています</h2>
@@ -104,6 +125,26 @@ export default async function FamilyPage({ searchParams }: PageProps<"/family">)
                     <li key={assignment.id}>
                       {formatDate(assignment.start_date)}から、新しいメニューが
                       {assignment.items.length}つ始まります。
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {contacts.length > 0 && (
+              <section className="space-y-3">
+                <h2 className="text-lg font-bold">コーチとの連絡</h2>
+                <ul className="list-card">
+                  {contacts.map(({ id, name, former }) => (
+                    <li key={id}>
+                      <Link
+                        href={`/family/messages/${id}?player=${player.id}`}
+                        className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 font-bold hover:bg-slate-50"
+                      >
+                        {name}
+                        <span className="shrink-0 text-sm text-brand">
+                          {former || player.ended_at ? "読む" : "連絡する"}
+                        </span>
+                      </Link>
                     </li>
                   ))}
                 </ul>

@@ -143,6 +143,7 @@ test("選手10人・半年分のデータで、主な画面が3秒以内に表�
       coach,
       `/coach/players/${child}/history`,
       `/coach/players/${child}/photos`,
+      `/coach/players/${child}/messages`,
       `/coach/players/${child}/info`,
     ],
     [

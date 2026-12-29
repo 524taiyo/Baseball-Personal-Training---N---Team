@@ -6,8 +6,10 @@ export type Notice = { title: string; body: string; url: string };
 export type FamilyEvent =
   | { kind: "delivered"; startDate: string }
   | { kind: "feedback"; menuId: string }
-  | { kind: "evaluated" };
-export type CoachEvent = { kind: "video"; menuId: string } | { kind: "photo" };
+  | { kind: "evaluated" }
+  | { kind: "message"; coachId: string };
+export type CoachEvent =
+  { kind: "video"; menuId: string } | { kind: "photo" } | { kind: "message"; coachId: string };
 
 type Player = { id: string; name: string };
 
@@ -30,7 +32,9 @@ export function familyNotice(
         ]
       : event.kind === "feedback"
         ? ["練習動画に返信がありました。", `/family/videos/${event.menuId}${query}`]
-        : ["写真の評価がありました。", `/family/photos${query}`];
+        : event.kind === "evaluated"
+          ? ["写真の評価がありました。", `/family/photos${query}`]
+          : ["新しい連絡があります。", `/family/messages/${event.coachId}${query}`];
   return {
     title: `${coachName}${coachName.endsWith("コーチ") ? "" : "コーチ"}から`,
     body: many ? `${player.name}さん：${text}` : text,
@@ -41,6 +45,13 @@ export function familyNotice(
 /** 担当コーチへ */
 export function coachNotice(event: CoachEvent, player: Player): Notice {
   const base = `/coach/players/${player.id}`;
+  if (event.kind === "message") {
+    return {
+      title: `${player.name}さんから新しい連絡があります`,
+      body: "確認してください。",
+      url: `${base}/messages`,
+    };
+  }
   return event.kind === "video"
     ? {
         title: `${player.name}さんの練習動画が送信されました`,
