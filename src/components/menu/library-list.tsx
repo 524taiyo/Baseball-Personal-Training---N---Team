@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { inputClass } from "@/components/ui";
+import { Chevron, inputClass } from "@/components/ui";
 import {
   filterLibrary,
   NO_FILTER,
@@ -178,16 +178,7 @@ export function LibraryRows({
                 </span>
               ))}
             </span>
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="size-5 shrink-0 fill-none stroke-slate-500"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="m9 5 7 7-7 7" />
-            </svg>
+            <Chevron />
           </Link>
         </li>
       ))}

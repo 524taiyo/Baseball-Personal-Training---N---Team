@@ -31,3 +31,19 @@ export function EmptyCard({ title, children }: { title: string; children?: React
     </div>
   );
 }
+
+/** 押すと画面が開く行の、右端の印 */
+export function Chevron() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-5 shrink-0 fill-none stroke-slate-500"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m9 5 7 7-7 7" />
+    </svg>
+  );
+}

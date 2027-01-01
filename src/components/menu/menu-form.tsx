@@ -173,7 +173,7 @@ export function MenuForm({
 
       <FieldError id="form-error" message={failed ?? state.message} />
       <div className="flex flex-wrap gap-3">
-        <button type="submit" className="btn-primary flex-1" disabled={pending}>
+        <button type="submit" className="btn-primary flex-[1_0_auto]" disabled={pending}>
           {pending ? "保存中…" : submitLabel}
         </button>
         <Link href={cancelHref} className="btn-secondary">

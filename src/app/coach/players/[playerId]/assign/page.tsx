@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Board } from "@/components/board";
 import { AssignForm } from "@/components/coach/assign-form";
 import { AssignmentSummary } from "@/components/player/assignment-summary";
-import { groupAssignments, todayInTokyo } from "@/lib/assignments";
+import { groupAssignments, previousDraft, todayInTokyo } from "@/lib/assignments";
 import { getCoachPlayer, listActiveMenus, listAssignments, listTags } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
@@ -59,6 +59,7 @@ export default async function AssignPage({
         issues={player.issues.map(({ description }) => description)}
         initialTagIds={issue?.tags.map((tag) => tag.tag_id) ?? []}
         today={today}
+        previous={previousDraft(assignments, viewer.id, today)}
       />
     </div>
   );

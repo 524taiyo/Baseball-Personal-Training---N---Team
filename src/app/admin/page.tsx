@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Board, BoardStats } from "@/components/board";
 import { InviteButton } from "@/components/invite-button";
-import { EmptyCard, Notice } from "@/components/ui";
+import { Chevron, EmptyCard, Notice } from "@/components/ui";
 import { listAllPlayers, listUsers } from "@/lib/queries";
 import { requireRole, type Role } from "@/lib/viewer";
 
@@ -43,14 +43,17 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
               <li key={player.id}>
                 <Link
                   href={`/admin/players/${player.id}`}
-                  className="block px-4 py-3 hover:bg-slate-50"
+                  className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50"
                 >
-                  <span className="block font-bold">{player.name}</span>
-                  <span className="text-sm text-slate-600">
-                    {player.consents.length === 0
-                      ? "保護者の同意待ち"
-                      : (player.positions?.join("、") ?? "プロフィール未入力")}
+                  <span>
+                    <span className="block font-bold">{player.name}</span>
+                    <span className="text-sm text-slate-600">
+                      {player.consents.length === 0
+                        ? "保護者の同意待ち"
+                        : (player.positions?.join("、") ?? "プロフィール未入力")}
+                    </span>
                   </span>
+                  <Chevron />
                 </Link>
               </li>
             ))}

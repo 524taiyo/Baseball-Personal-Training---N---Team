@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { logout } from "@/actions/account";
+import { LogoutButton } from "@/components/account/logout-button";
 import { listNotices } from "@/lib/queries";
 import { getViewer, type Role } from "@/lib/viewer";
 import { Logo } from "./logo";
@@ -33,11 +33,7 @@ export async function Header() {
               <Link href="/guide" className={`${menuClass} flex items-center`}>
                 使い方
               </Link>
-              <form action={logout}>
-                <button type="submit" className={`${menuClass} cursor-pointer`}>
-                  ログアウト
-                </button>
-              </form>
+              <LogoutButton className={`${menuClass} cursor-pointer`} />
             </div>
           )}
         </div>

@@ -10,6 +10,12 @@ export async function login(page: Page, user: { email: string }, password = PASS
   await expect(page.getByRole("button", { name: "ログアウト" })).toBeVisible();
 }
 
+export async function logout(page: Page) {
+  await page.getByRole("button", { name: "ログアウト" }).click();
+  await page.getByRole("button", { name: "ログアウトする" }).click();
+  await expect(page).toHaveURL(/\/login/);
+}
+
 export async function register(page: Page, link: string, name: string) {
   const email = `${randomUUID()}@example.com`;
   await page.goto(link);

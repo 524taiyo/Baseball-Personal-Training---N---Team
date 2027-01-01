@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { FamilyFrame } from "@/components/family/family-frame";
+import { Growth } from "@/components/growth/growth";
 import { CoachName } from "@/components/player/assignment-summary";
-import { EmptyCard } from "@/components/ui";
+import { Chevron, EmptyCard } from "@/components/ui";
 import {
   daysLeft,
   formatDate,
@@ -24,8 +25,7 @@ export default async function FamilyPage({ searchParams }: PageProps<"/family">)
           listSubmissions(player.id),
           listMessageThreads(player.id),
         ]);
-        const contacts = listContacts(player.coaches, threads);
-        const news = contacts.filter(({ unread }) => unread > 0);
+        const news = listContacts(player.coaches, threads).filter(({ unread }) => unread > 0);
         const { active, upcoming } = groupAssignments(assignments, today);
         const unread = groupByMenu(submissions.filter(isUnread)).map(([first]) => first!);
         return (
@@ -38,9 +38,10 @@ export default async function FamilyPage({ searchParams }: PageProps<"/family">)
                     <li key={id}>
                       <Link
                         href={`/family/messages/${id}?player=${player.id}`}
-                        className="flex min-h-12 items-center px-4 py-3 font-bold text-alert hover:bg-slate-50"
+                        className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 font-bold text-alert hover:bg-slate-50"
                       >
                         {name}さんの連絡を読む
+                        <Chevron />
                       </Link>
                     </li>
                   ))}
@@ -55,9 +56,10 @@ export default async function FamilyPage({ searchParams }: PageProps<"/family">)
                     <li key={menu_id}>
                       <Link
                         href={`/family/videos/${menu_id}?player=${player.id}`}
-                        className="flex min-h-12 items-center px-4 py-3 font-bold text-alert hover:bg-slate-50"
+                        className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 font-bold text-alert hover:bg-slate-50"
                       >
                         {menu?.name}の返信を読む
+                        <Chevron />
                       </Link>
                     </li>
                   ))}
@@ -95,15 +97,18 @@ export default async function FamilyPage({ searchParams }: PageProps<"/family">)
                         <li key={id}>
                           <Link
                             href={`/family/menus/${id}`}
-                            className="block px-4 py-3 hover:bg-slate-50"
+                            className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50"
                           >
-                            <span className="block text-lg font-bold">{menu?.name}</span>
-                            <span className="mt-1 block text-slate-700">{menu?.purpose}</span>
-                            {menu && menu.areas.length > 1 && (
-                              <span className="mt-1 block text-sm text-slate-600">
-                                {areaNames(menu.areas)}
-                              </span>
-                            )}
+                            <span>
+                              <span className="block text-lg font-bold">{menu?.name}</span>
+                              <span className="mt-1 block text-slate-700">{menu?.purpose}</span>
+                              {menu && menu.areas.length > 1 && (
+                                <span className="mt-1 block text-sm text-slate-600">
+                                  {areaNames(menu.areas)}
+                                </span>
+                              )}
+                            </span>
+                            <Chevron />
                           </Link>
                         </li>
                       ))}
@@ -130,26 +135,7 @@ export default async function FamilyPage({ searchParams }: PageProps<"/family">)
                 </ul>
               </section>
             )}
-            {contacts.length > 0 && (
-              <section className="space-y-3">
-                <h2 className="text-lg font-bold">コーチとの連絡</h2>
-                <ul className="list-card">
-                  {contacts.map(({ id, name, former }) => (
-                    <li key={id}>
-                      <Link
-                        href={`/family/messages/${id}?player=${player.id}`}
-                        className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 font-bold hover:bg-slate-50"
-                      >
-                        {name}
-                        <span className="shrink-0 text-sm text-brand">
-                          {former || player.ended_at ? "読む" : "連絡する"}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            <Growth player={player} />
           </>
         );
       }}

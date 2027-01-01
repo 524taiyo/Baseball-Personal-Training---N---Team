@@ -130,7 +130,7 @@ test("提出した動画にコーチが返信し、最新と前回だけが残�
       async () => (await admin.storage.from("submissions").list(`${player}/${menu}`)).data!.length,
     )
     .toBe(1);
-  await page.getByRole("link", { name: "いまの練習" }).click();
+  await page.getByRole("link", { name: "練習", exact: true }).click();
   await page.getByRole("link", { name: "動画", exact: true }).click();
   await expect(page.getByRole("link", { name: new RegExp(menuName) })).toBeVisible();
   await expectNoSidewaysScroll(page);

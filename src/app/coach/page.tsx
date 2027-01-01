@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Board, BoardStats } from "@/components/board";
 import { PushPrompt } from "@/components/push/push-prompt";
 import { SideNav } from "@/components/side-nav";
-import { EmptyCard } from "@/components/ui";
+import { Chevron, EmptyCard } from "@/components/ui";
 import { daysLeft, formatDate, groupAssignments, todayInTokyo } from "@/lib/assignments";
 import { listCoachPlayers, listUnreadPlayers, listUnreviewed } from "@/lib/queries";
 import { formatDateTime } from "@/lib/submissions";
@@ -117,9 +117,10 @@ export default async function CoachPage() {
                       </span>
                     </span>
                     <span
-                      className={`shrink-0 text-sm font-bold ${player.idle ? "text-alert" : "text-slate-700"}`}
+                      className={`flex shrink-0 items-center gap-2 text-sm font-bold ${player.idle ? "text-alert" : "text-slate-700"}`}
                     >
                       {player.status}
+                      <Chevron />
                     </span>
                   </Link>
                 </li>
@@ -141,6 +142,7 @@ export default async function CoachPage() {
                 <li key={id}>
                   <Link href={`/coach/players/${id}`} className={`${rowClass} font-bold`}>
                     {name}
+                    <Chevron />
                   </Link>
                 </li>
               ))}

@@ -113,3 +113,39 @@ export function validateDraft(
   }
   return errors;
 }
+
+export type PreviousDraft = {
+  period: string;
+  menuIds: string[];
+  comment: string;
+  weeks: 1 | 2;
+  startDate: string;
+};
+
+/**
+ * 自分が最後に配信した内容。取り消した分は除く。
+ * 配信中や予定の分と期間が重ならないよう、開始日はその翌日からにする
+ */
+export function previousDraft(
+  assignments: (Period & {
+    coach_id: string | null;
+    canceled_at: string | null;
+    comment: string;
+    items: { menu: { id: string } }[];
+  })[],
+  coachId: string,
+  today: string,
+): PreviousDraft | null {
+  const last = assignments
+    .filter(({ coach_id, canceled_at }) => coach_id === coachId && !canceled_at)
+    .sort((a, b) => b.start_date.localeCompare(a.start_date))[0];
+  if (!last) return null;
+  const nextDay = new Date(Date.parse(last.end_date) + 86_400_000).toISOString().slice(0, 10);
+  return {
+    period: formatPeriod(last),
+    menuIds: last.items.map(({ menu }) => menu.id),
+    comment: last.comment,
+    weeks: last.end_date === endDateFor(last.start_date, 1) ? 1 : 2,
+    startDate: nextDay > today ? nextDay : today,
+  };
+}

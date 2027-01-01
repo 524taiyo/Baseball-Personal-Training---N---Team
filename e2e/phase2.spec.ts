@@ -11,7 +11,7 @@ import {
   PASSWORD,
   type TestUser,
 } from "../tests/local-supabase";
-import { expectNoSidewaysScroll, login, otherDevice, register } from "./helpers";
+import { expectNoSidewaysScroll, login, logout, otherDevice, register } from "./helpers";
 
 async function insertAssignment(
   player: string,
@@ -92,7 +92,7 @@ test("招待から配信まで、管理者・コーチ・保護者がつなが�
   const guardian = await otherDevice(browser);
   await register(guardian, guardianLink, "保護者 花子");
   await expect(guardian.getByText("はじめに読んでください")).toBeVisible();
-  await expect(guardian.getByRole("link", { name: "プロフィール" })).toBeHidden();
+  await expect(guardian.getByRole("link", { name: "情報", exact: true })).toBeHidden();
   await expect(guardian.getByRole("button", { name: "同意する" })).toBeDisabled();
   await expectNoSidewaysScroll(guardian);
   await guardian.goto(`/family/profile/edit?player=${playerUrl.split("/").at(-1)}`);
@@ -164,10 +164,10 @@ test("招待から配信まで、管理者・コーチ・保護者がつなが�
   await expectNoSidewaysScroll(guardian);
   await guardian.getByRole("link", { name: /ヒップヒンジ/ }).click();
   await expect(guardian.getByText("おしりを後ろに引く")).toBeVisible();
-  await guardian.getByRole("link", { name: "いまの練習" }).click();
+  await guardian.getByRole("link", { name: "練習", exact: true }).click();
 
   // 保護者は基本情報を編集でき、課題は見るだけ
-  await guardian.getByRole("link", { name: "プロフィール" }).click();
+  await guardian.getByRole("link", { name: "情報", exact: true }).click();
   await expect(guardian.getByText("上半身が早く開く")).toBeVisible();
   await expect(guardian.getByRole("button", { name: "課題を追加する" })).toBeHidden();
   await guardian.getByRole("link", { name: "プロフィールを編集する" }).click();
@@ -217,7 +217,7 @@ test("未ログインはログイン画面へ移り、ログイン後に元の�
   await page.getByLabel("パスワード").fill(PASSWORD);
   await page.getByRole("button", { name: "ログインする" }).click();
   await expect(page).toHaveURL(/\/coach\/players\/new$/);
-  await page.getByRole("button", { name: "ログアウト" }).click();
+  await logout(page);
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/coach");
   await expect(page).toHaveURL(/\/login/);
@@ -281,7 +281,7 @@ test("保護者は2人の子を切り替え、履歴を見られる", async ({ p
   await page.getByRole("link", { name: "二郎" }).click();
   await expect(page.getByText("過去の配信はまだありません。")).toBeVisible();
 
-  await page.getByRole("button", { name: "ログアウト" }).click();
+  await logout(page);
   await login(page, coach);
   await page.getByRole("link", { name: /一郎/ }).click();
   await page.getByRole("link", { name: "過去の配信を見る" }).click();

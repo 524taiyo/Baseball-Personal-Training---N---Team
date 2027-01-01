@@ -8,7 +8,7 @@ export default async function FamilyVideosPage({ searchParams }: PageProps<"/fam
       {async (player) => (
         <>
           <p className="text-slate-700">
-            動画は「いまの練習」のメニューから送れます。ドリルごとに、最新と前回の2本が残ります。
+            動画は「練習」のメニューから送れます。ドリルごとに、最新と前回の2本が残ります。
           </p>
           <DrillLinks
             submissions={await listSubmissions(player.id)}

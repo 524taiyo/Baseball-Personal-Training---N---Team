@@ -11,11 +11,12 @@ import { listGuardianPlayers, type GuardianPlayer } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
 const tabs = [
-  { path: "/family", label: "いまの練習" },
+  { path: "/family", label: "練習" },
   { path: "/family/history", label: "これまで" },
   { path: "/family/videos", label: "動画" },
   { path: "/family/photos", label: "写真" },
-  { path: "/family/profile", label: "プロフィール" },
+  { path: "/family/messages", label: "連絡" },
+  { path: "/family/profile", label: "情報" },
 ] as const;
 
 /** 保護者・選手の画面で共通の、選手とページの切り替え */
@@ -68,11 +69,19 @@ export async function FamilyFrame({
       >
         {!waiting && (
           <>
-            <SpeedGauge speed={player.current_speed_kmh} target={player.target_speed_kmh} />
+            {/* ほかの画面では、内容が早く見えるように省く */}
+            {path === "/family" && (
+              <SpeedGauge speed={player.current_speed_kmh} target={player.target_speed_kmh} />
+            )}
             <BoardTabs
               label="ページの切り替え"
               tabs={tabs.map((tab) => ({
-                href: `${tab.path}?player=${player.id}`,
+                // 「連絡」は、そのまま最初のコーチとの連絡を開く
+                href: `${tab.path}${
+                  tab.path === "/family/messages" && player.coaches[0]
+                    ? `/${player.coaches[0].coach_id}`
+                    : ""
+                }?player=${player.id}`,
                 label: tab.label,
                 current: tab.path === path,
               }))}

@@ -32,7 +32,12 @@ test("保護者とコーチが1対1で連絡し、ほかのコーチには見え
 
   // 保護者から送る。空では送れない
   await page.goto("/family");
-  await page.getByRole("link", { name: `田中${key}` }).click();
+  await page.getByRole("link", { name: "連絡", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "コーチの切り替え" })
+    .getByRole("link", { name: `田中${key}` })
+    .click();
+  await expect(page.getByRole("heading", { name: `田中${key}さんとの連絡` })).toBeVisible();
   await expect(page.getByText("連絡はまだありません")).toBeVisible();
   await page.getByRole("button", { name: "連絡を送る" }).click();
   await expect(page.getByText("連絡の内容を入力してください。")).toBeVisible();

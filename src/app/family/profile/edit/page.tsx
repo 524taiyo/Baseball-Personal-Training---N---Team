@@ -15,7 +15,7 @@ export default async function FamilyEditPage({ searchParams }: PageProps<"/famil
   const href = `/family/profile?player=${player.id}`;
   return (
     <div className="space-y-6">
-      <Board title={`${player.name}さんの編集`} back={{ href: href, label: "プロフィール" }} />
+      <Board title={`${player.name}さんの編集`} back={{ href: href, label: "情報" }} />
       <PlayerForm
         action={updatePlayer.bind(null, player.id, "family")}
         initial={player}

@@ -7,6 +7,7 @@ import { AssignmentHistory, AssignmentSummary } from "@/components/player/assign
 import { DeletePlayerButton } from "@/components/player/player-consent";
 import { IssueList, PlayerProfile } from "@/components/player/player-profile";
 import { DrillLinks } from "@/components/video/submissions";
+import { Chevron } from "@/components/ui";
 import { playerSummary } from "@/lib/player-form";
 import { groupAssignments, todayInTokyo } from "@/lib/assignments";
 import {
@@ -84,7 +85,10 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
                   className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50"
                 >
                   <span className="font-bold">{coach_name}</span>
-                  <span className="shrink-0 text-sm text-slate-700">{formatDateTime(last_at)}</span>
+                  <span className="flex shrink-0 items-center gap-2 text-sm text-slate-700">
+                    {formatDateTime(last_at)}
+                    <Chevron />
+                  </span>
                 </Link>
               </li>
             ))}

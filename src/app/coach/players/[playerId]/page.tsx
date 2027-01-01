@@ -4,6 +4,7 @@ import { CancelButton } from "@/components/coach/cancel-button";
 import { Guardians } from "@/components/coach/guardians";
 import { IssueEditor } from "@/components/coach/issue-editor";
 import { EndedCard, PlayerBoard } from "@/components/coach/player-board";
+import { Growth } from "@/components/growth/growth";
 import { AssignmentSummary } from "@/components/player/assignment-summary";
 import { IssueList } from "@/components/player/player-profile";
 import { Notice } from "@/components/ui";
@@ -86,6 +87,8 @@ export default async function PlayerPage({
           過去の配信を見る
         </Link>
       )}
+
+      {!waiting && <Growth player={player} />}
 
       {(!waiting || player.issues.length > 0) && (
         <section className="space-y-3">

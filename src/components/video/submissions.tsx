@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CoachName } from "@/components/player/assignment-summary";
+import { Chevron } from "@/components/ui";
 import type { Submission } from "@/lib/queries";
 import { formatDateTime, groupByMenu, isUnread, isUnreviewed } from "@/lib/submissions";
 import { DeleteSubmissionButton, FeedbackForm, MarkRead } from "./feedback-form";
@@ -107,28 +108,34 @@ export function DrillLinks({
         const waiting = group.filter(isUnreviewed).length;
         return (
           <li key={latest.menu_id}>
-            <Link href={href(latest.menu_id)} className="card block hover:border-brand">
-              <span className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold">{latest.menu?.name}</span>
-                <span
-                  className={`rounded-md px-2 py-1 text-sm font-bold ${
-                    unread || (side !== "family" && waiting > 0)
-                      ? "bg-brand-soft text-brand-dark"
-                      : "bg-slate-100 text-slate-700"
-                  }`}
-                >
-                  {unread
-                    ? "新しい返信"
-                    : waiting === 0
-                      ? "確認済み"
-                      : side === "family"
-                        ? "返信待ち"
-                        : `未確認${waiting}件`}
+            <Link
+              href={href(latest.menu_id)}
+              className="card flex items-center justify-between gap-3 hover:border-brand"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold">{latest.menu?.name}</span>
+                  <span
+                    className={`rounded-md px-2 py-1 text-sm font-bold ${
+                      unread || (side !== "family" && waiting > 0)
+                        ? "bg-brand-soft text-brand-dark"
+                        : "bg-slate-100 text-slate-700"
+                    }`}
+                  >
+                    {unread
+                      ? "新しい返信"
+                      : waiting === 0
+                        ? "確認済み"
+                        : side === "family"
+                          ? "返信待ち"
+                          : `未確認${waiting}件`}
+                  </span>
+                </span>
+                <span className="text-sm text-slate-600">
+                  最後の提出：{formatDateTime(latest.created_at)}
                 </span>
               </span>
-              <span className="text-sm text-slate-600">
-                最後の提出：{formatDateTime(latest.created_at)}
-              </span>
+              <Chevron />
             </Link>
           </li>
         );

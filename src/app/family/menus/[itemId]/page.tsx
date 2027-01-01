@@ -19,7 +19,7 @@ export default async function MenuPage({ params }: PageProps<"/family/menus/[ite
   if (!item?.menu || status === "upcoming") {
     return (
       <div className="space-y-6">
-        <Board title="練習メニュー" back={{ href: "/family", label: "いまの練習" }} />
+        <Board title="練習メニュー" back={{ href: "/family", label: "練習" }} />
         <EmptyCard title="このメニューは、いま表示できません">
           まだ始まっていないか、コーチが配信を取り消した可能性があります。
         </EmptyCard>
@@ -38,7 +38,7 @@ export default async function MenuPage({ params }: PageProps<"/family/menus/[ite
         title={menu.name}
         back={{
           href: `/family${ended ? "/history" : ""}?player=${assignment.player_id}`,
-          label: ended ? "これまで" : "いまの練習",
+          label: ended ? "これまで" : "練習",
         }}
         sub={areaNames(menu.areas)}
       />

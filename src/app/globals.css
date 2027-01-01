@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo,
-    system-ui, sans-serif;
+  --font-sans:
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, system-ui,
+    sans-serif;
   --color-brand: #12613f;
   --color-brand-dark: #0c4a2f;
   --color-brand-soft: #e1efe6;
@@ -43,6 +44,10 @@
     outline-color: var(--color-accent);
     outline-offset: -3px;
   }
+  .site-header dialog :focus-visible {
+    outline-color: var(--color-brand);
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
@@ -77,7 +82,7 @@
   .btn-primary,
   .btn-secondary,
   .btn-danger {
-    @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-lg px-5 font-bold disabled:cursor-wait disabled:opacity-60;
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-lg px-5 py-1.5 leading-tight font-bold disabled:cursor-wait disabled:opacity-60;
   }
   .btn-primary {
     @apply bg-brand text-white hover:bg-brand-dark;

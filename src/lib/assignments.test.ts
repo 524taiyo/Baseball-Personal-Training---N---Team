@@ -4,6 +4,7 @@ import {
   findOverlap,
   groupAssignments,
   isValidDate,
+  previousDraft,
   statusOf,
   todayInTokyo,
   validateDraft,
@@ -83,5 +84,41 @@ describe("入力の検証", () => {
   it("重複する配信の期間を知らせる", () => {
     const errors = validateDraft({ ...draft, startDate: "2026-07-05" }, [base], "2026-07-01");
     expect(errors.startDate).toContain("7月1日");
+  });
+});
+
+describe("前回と同じ内容", () => {
+  const row = (start_date: string, end_date: string, rest = {}) => ({
+    start_date,
+    end_date,
+    canceled_at: null,
+    coach_id: "c",
+    comment: start_date,
+    items: [{ menu: { id: "m" } }],
+    ...rest,
+  });
+
+  it("自分の最後の配信を使い、取り消した分とほかのコーチの分は使わない", () => {
+    const draft = previousDraft(
+      [
+        row("2026-07-01", "2026-07-14"),
+        row("2026-06-01", "2026-06-07"),
+        row("2026-08-01", "2026-08-07", { canceled_at: "2026-07-02" }),
+        row("2026-08-01", "2026-08-07", { coach_id: "other" }),
+      ],
+      "c",
+      "2026-07-10",
+    );
+    expect(draft).toMatchObject({ comment: "2026-07-01", weeks: 2, startDate: "2026-07-15" });
+    expect(draft!.menuIds).toEqual(["m"]);
+  });
+
+  it("前回が終わっていれば、今日から始める", () => {
+    const past = [row("2026-06-01", "2026-06-07")];
+    expect(previousDraft(past, "c", "2026-07-10")).toMatchObject({
+      weeks: 1,
+      startDate: "2026-07-10",
+    });
+    expect(previousDraft(past, "other", "2026-07-10")).toBeNull();
   });
 });

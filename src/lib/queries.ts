@@ -354,6 +354,18 @@ export async function listMessageThreads(playerId: string) {
   return data;
 }
 
+/** 球速と体重の記録。古い順 */
+export async function listMeasurements(playerId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("player_measurements")
+    .select("measured_on, current_speed_kmh, weight_kg")
+    .eq("player_id", playerId)
+    .order("measured_on");
+  if (error) throw error;
+  return data;
+}
+
 /** 新しい順。通知と同じ内容で、30日で消える */
 export const listNotices = cache(async (userId: string) => {
   const supabase = await createClient();

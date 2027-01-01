@@ -26,7 +26,10 @@ export function PlayerBoard({
       back={{ href: "/coach", label: "担当選手" }}
       sub={playerSummary(player)}
     >
-      <SpeedGauge speed={player.current_speed_kmh} target={player.target_speed_kmh} />
+      {/* ほかの画面では、内容が早く見えるように省く */}
+      {current === "" && (
+        <SpeedGauge speed={player.current_speed_kmh} target={player.target_speed_kmh} />
+      )}
       <BoardTabs
         label="選手の画面の切り替え"
         tabs={tabs.map(({ path, label }) => ({

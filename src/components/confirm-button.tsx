@@ -1,5 +1,6 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useId, useRef, useState, useTransition, type ReactNode } from "react";
 
 /** 取り返しのつかない操作の前に確認する。onConfirm が false を返したら失敗を表示する */
@@ -11,6 +12,7 @@ export function ConfirmButton({
   keepLabel,
   onConfirm,
   className = "btn-secondary",
+  pendingLabel = "保存中…",
 }: {
   label: string;
   title: string;
@@ -19,6 +21,7 @@ export function ConfirmButton({
   keepLabel: string;
   onConfirm: () => Promise<boolean>;
   className?: string;
+  pendingLabel?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [failed, setFailed] = useState(false);
@@ -27,7 +30,11 @@ export function ConfirmButton({
 
   function handleConfirm() {
     startTransition(async () => {
-      const ok = await onConfirm().catch(() => false);
+      const ok = await onConfirm().catch((error: unknown) => {
+        // 操作の後の画面の移動は、失敗として扱わない
+        unstable_rethrow(error);
+        return false;
+      });
       if (ok) dialog.current?.close();
       else setFailed(true);
     });
@@ -42,7 +49,7 @@ export function ConfirmButton({
         ref={dialog}
         aria-labelledby={titleId}
         onClose={() => setFailed(false)}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl p-6 backdrop:bg-slate-900/50"
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-white p-6 text-slate-900 backdrop:bg-slate-900/50"
       >
         <h2 id={titleId} className="text-lg font-bold">
           {title}
@@ -58,7 +65,7 @@ export function ConfirmButton({
             {keepLabel}
           </button>
           <button type="button" className="btn-danger" disabled={pending} onClick={handleConfirm}>
-            {pending ? "保存中…" : confirmLabel}
+            {pending ? pendingLabel : confirmLabel}
           </button>
         </div>
       </dialog>

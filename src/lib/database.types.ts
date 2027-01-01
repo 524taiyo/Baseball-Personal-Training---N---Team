@@ -335,6 +335,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"player_measurements": {
+                  Row: {
+                    "current_speed_kmh": number,"measured_on": string,"player_id": string,"weight_kg": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "current_speed_kmh": number,"measured_on": string,"player_id": string,"weight_kg": number
+                  }
+                  Update: {
+                    "current_speed_kmh"?: number,"measured_on"?: string,"player_id"?: string,"weight_kg"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "player_measurements_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: false
+      referencedRelation: "players"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"players": {
                   Row: {
                     "bats": Database["public"]['Enums']["batting_side"] | null,"created_at": string,"current_speed_kmh": number | null,"ended_at": string | null,"height_cm": number | null,"id": string,"injury_notes": string,"name": string,"positions": (string)[] | null,"target_speed_kmh": number | null,"throws": Database["public"]['Enums']["throwing_hand"] | null,"updated_at": string,"weight_kg": number | null
@@ -666,6 +686,9 @@ isOneToOne: false
                            },
 "player_files_remain":
 { Args: { "p_player_id": string }; Returns: boolean
+                           },
+"record_measurement":
+{ Args: { "p_player_id": string,"p_speed": number,"p_weight": number }; Returns: undefined
                            },
 "remove_player_coach":
 { Args: { "p_coach_id": string,"p_player_id": string }; Returns: undefined

@@ -12,9 +12,11 @@ import { CONNECTION_FAILED } from "@/components/use-form-action";
 import {
   COMMENT_MAX_LENGTH,
   endDateFor,
+  formatDate,
   formatPeriod,
   isValidDate,
   type DraftErrors,
+  type PreviousDraft,
 } from "@/lib/assignments";
 import { areaLabels, areaNames, countAreas, type MenuArea } from "@/lib/menu-areas";
 import { searchMenus, type MenuFilter } from "@/lib/menu-search";
@@ -32,6 +34,7 @@ export function AssignForm({
   issues,
   initialTagIds,
   today,
+  previous,
 }: {
   playerId: string;
   playerName: string;
@@ -42,6 +45,8 @@ export function AssignForm({
   issues: string[];
   initialTagIds: string[];
   today: string;
+  /** 自分が最後に配信した内容 */
+  previous: PreviousDraft | null;
 }) {
   const [pending, startTransition] = useTransition();
   const form = useRef<HTMLFormElement>(null);
@@ -53,6 +58,7 @@ export function AssignForm({
   const [comment, setComment] = useState("");
   const [errors, setErrors] = useState<DraftErrors>({});
   const [saveError, setSaveError] = useState("");
+  const [copied, setCopied] = useState("");
 
   const found = searchMenus(menus, filter, menuIds);
   // どのメニューにも付いていないタグは、選んでも見つからないので出さない
@@ -67,6 +73,22 @@ export function AssignForm({
       area,
       tagIds: tagIds.includes(id) ? tagIds.filter((other) => other !== id) : [...tagIds, id],
     }));
+  }
+
+  function copyPrevious({ menuIds: old, startDate, weeks, comment }: PreviousDraft) {
+    // 使わなくなったメニューと、担当を外れた分野のメニューは選べない
+    const usable = old.filter((id) => menus.some((menu) => menu.id === id));
+    setMenuIds(usable);
+    setStartDate(startDate);
+    setWeeks(weeks);
+    setComment(comment);
+    setFilter({ area: null, tagIds: [] });
+    setErrors({});
+    const left = old.length - usable.length;
+    setCopied(
+      `前回の${usable.length}件を選び、コメントも入れました。開始日は${formatDate(startDate)}です。` +
+        (left > 0 ? `いま選べない${left}件は除きました。` : ""),
+    );
   }
 
   function toggleMenu(id: string) {
@@ -104,6 +126,20 @@ export function AssignForm({
     >
       <section className="space-y-4">
         <h2 className="text-lg font-bold">1. メニューを選ぶ</h2>
+        {previous && (
+          <div className="space-y-2">
+            <button
+              type="button"
+              className="btn-secondary w-full"
+              onClick={() => copyPrevious(previous)}
+            >
+              前回と同じ内容にする
+            </button>
+            <p role="status" className="text-sm text-slate-700">
+              {copied || `前回：${previous.period}・${previous.menuIds.length}件`}
+            </p>
+          </div>
+        )}
         <AiSearch
           issues={issues}
           onFound={(tagIds) => {

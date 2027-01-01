@@ -80,6 +80,7 @@ const TABLES = [
   "messages",
   "line_links",
   "notices",
+  "player_measurements",
 ] as const;
 
 describe("未ログイン", () => {
@@ -1156,5 +1157,65 @@ describe("アプリの中のお知らせ", () => {
     await admin.from("players").delete().eq("id", child);
     expect((await admin.from("notices").select("id").in("id", ids)).data).toEqual([]);
     expect(runSql("select count(*) from cron.job where jobname = 'purge-old-notices'")).toBe("1");
+  });
+});
+
+describe("球速と体重の記録", () => {
+  it("担当コーチと保護者だけが記録して消せ、プロフィールの変更も残る", async () => {
+    const child = await createPlayer("記録の選手", { coach, guardian });
+    const record = (user: TestUser, speed: number, weight = 43) =>
+      user.client.rpc("record_measurement", {
+        p_player_id: child,
+        p_speed: speed,
+        p_weight: weight,
+      });
+    const read = async (user: TestUser) =>
+      (
+        await user.client
+          .from("player_measurements")
+          .select("current_speed_kmh, weight_kg")
+          .eq("player_id", child)
+      ).data!;
+    expect(await read(guardian)).toEqual([{ current_speed_kmh: 90, weight_kg: 42 }]);
+    for (const user of [manager, otherCoach, otherGuardian]) {
+      expect((await record(user, 99)).error?.code).toBe(DENIED);
+    }
+    expect(await read(otherCoach)).toEqual([]);
+    expect(await read(otherGuardian)).toEqual([]);
+
+    // 同じ日は上書きし、プロフィールの数字も変わる
+    expect((await record(guardian, 92)).error).toBeNull();
+    expect((await record(coach, 93)).error).toBeNull();
+    expect(await read(guardian)).toEqual([{ current_speed_kmh: 93, weight_kg: 43 }]);
+    const { data } = await admin.from("players").select("current_speed_kmh").eq("id", child);
+    expect(data).toEqual([{ current_speed_kmh: 93 }]);
+    await guardian.client.from("players").update({ weight_kg: 44 }).eq("id", child);
+    expect(await read(coach)).toEqual([{ current_speed_kmh: 93, weight_kg: 44 }]);
+    expect((await record(coach, 900)).error).not.toBeNull();
+
+    const row = { player_id: child, measured_on: "2026-01-01", current_speed_kmh: 1, weight_kg: 1 };
+    const forged = await coach.client.from("player_measurements").insert(row);
+    expect(forged.error?.code).toBe(DENIED);
+    const remove = (user: TestUser) =>
+      user.client.from("player_measurements").delete().eq("player_id", child).select();
+    expect((await remove(otherCoach)).data).toEqual([]);
+
+    // 指導の終了後は、読めるが変えられない
+    await admin.from("players").update({ ended_at: new Date().toISOString() }).eq("id", child);
+    expect((await record(coach, 94)).error?.code).toBe(DENIED);
+    expect((await remove(guardian)).data).toEqual([]);
+    expect(await read(guardian)).toHaveLength(1);
+    await admin.from("players").update({ ended_at: null }).eq("id", child);
+    expect((await remove(guardian)).data).toHaveLength(1);
+  });
+
+  it("同意の前は記録できない", async () => {
+    const child = await createPlayer("同意前の記録", { coach, guardian, consent: false });
+    const { error } = await coach.client.rpc("record_measurement", {
+      p_player_id: child,
+      p_speed: 90,
+      p_weight: 42,
+    });
+    expect(error?.code).toBe(DENIED);
   });
 });

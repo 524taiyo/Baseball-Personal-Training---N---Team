@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import ece from "http_ece";
 import { admin, createPlayer, createUser } from "../tests/local-supabase";
-import { expectNoSidewaysScroll, login, otherDevice } from "./helpers";
+import { expectNoSidewaysScroll, login, logout, otherDevice } from "./helpers";
 
 type Received = { endpoint: string; authorization: string; encoding: string; body: string };
 const fixture = (name: string) => path.join("e2e", "fixtures", name);
@@ -170,7 +170,7 @@ test("配信・動画・返信・写真・評価を、相手の端末だけに�
 
   // 担当でないコーチには何も届かず、ログアウトした端末にも届かない
   expect(await stranger!.titles()).toEqual(["BASE ONE"]);
-  await s!.getByRole("button", { name: "ログアウト" }).click();
+  await logout(s!);
   await expect(s!).toHaveURL(/\/login/);
   const left = await admin.from("push_devices").select("user_id").eq("user_id", second.id);
   expect(left.data).toEqual([]);
