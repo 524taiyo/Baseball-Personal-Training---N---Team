@@ -2,11 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { saveVideo } from "@/actions/menus";
 import { Board } from "@/components/board";
+import { LibraryList } from "@/components/menu/library-list";
 import { DeleteVideoButton } from "@/components/menu/record-actions";
 import { SegmentPlayer } from "@/components/menu/segment-player";
 import { VideoForm } from "@/components/menu/video-form";
 import { EmptyCard, Notice } from "@/components/ui";
 import { canEditVideo, type Side } from "@/lib/library";
+import type { LibraryItem } from "@/lib/library-filter";
+import { AREAS } from "@/lib/menu-areas";
 import { videoSourceLabels } from "@/lib/menu-form";
 import { getVideo, listVideos } from "@/lib/queries";
 import { menuSegment, providerLabels, timeLabel } from "@/lib/video";
@@ -19,35 +22,34 @@ const titles: Record<Side, string> = { admin: "動画", coach: "見本の動画"
 export async function VideoListPage({ side }: { side: Side }) {
   const viewer = await requireRole(side);
   const videos = await listVideos();
+  const items = videos.map((video): LibraryItem => {
+    const drills = video.menus.map(({ name }) => name);
+    return {
+      id: video.id,
+      href: `/${side}/videos/${video.id}`,
+      name: video.title,
+      areas: AREAS.filter((area) => video.menus.some((menu) => menu.areas.includes(area))),
+      lines: [
+        `${providerLabels[video.provider]}・${videoSourceLabels[video.source]}`,
+        ...(drills.length > 0 ? [`ドリル${drills.length}件：${drills.join("、")}`] : []),
+      ],
+      words: drills,
+      mine: video.created_by === viewer.id,
+      provider: video.provider,
+    };
+  });
   return (
     <div className="space-y-6">
       <Board title={titles[side]} />
       <Link href={`/${side}/videos/new`} className="btn-primary w-full">
         動画を登録する
       </Link>
-      {videos.length === 0 && (
+      {videos.length === 0 ? (
         <EmptyCard title="動画はまだありません">
           YouTube・Instagram・XのURLを登録すると、1本の動画から複数のドリルを作れます。
         </EmptyCard>
-      )}
-      {videos.length > 0 && (
-        <ul className="list-card">
-          {videos.map((video) => (
-            <li key={video.id}>
-              <Link
-                href={`/${side}/videos/${video.id}`}
-                className="block px-4 py-3 hover:bg-slate-50"
-              >
-                <span className="block font-bold">{video.title}</span>
-                <span className="text-sm text-slate-700">
-                  {providerLabels[video.provider]}・{videoSourceLabels[video.source]}・ドリル
-                  {video.menus.length}件
-                  {side === "coach" && video.created_by === viewer.id && "・自分が追加"}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      ) : (
+        <LibraryList kind="動画" items={items} byOwner={side === "coach"} />
       )}
     </div>
   );

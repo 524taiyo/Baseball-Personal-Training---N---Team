@@ -176,7 +176,7 @@ export async function listTagsWithUsage() {
 
 const VIDEO = `
   id, provider, external_id, title, source, created_by,
-  menus:training_menus (id, name, start_seconds, end_seconds, archived_at, created_by)
+  menus:training_menus (id, name, areas, start_seconds, end_seconds, archived_at, created_by)
 ` as const;
 
 export async function listVideos() {

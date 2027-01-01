@@ -300,20 +300,49 @@ test("コーチが動画とドリルを追加でき、ほかのコーチの分�
   await addDrill(page, `甲${key}`);
   await expect(page.getByRole("button", { name: "動画の情報を保存する" })).toBeVisible();
   await page.getByRole("link", { name: "メニュー", exact: true }).click();
-  const mine = page.getByRole("region", { name: "自分が追加したメニュー" });
-  await mine.getByRole("link", { name: new RegExp(`甲${key}`) }).click();
+  const menus = page.getByRole("list", { name: "メニューの一覧" });
+  const count = page.getByRole("main").getByRole("status").last();
+  await expect(count).toHaveText(/^全\d+件$/);
+  // 言葉とプルダウンで絞り込め、合わなければ知らせる
+  await page.getByLabel("言葉で探す").fill(`甲${key}`);
+  await expect(count).toContainText("1件を表示");
+  await page.getByLabel("追加した人").selectOption("ほかの人");
+  await expect(page.getByText("条件に合うメニューがありません。")).toBeVisible();
+  await page.getByLabel("追加した人").selectOption("自分");
+  await page.getByLabel("分野").selectOption("守備");
+  await expectNoSidewaysScroll(page);
+  await menus.getByRole("link", { name: new RegExp(`甲${key}`) }).click();
   await page.getByLabel("目的").fill("直した目的");
   await page.getByRole("button", { name: "変更を保存する" }).click();
   await expect(page.getByText("メニューを保存しました。")).toBeVisible();
-  await expectNoSidewaysScroll(page);
+  // 一覧へ戻っても、選んだ条件が残る
+  await expect(page.getByLabel("追加した人")).toHaveValue("mine");
+  await expect(menus.getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "絞り込みをやめる" }).click();
+  await expect(count).toHaveText(/^全\d+件$/);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/lib1.png` });
+
+  // 見本の動画は、ドリルの名前でも探せる
+  await page.getByRole("link", { name: "見本の動画", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "見本の動画" })).toBeVisible();
+  await page.getByLabel("言葉で探す").fill(`甲${key}`);
+  await page.getByLabel("動画のサイト").selectOption("YouTube");
+  await page.getByLabel("分野").selectOption("守備");
+  const videos = page.getByRole("list", { name: "動画の一覧" }).getByRole("listitem");
+  await expect(videos).toHaveCount(1);
+  await expect(videos).toContainText("自分が追加");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expectNoSidewaysScroll(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/lib3.png` });
 
   const other = await otherDevice(browser);
   await blockYouTube(other);
   await login(other, second);
   await other.goto("/coach/menus");
+  await other.getByLabel("追加した人").selectOption("ほかの人");
   await other
-    .getByRole("region", { name: "ほかの人が追加したメニュー" })
+    .getByRole("list", { name: "メニューの一覧" })
     .getByRole("link", { name: new RegExp(`甲${key}`) })
     .click();
   await expect(other.getByText("直せるのは、追加した人と管理者だけです。")).toBeVisible();

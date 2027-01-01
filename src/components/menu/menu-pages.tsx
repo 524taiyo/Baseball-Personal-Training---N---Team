@@ -2,11 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { saveMenu } from "@/actions/menus";
 import { Board } from "@/components/board";
+import { LibraryList, LibraryRows } from "@/components/menu/library-list";
 import { MenuForm } from "@/components/menu/menu-form";
 import { ArchiveButton } from "@/components/menu/record-actions";
 import { SegmentPlayer } from "@/components/menu/segment-player";
 import { EmptyCard, Notice } from "@/components/ui";
 import { canEdit, type Side } from "@/lib/library";
+import type { LibraryItem } from "@/lib/library-filter";
 import { areaNames } from "@/lib/menu-areas";
 import { getMenu, listMenus, listTags, listVideos, type MenuSummary } from "@/lib/queries";
 import { menuSegment, timeLabel } from "@/lib/video";
@@ -17,44 +19,30 @@ import { requireRole } from "@/lib/viewer";
 export async function MenuListPage({ side, saved }: { side: Side; saved: boolean }) {
   const viewer = await requireRole(side);
   const [menus, tags] = await Promise.all([listMenus(), listTags()]);
-  const active = menus.filter((menu) => !menu.archived_at);
-  const editable = (menu: MenuSummary) => canEdit(side, viewer.id, menu);
-  // コーチには、自分が追加したものを先に見せる
-  const groups =
-    side === "admin"
-      ? [{ title: "", items: active }]
-      : [
-          { title: "自分が追加したメニュー", items: active.filter(editable) },
-          {
-            title: "ほかの人が追加したメニュー",
-            items: active.filter((menu) => !editable(menu)),
-          },
-        ];
-  const archived = menus.filter((menu) => menu.archived_at && editable(menu));
-
-  const list = (items: MenuSummary[]) => (
-    <ul className="list-card">
-      {items.map((menu) => {
-        const segment = menuSegment(menu);
-        const names = tags.filter(({ id }) => menu.tags.some((tag) => tag.tag_id === id));
-        return (
-          <li key={menu.id}>
-            <Link href={`/${side}/menus/${menu.id}`} className="block px-4 py-3 hover:bg-slate-50">
-              <span className="block text-sm text-slate-600">{areaNames(menu.areas)}</span>
-              <span className="block font-bold">{menu.name}</span>
-              <span className="mt-1 block text-sm text-slate-700">
-                タグ：{names.map(({ name }) => name).join("、") || "なし"}
-              </span>
-              <span className="block text-sm text-slate-700">
-                動画：
-                {segment ? `${menu.video!.title}（${timeLabel(segment.time) ?? "全体"}）` : "なし"}
-              </span>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  );
+  const toItem = (menu: MenuSummary): LibraryItem => {
+    const segment = menuSegment(menu);
+    const names = tags
+      .filter(({ id }) => menu.tags.some((tag) => tag.tag_id === id))
+      .map(({ name }) => name);
+    return {
+      id: menu.id,
+      href: `/${side}/menus/${menu.id}`,
+      name: menu.name,
+      areas: menu.areas,
+      lines: [
+        names.length > 0 ? `タグ：${names.join("、")}` : "タグなし",
+        segment ? `動画：${timeLabel(segment.time) ?? "全体"}（${menu.video!.title}）` : "動画なし",
+      ],
+      words: names,
+      mine: menu.created_by === viewer.id,
+      tagIds: menu.tags.map(({ tag_id }) => tag_id),
+    };
+  };
+  const active = menus.filter((menu) => !menu.archived_at).map(toItem);
+  const archived = menus
+    .filter((menu) => menu.archived_at && canEdit(side, viewer.id, menu))
+    .map(toItem);
+  const byOwner = side === "coach";
 
   return (
     <div className="space-y-6">
@@ -63,29 +51,20 @@ export async function MenuListPage({ side, saved }: { side: Side; saved: boolean
         メニューを登録する
       </Link>
       {saved && <Notice>メニューを保存しました。</Notice>}
-      {active.length === 0 && (
+      {active.length === 0 ? (
         <EmptyCard title="使えるメニューがありません">
           「メニューを登録する」から登録すると、コーチが選べるようになります。
         </EmptyCard>
-      )}
-      {groups.map(
-        ({ title, items }) =>
-          items.length > 0 && (
-            <section key={title} aria-label={title || undefined} className="space-y-3">
-              {title && (
-                <h2 className="text-lg font-bold">
-                  {title}（{items.length}件）
-                </h2>
-              )}
-              {list(items)}
-            </section>
-          ),
+      ) : (
+        <LibraryList kind="メニュー" items={active} tags={tags} byOwner={byOwner} />
       )}
       {archived.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold">使わないメニュー（{archived.length}件）</h2>
-          {list(archived)}
-        </section>
+        <details className="space-y-3">
+          <summary className="flex min-h-11 cursor-pointer items-center font-bold">
+            使わないメニュー（{archived.length}件）
+          </summary>
+          <LibraryRows items={archived} label="使わないメニューの一覧" showMine={byOwner} />
+        </details>
       )}
     </div>
   );
