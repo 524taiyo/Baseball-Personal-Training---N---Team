@@ -29,17 +29,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="flex min-h-dvh flex-col">
         <Header />
         <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">{children}</main>
-        <footer className="mx-auto w-full max-w-2xl px-4 py-6 text-sm text-slate-600">
-          {viewer && (
-            <Link
-              href="/notifications"
-              className="mb-2 flex min-h-11 items-center font-bold text-brand"
-            >
+        {viewer && (
+          <footer className="mx-auto w-full max-w-2xl px-4 py-6 text-sm">
+            <Link href="/notifications" className="flex min-h-11 items-center font-bold text-brand">
               通知の設定
             </Link>
-          )}
-          動作確認版です。架空の選手だけを登録し、実在の選手の情報は入力しないでください。
-        </footer>
+          </footer>
+        )}
       </body>
     </html>
   );
