@@ -299,14 +299,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"display_name": string,"id": string
+                    "created_at": string,"display_name": string,"id": string,"language": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name": string,"id": string
+                    "created_at"?: string,"display_name": string,"id": string,"language"?: string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string,"id"?: string
+                    "created_at"?: string,"display_name"?: string,"id"?: string,"language"?: string
                   }
                   Relationships: [
                     
@@ -629,6 +629,9 @@ isOneToOne: false
                            },
 "send_message":
 { Args: { "p_body": string,"p_coach_id": string,"p_player_id": string }; Returns: undefined
+                           },
+"set_language":
+{ Args: { "p_language": string }; Returns: undefined
                            },
 "set_player_coach":
 { Args: { "p_areas": (Database["public"]['Enums']["menu_area"])[],"p_coach_id": string,"p_player_id": string }; Returns: undefined

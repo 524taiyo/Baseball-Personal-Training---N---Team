@@ -1093,4 +1093,20 @@ describe("球速と体重の記録", () => {
     });
     expect(error?.code).toBe(DENIED);
   });
+
+  it("画面と通知の言語は、本人だけが、日本語か英語に変えられる", async () => {
+    const languages = async () =>
+      (await admin.from("profiles").select("language").in("id", [guardian.id, coach.id])).data!
+        .map(({ language }) => language)
+        .sort();
+    expect((await guardian.client.rpc("set_language", { p_language: "en" })).error).toBeNull();
+    expect(await languages()).toEqual(["en", "ja"]);
+    expect((await guardian.client.rpc("set_language", { p_language: "fr" })).error).not.toBeNull();
+    expect((await anonymous().rpc("set_language", { p_language: "en" })).error?.code).toBe(DENIED);
+    for (const user of [guardian, coach, manager]) {
+      const direct = await user.client.from("profiles").update({ language: "en" }).eq("id", coach.id);
+      expect(direct.error?.code).toBe(DENIED);
+    }
+    expect(await languages()).toEqual(["en", "ja"]);
+  });
 });

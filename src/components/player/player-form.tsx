@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/lang-provider";
 import Link from "next/link";
 import type { PlayerState } from "@/actions/players";
 import { TextField } from "@/components/account/fields";
@@ -26,15 +27,16 @@ export function PlayerForm({
   cancelHref: string;
 }) {
   const { state, pending, onSubmit, failed, formRef } = useFormAction(action, {} as PlayerState);
+  const t = useT();
   const errors = state.errors ?? {};
 
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-6">
-      <p className="text-slate-700">「怪我・痛み」以外は、すべて入力してください。</p>
+      <p className="text-slate-700">{t("「怪我・痛み」以外は、すべて入力してください。")}</p>
       <TextField name="name" label="氏名" defaultValue={initial?.name} error={errors.name} />
 
       <fieldset aria-describedby={errors.positions ? "positions-error" : undefined}>
-        <legend className="font-bold">ポジション（複数選べます）</legend>
+        <legend className="font-bold">{t("ポジション（複数選べます）")}</legend>
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {POSITIONS.map((position) => (
             <label key={position} className={optionClass}>
@@ -46,7 +48,7 @@ export function PlayerForm({
                 aria-invalid={Boolean(errors.positions)}
                 className="size-5 accent-brand"
               />
-              {position}
+              {t(position)}
             </label>
           ))}
         </div>
@@ -84,7 +86,7 @@ export function PlayerForm({
 
       <div>
         <label htmlFor="injury_notes" className="font-bold">
-          怪我・痛み（任意）
+          {t("怪我・痛み（任意）")}
         </label>
         <textarea
           id="injury_notes"
@@ -101,10 +103,10 @@ export function PlayerForm({
       <FieldError id="form-error" message={failed ?? state.message} />
       <div className="flex flex-wrap gap-3">
         <button type="submit" className="btn-primary flex-[1_0_auto]" disabled={pending}>
-          {pending ? "保存中…" : submitLabel}
+          {pending ? t("保存中…") : submitLabel}
         </button>
         <Link href={cancelHref} className="btn-secondary">
-          保存せずに戻る
+          {t("保存せずに戻る")}
         </Link>
       </div>
     </form>

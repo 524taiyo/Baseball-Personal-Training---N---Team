@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import { AcceptForm, RegisterForm, ResetForm } from "@/components/account/forms";
 import { Board } from "@/components/board";
@@ -17,18 +18,21 @@ const titles = {
 
 export default async function InvitePage({ params }: PageProps<"/invite/[token]">) {
   const { token } = await params;
+  const t = await getT();
   const kind = await findInvitationKind(token);
   if (!kind) {
     return (
-      <EmptyCard title="このリンクは使えません">
-        使用済みか、期限が切れています。送ってくれた人に、新しいリンクの発行を依頼してください。
+      <EmptyCard title={t("このリンクは使えません")}>
+        {t(
+          "使用済みか、期限が切れています。送ってくれた人に、新しいリンクの発行を依頼してください。",
+        )}
       </EmptyCard>
     );
   }
   const viewer = kind === "password_reset" ? null : await getViewer();
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <Board title={titles[kind]} />
+      <Board title={t(titles[kind])} />
       {kind === "password_reset" ? (
         <ResetForm token={token} />
       ) : viewer ? (

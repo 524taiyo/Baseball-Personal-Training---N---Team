@@ -1,14 +1,22 @@
+import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { daysLeft, formatPeriod, groupAssignments, statusOf } from "@/lib/assignments";
 import type { AssignmentDetail } from "@/lib/queries";
 
 /** 誰の配信・返信・評価か。担当を外れたコーチの名前は、権限がなく出ない */
-export function CoachName({ profile }: { profile: { display_name: string } | null }) {
-  return profile && <p className="text-sm text-slate-600">コーチ：{profile.display_name}</p>;
+export async function CoachName({ profile }: { profile: { display_name: string } | null }) {
+  const t = await getT();
+  return (
+    profile && (
+      <p className="text-sm text-slate-600">
+        {t("コーチ：{name}", { name: profile.display_name })}
+      </p>
+    )
+  );
 }
 
 /** 配信1件の内容。itemHref を渡すと、メニュー名が詳細へのリンクになる */
-export function AssignmentSummary({
+export async function AssignmentSummary({
   assignment,
   today,
   itemHref,
@@ -17,13 +25,16 @@ export function AssignmentSummary({
   today: string;
   itemHref?: (itemId: string) => string;
 }) {
+  const t = await getT();
   return (
     <>
       <div>
         <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 font-bold">
-          {formatPeriod(assignment)}
+          {formatPeriod(assignment, t.lang)}
           {statusOf(assignment, today) === "active" && (
-            <span className="text-sm text-slate-700">{daysLeft(assignment.end_date, today)}</span>
+            <span className="text-sm text-slate-700">
+              {t(daysLeft(assignment.end_date, today))}
+            </span>
           )}
         </h3>
         <CoachName profile={assignment.coach} />
@@ -49,7 +60,7 @@ export function AssignmentSummary({
       </ul>
       {assignment.comment && (
         <div>
-          <h4 className="text-sm font-bold text-slate-600">コーチのコメント</h4>
+          <h4 className="text-sm font-bold text-slate-600">{t("コーチのコメント")}</h4>
           <p className="whitespace-pre-wrap">{assignment.comment}</p>
         </div>
       )}
@@ -57,7 +68,7 @@ export function AssignmentSummary({
   );
 }
 
-export function AssignmentHistory({
+export async function AssignmentHistory({
   assignments,
   today,
   itemHref,
@@ -66,9 +77,10 @@ export function AssignmentHistory({
   today: string;
   itemHref?: (itemId: string) => string;
 }) {
+  const t = await getT();
   const { past } = groupAssignments(assignments, today);
   if (past.length === 0) {
-    return <p className="card text-slate-700">過去の配信はまだありません。</p>;
+    return <p className="card text-slate-700">{t("過去の配信はまだありません。")}</p>;
   }
   return (
     <ul className="space-y-4">

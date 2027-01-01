@@ -6,6 +6,9 @@ const publicPaths = ["/login", "/invite/", "/api/line"];
 
 /** ログイン状態を更新し、未ログインならログイン画面へ移す。データの保護はDBのRLSが担う */
 export async function proxy(request: NextRequest) {
+  // コーチと管理者の画面は、まだ日本語だけ（src/lib/i18n/server.ts が読む）
+  const staff = /^\/(coach|admin)(\/|$)/.test(request.nextUrl.pathname);
+  request.headers.set("x-side", staff ? "staff" : "other");
   let response = NextResponse.next({ request });
   const supabase = createServerClient(supabaseUrl(), supabasePublishableKey(), {
     cookies: {

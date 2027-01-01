@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/lang-provider";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -32,6 +33,7 @@ function readClosed(): string {
 
 /** ベルの印と、画面の下に出す未読のお知らせ。行き先の画面を開いた分は既読になる */
 export function NoticeBell({ unread: loaded }: { unread: NoticeItem[] }) {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const player = useSearchParams().get("player");
@@ -88,7 +90,11 @@ export function NoticeBell({ unread: loaded }: { unread: NoticeItem[] }) {
     <>
       <Link
         href="/notices"
-        aria-label={`お知らせ${unread.length > 0 ? `（未読${unread.length}件）` : ""}`}
+        aria-label={
+          unread.length > 0
+            ? t("お知らせ（未読{count}件）", { count: unread.length })
+            : t("お知らせ")
+        }
         className="relative flex size-11 items-center justify-center rounded-lg text-board-sub hover:bg-white/10"
       >
         <svg
@@ -112,19 +118,19 @@ export function NoticeBell({ unread: loaded }: { unread: NoticeItem[] }) {
       </Link>
       {fresh.length > 0 && (
         <section
-          aria-label="新しいお知らせ"
+          aria-label={t("新しいお知らせ")}
           data-notice-popup
           className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
           <div className="mx-auto max-w-xl overflow-hidden rounded-xl border border-slate-300 bg-white text-slate-900 shadow-lg">
             <div className="flex items-center justify-between bg-board pl-4 text-white">
-              <h2 className="font-bold">新しいお知らせ</h2>
+              <h2 className="font-bold">{t("新しいお知らせ")}</h2>
               <button
                 type="button"
                 onClick={close}
                 className="min-h-11 cursor-pointer px-4 text-sm font-bold text-board-sub hover:bg-white/10"
               >
-                閉じる
+                {t("閉じる")}
               </button>
             </div>
             <ul className="divide-y divide-slate-200">
@@ -138,7 +144,7 @@ export function NoticeBell({ unread: loaded }: { unread: NoticeItem[] }) {
                       <span className="block font-bold">{title}</span>
                       <span className="block text-sm text-slate-700">{body}</span>
                     </span>
-                    <span className="shrink-0 text-sm font-bold text-alert">見る</span>
+                    <span className="shrink-0 text-sm font-bold text-alert">{t("見る")}</span>
                   </Link>
                 </li>
               ))}
@@ -148,7 +154,7 @@ export function NoticeBell({ unread: loaded }: { unread: NoticeItem[] }) {
                 href="/notices"
                 className="flex min-h-11 items-center justify-center border-t border-slate-200 text-sm font-bold text-brand"
               >
-                ほかに{fresh.length - SHOWN}件のお知らせを見る
+                {t("ほかに{count}件のお知らせを見る", { count: fresh.length - SHOWN })}
               </Link>
             )}
           </div>

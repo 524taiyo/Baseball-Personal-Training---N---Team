@@ -1,3 +1,5 @@
+import type { Lang } from "./i18n/translate";
+
 export const MAX_SECONDS = 10;
 // 「10秒」で撮った動画は10秒を少し超えるため、わずかに余裕を持たせる
 const SECONDS_TOLERANCE = 0.5;
@@ -76,10 +78,10 @@ export function groupByMenu<T extends SubmissionLike>(submissions: T[]): T[][] {
   return [...groups.values()];
 }
 
-export function formatDateTime(value: string): string {
-  return new Intl.DateTimeFormat("ja-JP", {
+export function formatDateTime(value: string, lang: Lang = "ja"): string {
+  return new Intl.DateTimeFormat(lang === "en" ? "en-US" : "ja-JP", {
     timeZone: "Asia/Tokyo",
-    month: "long",
+    month: lang === "en" ? "short" : "long",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",

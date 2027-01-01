@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/lang-provider";
 import { useRouter } from "next/navigation";
 import { deletePlayer, givePlayerConsent } from "@/actions/players";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -12,9 +13,12 @@ export function PlayerConsentForm({
   playerId: string;
   playerName: string;
 }) {
+  const t = useT();
   return (
     <AgreeForm
-      statement={`${playerName}さんの保護者として説明を読み、情報の登録と利用に同意します`}
+      statement={t("{name}さんの保護者として説明を読み、情報の登録と利用に同意します", {
+        name: playerName,
+      })}
       action={() => givePlayerConsent(playerId)}
     />
   );

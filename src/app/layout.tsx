@@ -1,3 +1,6 @@
+import { LangProvider } from "@/components/lang-provider";
+import { en } from "@/lib/i18n/en";
+import { getOwnLang, translateFor } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
@@ -24,18 +27,25 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const viewer = await getViewer();
+  const lang = await getOwnLang();
+  const t = translateFor(lang);
   return (
-    <html lang="ja" className={digits.variable}>
+    <html lang={lang} className={digits.variable}>
       <body className="flex min-h-dvh flex-col">
-        <Header />
-        <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">{children}</main>
-        {viewer && (
-          <footer className="mx-auto w-full max-w-2xl px-4 py-6 text-sm">
-            <Link href="/notifications" className="flex min-h-11 items-center font-bold text-brand">
-              通知の設定
-            </Link>
-          </footer>
-        )}
+        <LangProvider lang={lang} dictionary={lang === "en" ? en : null}>
+          <Header />
+          <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">{children}</main>
+          {viewer && (
+            <footer className="mx-auto w-full max-w-2xl px-4 py-6 text-sm">
+              <Link
+                href="/notifications"
+                className="flex min-h-11 items-center font-bold text-brand"
+              >
+                {t("通知の設定")}
+              </Link>
+            </footer>
+          )}
+        </LangProvider>
       </body>
     </html>
   );

@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { CoachName } from "@/components/player/assignment-summary";
 import { Chevron } from "@/components/ui";
@@ -9,7 +10,7 @@ import { SubmissionVideo } from "./submission-video";
 type Side = "coach" | "family" | "admin";
 
 /** 1つのドリルへの提出。最新と前回の動画を並べ、その下に返信を新しい順で出す */
-export function Submissions({
+export async function Submissions({
   submissions,
   side,
   canReply = () => false,
@@ -19,12 +20,13 @@ export function Submissions({
   /** コーチが返信を書ける（直せる）提出か */
   canReply?: (submission: Submission) => boolean;
 }) {
+  const t = await getT();
   if (submissions.length === 0) {
-    return <p className="card text-slate-700">提出された動画はまだありません。</p>;
+    return <p className="card text-slate-700">{t("提出された動画はまだありません。")}</p>;
   }
   const withVideo = submissions.filter(({ storage_path }) => storage_path);
   const label = (submission: Submission) =>
-    ["最新", "前回"][withVideo.indexOf(submission)] ?? "以前";
+    t(["最新", "前回"][withVideo.indexOf(submission)] ?? "以前");
   return (
     <div className="space-y-4">
       {side === "family" && <MarkRead ids={submissions.filter(isUnread).map(({ id }) => id)} />}
@@ -33,11 +35,16 @@ export function Submissions({
           {withVideo.map((submission) => (
             <li key={submission.id} className="space-y-1">
               <p className="font-bold">{label(submission)}</p>
-              <p className="text-sm text-slate-600">{formatDateTime(submission.created_at)}</p>
+              <p className="text-sm text-slate-600">
+                {formatDateTime(submission.created_at, t.lang)}
+              </p>
               {submission.url ? (
-                <SubmissionVideo url={submission.url} label={`${label(submission)}の動画`} />
+                <SubmissionVideo
+                  url={submission.url}
+                  label={t("{label}の動画", { label: label(submission) })}
+                />
               ) : (
-                <p className="card text-sm">動画を読み込めませんでした。</p>
+                <p className="card text-sm">{t("動画を読み込めませんでした。")}</p>
               )}
             </li>
           ))}
@@ -57,15 +64,15 @@ export function Submissions({
                 <p className="font-bold">
                   {label(submission)}
                   <span className="ml-2 text-sm font-normal text-slate-600">
-                    {formatDateTime(submission.created_at)}に提出
+                    {t("{date}に提出", { date: formatDateTime(submission.created_at, t.lang) })}
                   </span>
                 </p>
                 <p className="mt-1 whitespace-pre-wrap">
                   {submission.feedback ?? (
                     <span className="text-slate-700">
                       {submission.storage_path
-                        ? "コーチの返信を待っています。"
-                        : "返信はありません。"}
+                        ? t("コーチの返信を待っています。")
+                        : t("返信はありません。")}
                     </span>
                   )}
                 </p>
@@ -87,7 +94,7 @@ export function Submissions({
 }
 
 /** 提出のあるドリルの一覧 */
-export function DrillLinks({
+export async function DrillLinks({
   submissions,
   side,
   href,
@@ -96,9 +103,10 @@ export function DrillLinks({
   side: Side;
   href: (menuId: string) => string;
 }) {
+  const t = await getT();
   const groups = groupByMenu(submissions);
   if (groups.length === 0) {
-    return <p className="card text-slate-700">提出された動画はまだありません。</p>;
+    return <p className="card text-slate-700">{t("提出された動画はまだありません。")}</p>;
   }
   return (
     <ul className="space-y-3">
@@ -123,16 +131,16 @@ export function DrillLinks({
                     }`}
                   >
                     {unread
-                      ? "新しい返信"
+                      ? t("新しい返信")
                       : waiting === 0
-                        ? "確認済み"
+                        ? t("確認済み")
                         : side === "family"
-                          ? "返信待ち"
+                          ? t("返信待ち")
                           : `未確認${waiting}件`}
                   </span>
                 </span>
                 <span className="text-sm text-slate-600">
-                  最後の提出：{formatDateTime(latest.created_at)}
+                  {t("最後の提出：{date}", { date: formatDateTime(latest.created_at, t.lang) })}
                 </span>
               </span>
               <Chevron />

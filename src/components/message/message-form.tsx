@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/lang-provider";
 import { sendMessage } from "@/actions/messages";
 import { FieldError, textareaClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
@@ -17,11 +18,12 @@ export function MessageForm({
     sendMessage.bind(null, playerId, coachId),
     {},
   );
+  const t = useT();
   const error = failed ?? state.error;
   return (
     <form onSubmit={onSubmit} noValidate className="card">
       <label htmlFor="message-body" className="font-bold">
-        {to}への連絡
+        {t("{to}への連絡", { to })}
       </label>
       <textarea
         // 送れたら、欄を空にする
@@ -35,10 +37,10 @@ export function MessageForm({
       />
       <FieldError id="message-error" message={error} />
       <button type="submit" className="btn-primary mt-3 w-full" disabled={pending}>
-        {pending ? "送信中…" : "連絡を送る"}
+        {t(pending ? "送信中…" : "連絡を送る")}
       </button>
       <p role="status" className="mt-2 font-bold text-brand-dark empty:hidden">
-        {state.savedAt && !error && !pending ? "連絡を送りました。" : ""}
+        {state.savedAt && !error && !pending ? t("連絡を送りました。") : ""}
       </p>
     </form>
   );

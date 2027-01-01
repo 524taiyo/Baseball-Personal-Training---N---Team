@@ -2,22 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { getT } from "@/lib/i18n/server";
 import { removeLine } from "@/lib/line";
 import { parsePushSubscription } from "@/lib/notices";
 import { addDevice, removeDevice, sendPush } from "@/lib/push";
 import { getViewer } from "@/lib/viewer";
 
-const TEST_NOTICE = {
-  title: "BASE ONE",
-  body: "この端末で通知を受け取れます。",
-  url: "/",
-};
-
 export async function turnOnPush(subscription: unknown): Promise<boolean> {
   const viewer = await getViewer();
   const device = parsePushSubscription(subscription);
   if (!viewer || !device || !(await addDevice(viewer.id, device))) return false;
-  await sendPush([viewer.id], TEST_NOTICE);
+  await sendPush([viewer.id], {
+    title: "BASE ONE",
+    body: (await getT())("この端末で通知を受け取れます。"),
+    url: "/",
+  });
   revalidatePath("/", "layout");
   return true;
 }

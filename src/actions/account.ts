@@ -8,6 +8,7 @@ import {
   validatePassword,
   type AccountErrors,
 } from "@/lib/account-form";
+import { saveLang } from "@/lib/i18n/server";
 import { findInvitationKind, hashToken } from "@/lib/invitations";
 import { removeDevice } from "@/lib/push";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -43,6 +44,7 @@ export async function login(_: AccountState, form: FormData): Promise<AccountSta
   }
   // 同じ端末で別の人がログインしたら、前の人の通知を止める
   await removeDevice(data.user.id);
+  await saveLang(supabase);
   redirect(safeNextPath(form.get("next")));
 }
 
@@ -98,6 +100,7 @@ export async function register(
   const supabase = await createClient();
   await supabase.auth.signInWithPassword({ email: input.email, password: input.password });
   await removeDevice(created.data.user.id);
+  await saveLang(supabase);
   openInvitedSide(kind);
 }
 
@@ -109,6 +112,7 @@ export async function acceptWithCurrentAccount(token: string): Promise<AccountSt
     p_user_id: viewer.id,
   });
   if (error) return { message: error.code === "P0002" ? INVALID_LINK : RETRY };
+  await saveLang(await createClient());
   openInvitedSide(kind);
 }
 

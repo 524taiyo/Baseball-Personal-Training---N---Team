@@ -1,5 +1,6 @@
 import "server-only";
 import { requireEnv, siteUrl } from "@/lib/env";
+import { translateFor } from "@/lib/i18n/server";
 import { linkMessage, readLinkMessage } from "@/lib/line-code";
 import type { Notice } from "@/lib/notices";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -102,6 +103,17 @@ export async function sendLine(userIds: string[], notice: Notice): Promise<void>
   );
 }
 
+async function getLinkedText(userId: string): Promise<string> {
+  const { data } = await createAdminClient()
+    .from("profiles")
+    .select("language")
+    .eq("id", userId)
+    .maybeSingle();
+  return translateFor(data?.language ?? "ja")(
+    "BASE ONEとつながりました。これから、通知をLINEでもお届けします。",
+  );
+}
+
 type LineEvent = {
   type?: string;
   replyToken?: string;
@@ -138,8 +150,8 @@ export async function handleLineEvent(event: LineEvent): Promise<void> {
       {
         type: "text",
         text: saved
-          ? "BASE ONEとつながりました。これから、通知をLINEでもお届けします。"
-          : "つなげませんでした。アプリの「通知の設定」を開き直して、もう一度送ってください。",
+          ? await getLinkedText(code.userId)
+          : "つなげませんでした。アプリの「通知の設定」を開き直して、もう一度送ってください。\n\nCould not connect. Reopen “Notification settings” in the app and send the message again.",
       },
     ],
   });

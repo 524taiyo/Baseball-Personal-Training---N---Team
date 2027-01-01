@@ -5,7 +5,7 @@ import type { Enums } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 
 export type Role = Enums<"app_role">;
-export type Viewer = { id: string; name: string; roles: Role[] };
+export type Viewer = { id: string; name: string; roles: Role[]; language: string };
 
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   const supabase = await createClient();
@@ -13,7 +13,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   if (!data?.claims) return null;
   const id = data.claims.sub;
   const [profile, roles] = await Promise.all([
-    supabase.from("profiles").select("display_name").eq("id", id).maybeSingle(),
+    supabase.from("profiles").select("display_name, language").eq("id", id).maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id", id),
   ]);
   if (profile.error) throw profile.error;
@@ -21,6 +21,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   return {
     id,
     name: profile.data?.display_name ?? "",
+    language: profile.data?.language ?? "ja",
     roles: roles.data.map(({ role }) => role),
   };
 });

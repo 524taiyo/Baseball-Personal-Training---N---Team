@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/lang-provider";
 import { unstable_rethrow } from "next/navigation";
 import { useId, useRef, useState, useTransition, type ReactNode } from "react";
 
@@ -23,6 +24,7 @@ export function ConfirmButton({
   className?: string;
   pendingLabel?: string;
 }) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -43,7 +45,7 @@ export function ConfirmButton({
   return (
     <>
       <button type="button" className={className} onClick={() => dialog.current?.showModal()}>
-        {label}
+        {t(label)}
       </button>
       <dialog
         ref={dialog}
@@ -52,20 +54,20 @@ export function ConfirmButton({
         className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-white p-6 text-slate-900 backdrop:bg-slate-900/50"
       >
         <h2 id={titleId} className="text-lg font-bold">
-          {title}
+          {t(title)}
         </h2>
-        <p className="mt-2">{body}</p>
+        <p className="mt-2">{typeof body === "string" ? t(body) : body}</p>
         {failed && (
           <p role="alert" className="mt-3 font-bold text-red-700">
-            保存できませんでした。もう一度お試しください。
+            {t("保存できませんでした。もう一度お試しください。")}
           </p>
         )}
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <button type="button" className="btn-secondary" onClick={() => dialog.current?.close()}>
-            {keepLabel}
+            {t(keepLabel)}
           </button>
           <button type="button" className="btn-danger" disabled={pending} onClick={handleConfirm}>
-            {pending ? pendingLabel : confirmLabel}
+            {t(pending ? pendingLabel : confirmLabel)}
           </button>
         </div>
       </dialog>

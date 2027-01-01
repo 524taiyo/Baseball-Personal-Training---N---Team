@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/lang-provider";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { completeUpload, prepareUpload } from "@/actions/submissions";
@@ -16,6 +17,7 @@ type State =
 const FAILED = "送信できませんでした。電波のよい場所で、もう一度「送る」を押してください。";
 
 export function SubmitVideo({ itemId, replaces }: { itemId: string; replaces?: string }) {
+  const t = useT();
   const router = useRouter();
   const inputId = useId();
   const prepared = usePrepared();
@@ -74,13 +76,19 @@ export function SubmitVideo({ itemId, replaces }: { itemId: string; replaces?: s
   const chosen = state.step === "ready" || sending ? state : null;
   return (
     <div className="card space-y-4">
-      <h2 className="font-bold">練習動画を送る</h2>
-      {state.step === "done" && <Notice>動画を送りました。コーチの返信を待ちましょう。</Notice>}
-      <p className="text-slate-700">{MAX_SECONDS}秒以内で、体全体がうつるように撮ってください。</p>
+      <h2 className="font-bold">{t("練習動画を送る")}</h2>
+      {state.step === "done" && (
+        <Notice>{t("動画を送りました。コーチの返信を待ちましょう。")}</Notice>
+      )}
+      <p className="text-slate-700">
+        {t("{seconds}秒以内で、体全体がうつるように撮ってください。", { seconds: MAX_SECONDS })}
+      </p>
       {replaces && (
         <p className="text-slate-700">
-          残るのは最新と前回の2本です。送ると、{replaces}
-          の動画は消えます（コーチの返信は残ります）。
+          {t(
+            "残るのは最新と前回の2本です。送ると、{date}の動画は消えます（コーチの返信は残ります）。",
+            { date: replaces },
+          )}
         </p>
       )}
       <FieldError id="video-error" message={error} />
@@ -89,7 +97,7 @@ export function SubmitVideo({ itemId, replaces }: { itemId: string; replaces?: s
           src={chosen.url}
           controls
           playsInline
-          aria-label="送る動画の確認"
+          aria-label={t("送る動画の確認")}
           className="mx-auto max-h-96 rounded-lg bg-slate-900"
         />
       )}
@@ -98,12 +106,16 @@ export function SubmitVideo({ itemId, replaces }: { itemId: string; replaces?: s
           <progress
             value={state.percent}
             max={100}
-            aria-label={state.step === "sending" ? "送信の進み具合" : "準備の進み具合"}
+            aria-label={t(state.step === "sending" ? "送信の進み具合" : "準備の進み具合")}
             className="h-3 w-full accent-brand"
           />
           <p role="status" className="font-bold">
-            {state.step === "sending" ? "送信中" : "動画を小さくしています"}… {state.percent}
-            %（この画面を開いたままにしてください）
+            {t(
+              state.step === "sending"
+                ? "送信中… {percent}%（この画面を開いたままにしてください）"
+                : "動画を小さくしています… {percent}%（この画面を開いたままにしてください）",
+              { percent: state.percent },
+            )}
           </p>
         </div>
       )}
@@ -113,7 +125,7 @@ export function SubmitVideo({ itemId, replaces }: { itemId: string; replaces?: s
           className="btn-primary w-full"
           onClick={() => send(chosen.file, chosen.url)}
         >
-          この動画を送る
+          {t("この動画を送る")}
         </button>
       )}
       {!sending && (
@@ -133,13 +145,15 @@ export function SubmitVideo({ itemId, replaces }: { itemId: string; replaces?: s
               chosen ? "btn-secondary" : "btn-primary"
             }`}
           >
-            {!prepared
-              ? "準備中…"
-              : state.step === "checking"
-                ? "確認中…"
-                : chosen
-                  ? "別の動画にする"
-                  : "動画を撮る・選ぶ"}
+            {t(
+              !prepared
+                ? "準備中…"
+                : state.step === "checking"
+                  ? "確認中…"
+                  : chosen
+                    ? "別の動画にする"
+                    : "動画を撮る・選ぶ",
+            )}
           </label>
         </div>
       )}

@@ -1,4 +1,5 @@
-import { Board, BoardTabs, SpeedGauge } from "@/components/board";
+import { Board, BoardTabs } from "@/components/board";
+import { SpeedGauge } from "@/components/speed-gauge";
 import { EndedActions } from "@/components/player/coaching-controls";
 import { playerSummary } from "@/lib/player-form";
 import { playerFilesRemain, type PlayerDetail } from "@/lib/queries";

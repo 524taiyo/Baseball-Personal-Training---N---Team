@@ -1,6 +1,9 @@
+import type { Lang } from "./i18n/translate";
+
 /**
  * 保護者への説明文。
  * 内容を変えるときは、前の版を残したまま新しい版を足す（誰がどの版に同意したかを残すため）。
+ * 最新の版は、英語の訳（currentInEnglish）も一緒に直す。
  * 専門家の確認は受けていない（2027-01-01 発注者の判断）。
  */
 type Section = { title: string; body: string };
@@ -289,5 +292,46 @@ const playerVersions: Record<number, Section[]> = {
   ],
 };
 
-export const playerConsentText = (version: number): Section[] =>
+/** 最新の版（第7版）の英語の訳。発注者と開発側で用意したもので、専門家の確認は受けていない */
+const currentInEnglish: Section[] = [
+  {
+    title: "What it is used for",
+    body: "We use this information only to plan practice that suits the player and to give advice on videos. We do not use it for advertising or social media, or show it to other players. We do not diagnose illness or injury.",
+  },
+  {
+    title: "What is stored",
+    body: "The player’s name, position, throwing and batting side, height, weight, pitch speed (weight and pitch speed are also kept as dated records so that changes can be seen), injuries or pain, points to work on, practice plans received, practice videos, coaches’ replies, and messages with coaches. The parent’s name and email address are also stored for logging in. You can use the app without writing anything about injuries or pain.",
+  },
+  {
+    title: "Who can see it",
+    body: "The player’s coaches, the invited parents and player, and admins. Messages with a coach can be seen only by that coach, the invited parents and player, and admins. Other players and parents cannot see any of this.",
+  },
+  {
+    title: "Where it is stored",
+    body: "In an outside data storage service (Supabase, in Tokyo), set so that it is not public. We use the Vercel service to show the pages.",
+  },
+  {
+    title: "Example videos",
+    body: "Videos from YouTube, Instagram or X may be shown inside a page as examples. When you press “Watch the video”, that service receives information about your device (such as its IP address) and the fact that you watched from this app. If you are logged in to that service, it may be kept in your history there. The app does not send the player’s name or any stored information.",
+  },
+  {
+    title: "Notifications on your phone",
+    body: "People who turn on notifications are told on their phone about things such as new practice plans and videos sent. Notifications contain the names of the player and coach and the subject, and may appear on the lock screen. They pass through the systems of the device’s company, such as Apple or Google, but the contents are encrypted. They do not include injuries, body measurements, or the text of comments or messages. People who also choose LINE get the same notifications from our official LINE account (LY Corporation). In that case the names of the player and coach and the subject are passed to LY Corporation, and the app stores a number that identifies that person’s LINE account. You can turn this off at any time.",
+  },
+  {
+    title: "Use of AI",
+    body: "When looking for drills that suit a point to work on, coaches may use an outside AI service (Cloudflare). Only the text of that point or the coach’s voice is sent, and registered names are automatically removed from the text. The app does not send videos, body measurements, injuries or messages to the AI.",
+  },
+  {
+    title: "When it is deleted",
+    body: "For each drill, only the latest and previous videos are kept. When coaching ends, videos are deleted right away and all other information is deleted one year later. Before then, you can ask the player’s coach or an admin to delete everything right away. Backups kept in case of failure may hold text information for up to about 7 days after deletion.",
+  },
+  {
+    title: "Consent is your choice",
+    body: "If you do not agree, you cannot use this app. If anything is unclear, ask the player’s coach before you agree.",
+  },
+];
+
+export const playerConsentText = (version: number, lang: Lang = "ja"): Section[] =>
+  (lang === "en" && version === PLAYER_CONSENT_VERSION ? currentInEnglish : null) ??
   playerVersions[version] ?? playerVersions[PLAYER_CONSENT_VERSION]!;

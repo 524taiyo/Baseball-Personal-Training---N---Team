@@ -1,3 +1,5 @@
+import { LangSwitch } from "@/components/lang-switch";
+import { canChooseLang, getOwnLang, translateFor } from "@/lib/i18n/server";
 import Link from "next/link";
 import { LogoutButton } from "@/components/account/logout-button";
 import { listNotices } from "@/lib/queries";
@@ -17,6 +19,8 @@ const menuClass = "min-h-11 rounded-lg px-2 text-sm font-bold text-board-sub hov
 export async function Header() {
   const viewer = await getViewer();
   const unread = viewer ? (await listNotices(viewer.id)).filter(({ read_at }) => !read_at) : [];
+  const t = translateFor(await getOwnLang());
+  const choice = (await canChooseLang()) && <LangSwitch />;
   const own = sides.filter(({ role }) => viewer?.roles.includes(role));
   return (
     <header className="site-header bg-board text-white">
@@ -27,27 +31,34 @@ export async function Header() {
             {/* 幅の狭い画面では、ロゴだけにする */}
             <span className="digits text-2xl tracking-wide max-[359px]:sr-only">BASE ONE</span>
           </Link>
+          {!viewer && choice}
           {viewer && (
             <div className="-mr-2 flex shrink-0">
               <NoticeBell unread={unread} />
               <Link href="/guide" className={`${menuClass} flex items-center`}>
-                使い方
+                {t("使い方")}
               </Link>
               <LogoutButton className={`${menuClass} cursor-pointer`} />
             </div>
           )}
         </div>
         {viewer && (
-          <p className="truncate text-xs text-board-sub">
-            ログイン中：{viewer.name}
-            {own.length > 0 && `（${own.map(({ person }) => person).join("・")}）`}
-          </p>
+          <div className="-mr-2 flex items-center justify-between gap-2">
+            <p className="truncate text-xs text-board-sub">
+              {t("ログイン中：{name}", { name: viewer.name })}
+              {own.length > 0 &&
+                t("（{roles}）", {
+                  roles: own.map(({ person }) => t(person)).join(t.lang === "en" ? ", " : "・"),
+                })}
+            </p>
+            {choice}
+          </div>
         )}
         {own.length > 1 && (
-          <nav aria-label="画面の切り替え" className="flex gap-1">
+          <nav aria-label={t("画面の切り替え")} className="flex gap-1">
             {own.map(({ href, label }) => (
               <NavLink key={href} href={href}>
-                {label}
+                {t(label)}
               </NavLink>
             ))}
           </nav>

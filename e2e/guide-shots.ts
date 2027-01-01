@@ -8,7 +8,7 @@ const fixture = (name: string) => path.join("e2e", "fixtures", name);
 /** target を画面の中央に出し、赤い枠で囲んで撮る */
 async function shoot(page: Page, name: string, target?: Locator) {
   // お知らせが、撮りたい場所に重ならないようにする
-  await page.addStyleTag({ content: `[aria-label="新しいお知らせ"]{display:none}` });
+  await page.addStyleTag({ content: "[data-notice-popup]{display:none}" });
   if (target) {
     // 読み込みの途中では、対象が隠れたまま見つかることがある
     await expect(target).toBeVisible();
@@ -186,3 +186,60 @@ async function shootLibrary(page: Page, side: "admin" | "coach") {
   await link(page, "この動画からドリルを追加する").click();
   await shoot(page, `${side}-menu-4`, button(page, "メニューを登録する"));
 }
+
+/** 保護者・選手の使い方に出す、英語の画面 */
+test("英語の保護者の画面", async ({ page }) => {
+  test.setTimeout(60_000);
+  const { guardian, player, coach, item } = await setUp();
+  // 手元のDBだけの、見本の言葉。コーチが書いた文章は訳さないので、英語で入れておく
+  const menuName = "Single-leg balance";
+  const { data: menuId } = await admin
+    .from("training_assignment_items")
+    .select("menu_id")
+    .eq("id", item.id)
+    .single();
+  await Promise.all([
+    admin.from("players").update({ name: "Taro" }).eq("id", player),
+    admin.from("profiles").update({ display_name: "Mihon" }).eq("id", coach.id),
+    admin.from("profiles").update({ display_name: "Parent" }).eq("id", guardian.id),
+    admin.from("training_assignments").update({ comment: "Take it slow." }).eq("player_id", player),
+    admin
+      .from("training_menus")
+      .update({
+        name: menuName,
+        purpose: "Keep the back leg steady when pitching",
+        instructions: ["Stand on your back leg", "Lift the other knee", "Hold for 5 seconds"],
+      })
+      .eq("id", menuId!.menu_id),
+  ]);
+  await login(page, guardian);
+  await button(page, "Switch to English").click();
+  await expect(button(page, "Log out")).toBeVisible();
+
+  await page.goto("/family");
+  await shoot(page, "en/family-practice-1", link(page, menuName));
+  await page.goto(`/family/menus/${item.id}`);
+  const steps = page.getByRole("heading", { name: "How to do it" }).locator("..");
+  await shoot(page, "en/family-practice-2", steps);
+  await shoot(page, "en/family-video-1", page.getByText(/^Record or choose a video/));
+  await page.getByLabel(/Record or choose a video/).setInputFiles(fixture("guide.webm"));
+  await shoot(page, "en/family-video-2", button(page, "Send this video"));
+  await button(page, "Send this video").click();
+  await expect(page.getByText("Video sent.")).toBeVisible();
+
+  const reply = "Your back leg is steadier now.";
+  const { data: sent } = await admin
+    .from("video_submissions")
+    .select("id")
+    .eq("player_id", player)
+    .single();
+  await coach.client.rpc("save_feedback", { p_submission_id: sent!.id, p_feedback: reply });
+  await page.goto("/family");
+  await shoot(page, "en/family-reply-1", link(page, `Read reply: ${menuName}`));
+  await link(page, `Read reply: ${menuName}`).click();
+  await shoot(page, "en/family-reply-2", page.getByText(reply));
+  await page.goto("/family/profile");
+  await shoot(page, "en/family-profile-1", link(page, "Edit profile"));
+  await link(page, "Edit profile").click();
+  await shoot(page, "en/family-profile-2", button(page, "Save changes"));
+});

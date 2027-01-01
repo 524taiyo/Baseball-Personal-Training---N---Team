@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { generateRequestDetails, generateVAPIDKeys } from "web-push";
 import { todayInTokyo } from "@/lib/assignments";
 import { siteUrl } from "@/lib/env";
+import { translateFor } from "@/lib/i18n/server";
 import { sendLine } from "@/lib/line";
 import {
   coachNotice,
@@ -173,13 +174,20 @@ export function notifyFamily(playerId: string, coach: Viewer, event: FamilyEvent
       .filter((id) => id !== coach.id);
     const { data, error } = await createAdminClient()
       .from("guardian_players")
-      .select("guardian_id")
+      .select("guardian_id, profile:profiles (language)")
       .in("guardian_id", guardians);
     if (error) throw error;
     await Promise.all(
       guardians.map((id) => {
-        const many = data.filter(({ guardian_id }) => guardian_id === id).length > 1;
-        return send([id], playerId, familyNotice(event, coach.name, player, many, todayInTokyo()));
+        const own = data.filter(({ guardian_id }) => guardian_id === id);
+        // 届く通知も、その人が選んだ言語にする
+        const t = translateFor(own[0]?.profile.language ?? "ja");
+        const many = own.length > 1;
+        return send(
+          [id],
+          playerId,
+          familyNotice(event, coach.name, player, many, todayInTokyo(), t),
+        );
       }),
     );
   });

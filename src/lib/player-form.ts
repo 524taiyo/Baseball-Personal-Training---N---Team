@@ -1,4 +1,5 @@
 import type { Enums } from "./database.types";
+import { japanese, type Translate } from "./i18n/translate";
 
 export const POSITIONS = ["投手", "捕手", "一塁手", "二塁手", "三塁手", "遊撃手", "外野手"];
 export const throwsLabels: Record<Enums<"throwing_hand">, string> = {
@@ -93,11 +94,17 @@ export function parsePlayer(
 }
 
 /** 盤面に出す、選手の一行の説明 */
-export function playerSummary(player: {
-  positions: string[] | null;
-  throws: keyof typeof throwsLabels | null;
-  bats: keyof typeof batsLabels | null;
-}): string {
-  if (!player.positions) return "プロフィール未入力";
-  return `${player.positions.join("、")}・${throwsLabels[player.throws!]}${batsLabels[player.bats!]}`;
+export function playerSummary(
+  player: {
+    positions: string[] | null;
+    throws: keyof typeof throwsLabels | null;
+    bats: keyof typeof batsLabels | null;
+  },
+  t: Translate = japanese,
+): string {
+  if (!player.positions) return t("プロフィール未入力");
+  const [throws, bats] = [t(throwsLabels[player.throws!]), t(batsLabels[player.bats!])];
+  return t.lang === "en"
+    ? `${player.positions.map((position) => t(position)).join(", ")} · ${throws} / ${bats}`
+    : `${player.positions.join("、")}・${throws}${bats}`;
 }

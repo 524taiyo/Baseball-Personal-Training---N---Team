@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import { Fragment } from "react";
 import { DeleteRecordButton, RecordForm } from "@/components/growth/record-form";
 import { formatDate } from "@/lib/assignments";
@@ -6,7 +7,8 @@ import { listMeasurements } from "@/lib/queries";
 
 const shortDate = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8))}`;
 
-function LineChart({ records, target }: { records: Measurement[]; target: number }) {
+async function LineChart({ records, target }: { records: Measurement[]; target: number }) {
+  const t = await getT();
   const { points, targetY } = toLines(records, target);
   const speedChange = changeFromFirst(records, "current_speed_kmh");
   const weightChange = changeFromFirst(records, "weight_kg");
@@ -17,23 +19,27 @@ function LineChart({ records, target }: { records: Measurement[]; target: number
       <ul className="space-y-1 text-sm text-slate-700">
         <li className="flex flex-wrap items-center gap-x-2">
           <span aria-hidden="true" className="size-3 rounded-full bg-speed" />
-          <span className="font-bold text-slate-900">球速（km/h）</span>
-          {speedChange && <span>最初の記録から {speedChange} km/h</span>}
+          <span className="font-bold text-slate-900">{t("球速（km/h）")}</span>
+          {speedChange && <span>{t("最初の記録から {change} km/h", { change: speedChange })}</span>}
         </li>
         <li className="flex flex-wrap items-center gap-x-2">
           <span aria-hidden="true" className="size-3 bg-weight" />
-          <span className="font-bold text-slate-900">体重（kg）</span>
-          {weightChange && <span>最初の記録から {weightChange} kg</span>}
+          <span className="font-bold text-slate-900">{t("体重（kg）")}</span>
+          {weightChange && <span>{t("最初の記録から {change} kg", { change: weightChange })}</span>}
         </li>
         <li className="flex items-center gap-x-2">
           <span aria-hidden="true" className="w-5 border-t-2 border-dashed border-slate-500" />
-          球速の目標 {target} km/h
+          {t("球速の目標 {target} km/h", { target })}
         </li>
       </ul>
-      <ol className="sr-only" aria-label="グラフの記録">
+      <ol className="sr-only" aria-label={t("グラフの記録")}>
         {points.map(({ measured_on, current_speed_kmh, weight_kg }) => (
           <li key={measured_on}>
-            {formatDate(measured_on)}：球速 {current_speed_kmh} km/h、体重 {weight_kg} kg
+            {t("{date}：球速 {speed} km/h、体重 {weight} kg", {
+              date: formatDate(measured_on, t.lang),
+              speed: current_speed_kmh,
+              weight: weight_kg,
+            })}
           </li>
         ))}
       </ol>
@@ -104,8 +110,10 @@ function LineChart({ records, target }: { records: Measurement[]; target: number
       </div>
       <p className="mt-2 text-sm text-slate-700">
         {points.length > 1
-          ? "2本の線が同じ向きに動くほど、球速と体重が一緒に変わっています。傾きは、変化の割合です。"
-          : "別の日にもう一度記録すると、線でつながります。"}
+          ? t(
+              "2本の線が同じ向きに動くほど、球速と体重が一緒に変わっています。傾きは、変化の割合です。",
+            )
+          : t("別の日にもう一度記録すると、線でつながります。")}
       </p>
     </div>
   );
@@ -117,30 +125,31 @@ export async function Growth({
 }: {
   player: { id: string; target_speed_kmh: number | null; ended_at: string | null };
 }) {
+  const t = await getT();
   const records = await listMeasurements(player.id);
   const latest = records.at(-1);
   // プロフィールを入れるまでは、何も出さない
   if (!latest || player.target_speed_kmh === null) return null;
   return (
-    <section aria-label="球速と体重の記録" className="space-y-3">
-      <h2 className="text-lg font-bold">球速と体重の記録</h2>
+    <section aria-label={t("球速と体重の記録")} className="space-y-3">
+      <h2 className="text-lg font-bold">{t("球速と体重の記録")}</h2>
       <div className="card space-y-6">
         <LineChart records={records} target={player.target_speed_kmh} />
         <div className="border-t border-slate-200 pt-2">
           {!player.ended_at && <RecordForm playerId={player.id} latest={latest} />}
           <details>
             <summary className="flex min-h-11 cursor-pointer items-center font-bold text-brand">
-              すべての記録を見る（{records.length}件）
+              {t("すべての記録を見る（{count}件）", { count: records.length })}
             </summary>
             <table className="mt-2 w-full text-left">
               <thead className="text-sm text-slate-600">
                 <tr>
-                  <th className="py-1 font-normal">日付</th>
-                  <th className="py-1 font-normal">球速</th>
-                  <th className="py-1 font-normal">体重</th>
+                  <th className="py-1 font-normal">{t("日付")}</th>
+                  <th className="py-1 font-normal">{t("球速")}</th>
+                  <th className="py-1 font-normal">{t("体重")}</th>
                   {!player.ended_at && (
                     <th>
-                      <span className="sr-only">操作</span>
+                      <span className="sr-only">{t("操作")}</span>
                     </th>
                   )}
                 </tr>
@@ -150,9 +159,9 @@ export async function Growth({
                   <tr key={measured_on}>
                     <td className="py-2 pr-2">
                       <span className="block text-sm text-slate-600">
-                        {measured_on.slice(0, 4)}年
+                        {t("{year}年", { year: measured_on.slice(0, 4) })}
                       </span>
-                      {formatDate(measured_on)}
+                      {formatDate(measured_on, t.lang)}
                     </td>
                     <td className="pr-2 tabular-nums">{current_speed_kmh}</td>
                     <td className="pr-2 tabular-nums">{weight_kg}</td>
@@ -161,7 +170,7 @@ export async function Growth({
                         <DeleteRecordButton
                           playerId={player.id}
                           date={measured_on}
-                          label={formatDate(measured_on)}
+                          label={formatDate(measured_on, t.lang)}
                         />
                       </td>
                     )}

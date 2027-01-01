@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { MessageForm } from "@/components/message/message-form";
 import { ThreadLive } from "@/components/message/thread-live";
@@ -26,6 +27,7 @@ export async function Thread({
   all: boolean;
   allHref: string;
 }) {
+  const t = await getT();
   const { messages, more } = await listMessages(
     playerId,
     coachId,
@@ -41,21 +43,23 @@ export async function Thread({
     <>
       {side !== "admin" && (
         <p className="text-sm text-slate-700">
-          見られるのは、このコーチ、保護者・選手、管理者です。送った後は、直したり消したりできません。
+          {t(
+            "見られるのは、このコーチ、保護者・選手、管理者です。送った後は、直したり消したりできません。",
+          )}
         </p>
       )}
       {more && (
         <Link href={allHref} className="btn-secondary w-full">
-          以前の連絡を見る
+          {t("以前の連絡を見る")}
         </Link>
       )}
       {messages.length === 0 && (
-        <EmptyCard title="連絡はまだありません">
-          {side === "admin" || closed ? undefined : "下の欄に書いて送ってください。"}
+        <EmptyCard title={t("連絡はまだありません")}>
+          {side === "admin" || closed ? undefined : t("下の欄に書いて送ってください。")}
         </EmptyCard>
       )}
       {messages.length > 0 && (
-        <ol aria-label="連絡" className="space-y-3">
+        <ol aria-label={t("連絡")} className="space-y-3">
           {messages.map(({ id, from_coach, body, created_at, sender }) => {
             const mine = from_coach === (side !== "family");
             return (
@@ -67,9 +71,10 @@ export async function Thread({
                 >
                   <p className="text-sm text-slate-700">
                     <span className="font-bold">
-                      {sender?.display_name ?? (from_coach ? "コーチ" : "保護者・選手")}
+                      {sender?.display_name ?? t(from_coach ? "コーチ" : "保護者・選手")}
                     </span>
-                    ・{formatDateTime(created_at)}
+                    {t.lang === "en" ? " · " : "・"}
+                    {formatDateTime(created_at, t.lang)}
                   </p>
                   <p className="mt-1 whitespace-pre-wrap">{body}</p>
                 </div>

@@ -1,6 +1,8 @@
+import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Board, BoardTabs, SpeedGauge } from "@/components/board";
+import { Board, BoardTabs } from "@/components/board";
+import { SpeedGauge } from "@/components/speed-gauge";
 import { ConsentText } from "@/components/consent-text";
 import { PlayerConsentForm } from "@/components/player/player-consent";
 import { PushPrompt } from "@/components/push/push-prompt";
@@ -28,6 +30,7 @@ export async function FamilyFrame({
   requested: string | string[] | undefined;
   children: (player: GuardianPlayer) => Promise<ReactNode>;
 }) {
+  const t = await getT();
   const viewer = await requireRole("guardian");
   const players = await listGuardianPlayers(viewer.id);
   const player = players.find(({ id }) => id === requested) ?? players[0];
@@ -35,19 +38,22 @@ export async function FamilyFrame({
   const waiting = player && !player.ended_at && player.consents.length === 0;
   if (!player) {
     return (
-      <EmptyCard title="選手がまだ登録されていません">
-        コーチから届いた招待リンクを開いてください。
+      <EmptyCard title={t("選手がまだ登録されていません")}>
+        {t("コーチから届いた招待リンクを開いてください。")}
       </EmptyCard>
     );
   }
   return (
     <div className="space-y-6">
       <Board
-        title={`${player.name}さんの練習`}
-        sub={waiting ? undefined : playerSummary(player)}
+        title={t("{name}さんの練習", { name: player.name })}
+        sub={waiting ? undefined : playerSummary(player, t)}
         top={
           players.length > 1 && (
-            <nav aria-label="選手の切り替え" className="grid grid-cols-2 gap-2 pt-3 sm:grid-cols-4">
+            <nav
+              aria-label={t("選手の切り替え")}
+              className="grid grid-cols-2 gap-2 pt-3 sm:grid-cols-4"
+            >
               {players.map(({ id, name }) => (
                 <Link
                   key={id}
@@ -73,7 +79,7 @@ export async function FamilyFrame({
               <SpeedGauge speed={player.current_speed_kmh} target={player.target_speed_kmh} />
             )}
             <BoardTabs
-              label="ページの切り替え"
+              label={t("ページの切り替え")}
               tabs={tabs.map((tab) => ({
                 // 「連絡」は、そのまま最初のコーチとの連絡を開く
                 href: `${tab.path}${
@@ -81,7 +87,7 @@ export async function FamilyFrame({
                     ? `/${player.coaches[0].coach_id}`
                     : ""
                 }?player=${player.id}`,
-                label: tab.label,
+                label: t(tab.label),
                 current: tab.path === path,
               }))}
             />
@@ -90,14 +96,16 @@ export async function FamilyFrame({
       </Board>
       {waiting ? (
         <section className="card space-y-4">
-          <h2 className="text-lg font-bold">はじめに読んでください</h2>
+          <h2 className="text-lg font-bold">{t("はじめに読んでください")}</h2>
           <p>
-            {player.name}
-            さんの情報を登録する前に、保護者の同意が必要です。次の説明を読んでください。
+            {t(
+              "{name}さんの情報を登録する前に、保護者の同意が必要です。次の説明を読んでください。",
+              { name: player.name },
+            )}
           </p>
           <ConsentText
             version={PLAYER_CONSENT_VERSION}
-            sections={playerConsentText(PLAYER_CONSENT_VERSION)}
+            sections={playerConsentText(PLAYER_CONSENT_VERSION, t.lang)}
           />
           <PlayerConsentForm key={player.id} playerId={player.id} playerName={player.name} />
         </section>
@@ -105,25 +113,25 @@ export async function FamilyFrame({
         <>
           {player.ended_at && (
             <Notice>
-              指導は終了しました。動画は消去し、その他の情報は終了から1年後に消えます。
+              {t("指導は終了しました。動画は消去し、その他の情報は終了から1年後に消えます。")}
             </Notice>
           )}
           {!player.ended_at && !player.positions && (
             <section className="card space-y-3">
-              <h2 className="font-bold">プロフィールを入力してください</h2>
-              <p>身長や球速などを入れると、コーチが練習メニューを選びやすくなります。</p>
+              <h2 className="font-bold">{t("プロフィールを入力してください")}</h2>
+              <p>{t("身長や球速などを入れると、コーチが練習メニューを選びやすくなります。")}</p>
               <Link
                 href={`/family/profile/edit?player=${player.id}`}
                 className="btn-primary w-full"
               >
-                プロフィールを入力する
+                {t("プロフィールを入力する")}
               </Link>
             </section>
           )}
           {path === "/family" && !player.ended_at && (
             <PushPrompt
               userId={viewer.id}
-              text="練習メニューや連絡が届いたら、スマホに通知できます。"
+              text={t("練習メニューや連絡が届いたら、スマホに通知できます。")}
             />
           )}
           {await children(player)}

@@ -9,7 +9,6 @@ self.addEventListener("push", (event) => {
       await self.registration.showNotification(title, {
         body,
         icon: "/icon-192.png",
-        lang: "ja",
         data: { url },
       });
       // 開いている画面に、お知らせを出し直してもらう

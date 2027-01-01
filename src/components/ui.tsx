@@ -6,14 +6,7 @@ export const inputClass =
 export const textareaClass =
   "mt-2 block w-full rounded-lg border border-slate-400 bg-white p-3 text-base aria-invalid:border-red-700";
 
-export function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null;
-  return (
-    <p id={id} role="alert" className="mt-2 font-bold text-red-700">
-      {message}
-    </p>
-  );
-}
+export { FieldError } from "./field-error";
 
 export function Notice({ children }: { children: ReactNode }) {
   return (

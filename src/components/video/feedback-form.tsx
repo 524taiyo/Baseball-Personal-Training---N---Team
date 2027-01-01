@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/lang-provider";
 import { useEffect } from "react";
 import { deleteSubmission, markFeedbackRead, saveFeedback } from "@/actions/submissions";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -56,11 +57,16 @@ export function DeleteSubmissionButton({
   label: string;
   hasFeedback: boolean;
 }) {
+  const t = useT();
   return (
     <ConfirmButton
       label="この動画を消す"
-      title={`${label}の動画を消しますか？`}
-      body={`元に戻すことはできません。${hasFeedback ? "コーチの返信は残ります。" : ""}`}
+      title={t("{label}の動画を消しますか？", { label })}
+      body={
+        hasFeedback
+          ? "元に戻すことはできません。コーチの返信は残ります。"
+          : "元に戻すことはできません。"
+      }
       confirmLabel="消す"
       keepLabel="残す"
       onConfirm={() => deleteSubmission(id)}

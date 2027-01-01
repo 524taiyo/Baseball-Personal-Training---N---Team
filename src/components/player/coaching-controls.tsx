@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/lang-provider";
 import { endCoaching, removePlayerFiles, resumeCoaching } from "@/actions/coaching";
 import { ConfirmButton } from "@/components/confirm-button";
 import { useState, useTransition } from "react";
@@ -16,6 +17,7 @@ function ActionButton({
   disabled?: boolean;
   action: () => Promise<boolean>;
 }) {
+  const t = useT();
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   return (
@@ -26,11 +28,11 @@ function ActionButton({
         disabled={disabled || pending}
         onClick={() => startTransition(async () => setFailed(!(await action().catch(() => false))))}
       >
-        {pending ? "保存中…" : label}
+        {t(pending ? "保存中…" : label)}
       </button>
       {failed && (
         <p role="alert" className="mt-2 font-bold text-red-700">
-          完了できませんでした。もう一度お試しください。
+          {t("完了できませんでした。もう一度お試しください。")}
         </p>
       )}
     </div>

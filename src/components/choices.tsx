@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/components/lang-provider";
 import { FieldError } from "./ui";
 
 export const optionClass =
@@ -62,9 +65,10 @@ export function OptionGroup({
   multiple?: boolean;
   error?: string;
 }) {
+  const t = useT();
   return (
     <fieldset aria-describedby={error ? `${name}-error` : undefined}>
-      <legend className="font-bold">{legend}</legend>
+      <legend className="font-bold">{t(legend)}</legend>
       <div className="mt-2 flex flex-wrap gap-2">
         {Object.entries(labels).map(([value, label]) => (
           <label key={value} className={optionClass}>
@@ -76,7 +80,7 @@ export function OptionGroup({
               data-invalid={Boolean(error)}
               className="size-5 accent-brand"
             />
-            {label}
+            {t(label)}
           </label>
         ))}
       </div>

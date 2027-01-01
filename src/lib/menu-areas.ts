@@ -1,4 +1,5 @@
 import type { Enums } from "./database.types";
+import { japanese, type Translate } from "./i18n/translate";
 
 export type MenuArea = Enums<"menu_area">;
 
@@ -13,7 +14,8 @@ export const AREAS = Object.keys(areaLabels) as MenuArea[];
 
 export const AREAS_REQUIRED = "分野を1つ以上選んでください。";
 
-export const areaNames = (areas: MenuArea[]) => areas.map((area) => areaLabels[area]).join("・");
+export const areaNames = (areas: MenuArea[], t: Translate = japanese) =>
+  areas.map((area) => t(areaLabels[area])).join(t.lang === "en" ? ", " : "・");
 
 /** 分野ごとの件数。複数の分野を持つメニューは、それぞれに数える */
 export function countAreas(menus: { areas: MenuArea[] }[]) {

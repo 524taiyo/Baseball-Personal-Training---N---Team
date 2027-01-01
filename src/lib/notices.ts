@@ -1,4 +1,5 @@
 import { formatDate } from "./assignments";
+import { japanese, type Translate } from "./i18n/translate";
 
 /** 端末に出す通知。url は、押したときに開くアプリの中の画面 */
 export type Notice = { title: string; body: string; url: string };
@@ -18,23 +19,26 @@ export function familyNotice(
   player: Player,
   many: boolean,
   today: string,
+  t: Translate = japanese,
 ): Notice {
   const query = `?player=${player.id}`;
   const [text, url] =
     event.kind === "delivered"
       ? [
           event.startDate > today
-            ? `メニューの配信がありました。${formatDate(event.startDate)}から始まります。`
-            : "メニューの配信がありました。確認してください。",
+            ? t("メニューの配信がありました。{date}から始まります。", {
+                date: formatDate(event.startDate, t.lang),
+              })
+            : t("メニューの配信がありました。確認してください。"),
           `/family${query}`,
         ]
       : event.kind === "feedback"
-        ? ["練習動画に返信がありました。", `/family/videos/${event.menuId}${query}`]
-        : ["新しい連絡があります。", `/family/messages/${event.coachId}${query}`];
+        ? [t("練習動画に返信がありました。"), `/family/videos/${event.menuId}${query}`]
+        : [t("新しい連絡があります。"), `/family/messages/${event.coachId}${query}`];
   return {
-    title: `${coachName}${coachName.endsWith("コーチ") ? "" : "コーチ"}から`,
-    body: many ? `${player.name}さん：${text}` : text,
-    url,
+    title: t("{name}コーチから", { name: coachName.replace(/コーチ$/, "") }),
+    body: many ? t("{name}さん：{text}", { name: player.name, text: text! }) : text!,
+    url: url!,
   };
 }
 

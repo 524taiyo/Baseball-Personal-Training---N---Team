@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import { notFound, redirect } from "next/navigation";
 import { updatePlayer } from "@/actions/players";
 import { Board } from "@/components/board";
@@ -6,6 +7,7 @@ import { getPlayer, listGuardianPlayers } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
 export default async function FamilyEditPage({ searchParams }: PageProps<"/family/profile/edit">) {
+  const t = await getT();
   const viewer = await requireRole("guardian");
   const { player: requested } = await searchParams;
   const child = (await listGuardianPlayers(viewer.id)).find(({ id }) => id === requested);
@@ -15,11 +17,14 @@ export default async function FamilyEditPage({ searchParams }: PageProps<"/famil
   const href = `/family/profile?player=${player.id}`;
   return (
     <div className="space-y-6">
-      <Board title={`${player.name}さんの編集`} back={{ href: href, label: "情報" }} />
+      <Board
+        title={t("{name}さんの編集", { name: player.name })}
+        back={{ href: href, label: t("情報") }}
+      />
       <PlayerForm
         action={updatePlayer.bind(null, player.id, "family")}
         initial={player}
-        submitLabel="変更を保存する"
+        submitLabel={t("変更を保存する")}
         cancelHref={href}
       />
     </div>

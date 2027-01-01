@@ -1,3 +1,5 @@
+import type { Lang } from "./i18n/translate";
+
 export const COMMENT_MAX_LENGTH = 500;
 
 export type Period = { start_date: string; end_date: string };
@@ -45,17 +47,18 @@ export function daysLeft(endDate: string, today: string): string {
   return days === 0 ? "今日まで" : `残り${days}日`;
 }
 
-export function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("ja-JP", {
+export function formatDate(value: string, lang: Lang = "ja"): string {
+  return new Intl.DateTimeFormat(lang === "en" ? "en-US" : "ja-JP", {
     timeZone: "UTC",
-    month: "long",
+    month: lang === "en" ? "short" : "long",
     day: "numeric",
     weekday: "short",
   }).format(new Date(`${value}T00:00:00Z`));
 }
 
-export function formatPeriod(period: Period): string {
-  return `${formatDate(period.start_date)}〜${formatDate(period.end_date)}`;
+export function formatPeriod(period: Period, lang: Lang = "ja"): string {
+  const [start, end] = [period.start_date, period.end_date].map((date) => formatDate(date, lang));
+  return lang === "en" ? `${start} – ${end}` : `${start}〜${end}`;
 }
 
 export function statusOf(assignment: AssignmentLike, today: string): AssignmentStatus {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/lang-provider";
 import Link from "next/link";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { turnOffPush, turnOnPush } from "@/actions/push";
@@ -27,6 +28,7 @@ async function subscribe(publicKey: string) {
 export function PushSwitch({ publicKey, on }: { publicKey: string; on: boolean }) {
   // サーバーでは分からないので、画面が動き出すまでは使えるものとして出す
   const supported = useSyncExternalStore(noChange, isSupported, () => true);
+  const t = useT();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
 
@@ -57,13 +59,14 @@ export function PushSwitch({ publicKey, on }: { publicKey: string; on: boolean }
   if (!supported) {
     return (
       <div className="card space-y-3">
-        <p className="font-bold">この画面では、通知を受け取れません。</p>
+        <p className="font-bold">{t("この画面では、通知を受け取れません。")}</p>
         <p>
-          スマホでは、先に「ホーム画面に追加」をしてください。追加したアイコンから開くと、設定できます（iPhoneはiOS
-          16.4以降）。
+          {t(
+            "スマホでは、先に「ホーム画面に追加」をしてください。追加したアイコンから開くと、設定できます（iPhoneはiOS 16.4以降）。",
+          )}
         </p>
         <Link href="/guide" className="btn-secondary">
-          追加のしかたを見る
+          {t("追加のしかたを見る")}
         </Link>
       </div>
     );
@@ -71,17 +74,17 @@ export function PushSwitch({ publicKey, on }: { publicKey: string; on: boolean }
   return (
     <div className="card space-y-3">
       <p role="status" className="font-bold">
-        {on ? "この端末で通知を受け取っています。" : "この端末では通知を受け取っていません。"}
+        {t(on ? "この端末で通知を受け取っています。" : "この端末では通知を受け取っていません。")}
       </p>
       {on ? (
         <button type="button" className="btn-secondary" onClick={turnOff} disabled={pending}>
-          {pending ? "設定中…" : "この端末の通知を止める"}
+          {t(pending ? "設定中…" : "この端末の通知を止める")}
         </button>
       ) : (
         <>
-          <p>押すと、スマホが許可を求めます。「許可」を選んでください。</p>
+          <p>{t("押すと、スマホが許可を求めます。「許可」を選んでください。")}</p>
           <button type="button" className="btn-primary w-full" onClick={turnOn} disabled={pending}>
-            {pending ? "設定中…" : "通知を受け取る"}
+            {t(pending ? "設定中…" : "通知を受け取る")}
           </button>
         </>
       )}

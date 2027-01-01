@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/lang-provider";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -16,6 +17,7 @@ import { NewPasswordField, TextField } from "./fields";
 
 export function LoginForm({ next }: { next: string }) {
   const { state, pending, onSubmit, failed } = useFormAction(login, {});
+  const t = useT();
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       <input type="hidden" name="next" value={next} />
@@ -28,7 +30,7 @@ export function LoginForm({ next }: { next: string }) {
       />
       <FieldError id="form-error" message={failed ?? state.message} />
       <button type="submit" className="btn-primary w-full" disabled={pending}>
-        {pending ? "ログイン中…" : "ログインする"}
+        {t(pending ? "ログイン中…" : "ログインする")}
       </button>
     </form>
   );
@@ -36,6 +38,7 @@ export function LoginForm({ next }: { next: string }) {
 
 export function RegisterForm({ token }: { token: string }) {
   const { state, pending, onSubmit, failed } = useFormAction(register.bind(null, token), {});
+  const t = useT();
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       <TextField name="name" label="お名前" autoComplete="name" error={state.errors?.name} />
@@ -49,15 +52,15 @@ export function RegisterForm({ token }: { token: string }) {
       <NewPasswordField error={state.errors?.password} />
       <FieldError id="form-error" message={failed ?? state.message} />
       <button type="submit" className="btn-primary w-full" disabled={pending}>
-        {pending ? "登録中…" : "アカウントを作成する"}
+        {t(pending ? "登録中…" : "アカウントを作成する")}
       </button>
       <p>
-        すでにアカウントがある方は、
+        {t("すでにアカウントがある方は、")}
         <Link
           href={`/login?next=${encodeURIComponent(`/invite/${token}`)}`}
           className="font-bold text-brand underline"
         >
-          ログインして受け取る
+          {t("ログインして受け取る")}
         </Link>
       </p>
     </form>
@@ -73,21 +76,25 @@ export function AcceptForm({
   viewerName: string;
   staffWarning: boolean;
 }) {
+  const t = useT();
   const [message, setMessage] = useState<string>();
   const [pending, startTransition] = useTransition();
   return (
     <div className="space-y-4">
       <p>
-        <strong>{viewerName}</strong>
-        さんとしてログイン中です。このアカウントで招待を受け取りますか？
+        {t("{name}さんとしてログイン中です。このアカウントで招待を受け取りますか？", {
+          name: viewerName,
+        })}
       </p>
       {staffWarning && (
         <div className="card space-y-2">
-          <p className="font-bold">これは保護者用のリンクです</p>
+          <p className="font-bold">{t("これは保護者用のリンクです")}</p>
           <p>
-            ログイン中のアカウントは、コーチまたは管理者です。保護者に送るリンクなら、ここでは受け取らず、そのまま保護者へ送ってください。受け取るとリンクは使用済みになります。
+            {t(
+              "ログイン中のアカウントは、コーチまたは管理者です。保護者に送るリンクなら、ここでは受け取らず、そのまま保護者へ送ってください。受け取るとリンクは使用済みになります。",
+            )}
           </p>
-          <p>自分の子どもの場合は、このまま受け取れます。</p>
+          <p>{t("自分の子どもの場合は、このまま受け取れます。")}</p>
         </div>
       )}
       <FieldError id="form-error" message={message} />
@@ -106,11 +113,11 @@ export function AcceptForm({
           })
         }
       >
-        {pending ? "処理中…" : "招待を受け取る"}
+        {t(pending ? "処理中…" : "招待を受け取る")}
       </button>
       <form action={logout}>
         <button type="submit" className="btn-secondary w-full">
-          別の人なのでログアウトする
+          {t("別の人なのでログアウトする")}
         </button>
       </form>
     </div>
@@ -119,12 +126,13 @@ export function AcceptForm({
 
 export function ResetForm({ token }: { token: string }) {
   const { state, pending, onSubmit, failed } = useFormAction(resetPassword.bind(null, token), {});
+  const t = useT();
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       <NewPasswordField error={state.errors?.password} />
       <FieldError id="form-error" message={failed ?? state.message} />
       <button type="submit" className="btn-primary w-full" disabled={pending}>
-        {pending ? "保存中…" : "パスワードを変更する"}
+        {t(pending ? "保存中…" : "パスワードを変更する")}
       </button>
     </form>
   );

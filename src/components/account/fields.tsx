@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/components/lang-provider";
 import { PASSWORD_MIN_LENGTH } from "@/lib/account-form";
 import { FieldError, inputClass } from "@/components/ui";
 
@@ -13,15 +16,16 @@ export function TextField({
   error?: string;
   hint?: string;
 } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const t = useT();
   const describedBy = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(" ");
   return (
     <div>
       <label htmlFor={name} className="font-bold">
-        {label}
+        {t(label)}
       </label>
       {hint && (
         <p id={`${name}-hint`} className="text-sm text-slate-600">
-          {hint}
+          {t(hint)}
         </p>
       )}
       <input
