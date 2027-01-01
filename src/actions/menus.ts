@@ -27,7 +27,7 @@ export async function saveMenu(
 ): Promise<MenuState> {
   const parsed = parseMenu(form);
   if (parsed.errors) return { errors: parsed.errors };
-  const { name, areas, purpose, instructions, tagIds, video } = parsed.values;
+  const { name, areas, purpose, instructions, tagIds, video, english } = parsed.values;
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_menu", {
     p_name: name,
@@ -39,6 +39,11 @@ export async function saveMenu(
       p_video_id: video.id,
       p_start_seconds: video.time?.start,
       p_end_seconds: video.time?.end,
+    }),
+    ...(english && {
+      p_name_en: english.name,
+      p_purpose_en: english.purpose,
+      p_instructions_en: english.instructions,
     }),
     ...(menuId && { p_menu_id: menuId }),
   });

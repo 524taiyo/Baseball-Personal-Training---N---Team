@@ -445,14 +445,14 @@ isOneToOne: false
                   ]
                 },"training_menus": {
                   Row: {
-                    "archived_at": string | null,"areas": (Database["public"]['Enums']["menu_area"])[],"category": Database["public"]['Enums']["menu_category"] | null,"created_at": string,"created_by": string | null,"end_seconds": number | null,"id": string,"instructions": (string)[],"name": string,"purpose": string,"start_seconds": number | null,"updated_at": string,"video_id": string | null
+                    "archived_at": string | null,"areas": (Database["public"]['Enums']["menu_area"])[],"category": Database["public"]['Enums']["menu_category"] | null,"created_at": string,"created_by": string | null,"end_seconds": number | null,"id": string,"instructions": (string)[],"instructions_en": (string)[] | null,"name": string,"name_en": string | null,"purpose": string,"purpose_en": string | null,"start_seconds": number | null,"updated_at": string,"video_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"areas": (Database["public"]['Enums']["menu_area"])[],"category"?: Database["public"]['Enums']["menu_category"] | null,"created_at"?: string,"created_by"?: string | null,"end_seconds"?: number | null,"id"?: string,"instructions": (string)[],"name": string,"purpose": string,"start_seconds"?: number | null,"updated_at"?: string,"video_id"?: string | null
+                    "archived_at"?: string | null,"areas": (Database["public"]['Enums']["menu_area"])[],"category"?: Database["public"]['Enums']["menu_category"] | null,"created_at"?: string,"created_by"?: string | null,"end_seconds"?: number | null,"id"?: string,"instructions": (string)[],"instructions_en"?: (string)[] | null,"name": string,"name_en"?: string | null,"purpose": string,"purpose_en"?: string | null,"start_seconds"?: number | null,"updated_at"?: string,"video_id"?: string | null
                   }
                   Update: {
-                    "archived_at"?: string | null,"areas"?: (Database["public"]['Enums']["menu_area"])[],"category"?: Database["public"]['Enums']["menu_category"] | null,"created_at"?: string,"created_by"?: string | null,"end_seconds"?: number | null,"id"?: string,"instructions"?: (string)[],"name"?: string,"purpose"?: string,"start_seconds"?: number | null,"updated_at"?: string,"video_id"?: string | null
+                    "archived_at"?: string | null,"areas"?: (Database["public"]['Enums']["menu_area"])[],"category"?: Database["public"]['Enums']["menu_category"] | null,"created_at"?: string,"created_by"?: string | null,"end_seconds"?: number | null,"id"?: string,"instructions"?: (string)[],"instructions_en"?: (string)[] | null,"name"?: string,"name_en"?: string | null,"purpose"?: string,"purpose_en"?: string | null,"start_seconds"?: number | null,"updated_at"?: string,"video_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -625,7 +625,7 @@ isOneToOne: false
 { Args: { "p_category": Database["public"]['Enums']["menu_category"],"p_description": string,"p_issue_id"?: string,"p_player_id": string,"p_tag_ids": (string)[] }; Returns: string
                            },
 "save_menu":
-{ Args: { "p_areas": (Database["public"]['Enums']["menu_area"])[],"p_end_seconds"?: number,"p_instructions": (string)[],"p_menu_id"?: string,"p_name": string,"p_purpose": string,"p_start_seconds"?: number,"p_tag_ids": (string)[],"p_video_id"?: string }; Returns: string
+{ Args: { "p_areas": (Database["public"]['Enums']["menu_area"])[],"p_end_seconds"?: number,"p_instructions": (string)[],"p_instructions_en"?: (string)[],"p_menu_id"?: string,"p_name": string,"p_name_en"?: string,"p_purpose": string,"p_purpose_en"?: string,"p_start_seconds"?: number,"p_tag_ids": (string)[],"p_video_id"?: string }; Returns: string
                            },
 "send_message":
 { Args: { "p_body": string,"p_coach_id": string,"p_player_id": string }; Returns: undefined
@@ -643,6 +643,9 @@ isOneToOne: false
 { Args: { "p_path": string }; Returns: string
                            },
 "use_ai_search":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"use_menu_translation":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "use_voice_input":

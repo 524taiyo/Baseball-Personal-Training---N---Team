@@ -1,21 +1,31 @@
 import "server-only";
 import { cache } from "react";
+import { getT } from "@/lib/i18n/server";
+import { localizeMenu } from "@/lib/menu-english";
 import { createClient } from "@/lib/supabase/server";
 
 // 見える範囲はRLSで決まる。ただし管理者を兼ねる人には全選手が見えるため、
 // コーチ・保護者の画面では担当・自分の子への絞り込みも行う。
+
+/** メニューを、開いている画面の言語にする。コーチと管理者の画面では、いつも日本語 */
+async function inChosenLang<T extends { menu: Parameters<typeof localizeMenu>[0] | null }>(
+  row: T,
+): Promise<T> {
+  return row.menu ? { ...row, menu: localizeMenu(row.menu, (await getT()).lang) } : row;
+}
 
 const ASSIGNMENTS = `
   id, player_id, coach_id, start_date, end_date, comment, canceled_at,
   coach:profiles (display_name),
   items:training_assignment_items (
     id, position,
-    menu:training_menus (id, name, areas, purpose)
+    menu:training_menus (id, name, name_en, areas, purpose, purpose_en)
   )
 ` as const;
 
 const MENU = `
-  id, name, areas, purpose, instructions, start_seconds, end_seconds, archived_at, created_by,
+  id, name, areas, purpose, instructions, name_en, purpose_en, instructions_en,
+  start_seconds, end_seconds, archived_at, created_by,
   video:videos (id, provider, external_id, title),
   tags:training_menu_tags (tag_id)
 ` as const;
@@ -95,7 +105,13 @@ export type AssignmentDetail = Awaited<ReturnType<typeof listAssignments>>[numbe
 
 /** 保護者向け。取り消した配信は、管理者を兼ねる人にも見せない */
 export async function listFamilyAssignments(playerId: string) {
-  return (await listAssignments(playerId)).filter((assignment) => !assignment.canceled_at);
+  const assignments = (await listAssignments(playerId)).filter(({ canceled_at }) => !canceled_at);
+  return Promise.all(
+    assignments.map(async (assignment) => ({
+      ...assignment,
+      items: await Promise.all(assignment.items.map(inChosenLang)),
+    })),
+  );
 }
 
 export async function getFamilyItem(guardianId: string, itemId: string) {
@@ -106,7 +122,8 @@ export async function getFamilyItem(guardianId: string, itemId: string) {
     .select(
       `id, menu_id,
        menu:training_menus (
-         name, areas, purpose, instructions, start_seconds, end_seconds,
+         name, areas, purpose, instructions, name_en, purpose_en, instructions_en,
+         start_seconds, end_seconds,
          video:videos (provider, external_id)
        ),
        assignment:training_assignments!inner (
@@ -123,7 +140,7 @@ export async function getFamilyItem(guardianId: string, itemId: string) {
   return children.some(
     ({ id, consents }) => id === data.assignment.player_id && consents.length > 0,
   )
-    ? data
+    ? inChosenLang(data)
     : null;
 }
 
@@ -207,7 +224,7 @@ export async function getVideo(videoId: string) {
 const SUBMISSION = `
   id, player_id, menu_id, storage_path, created_at, feedback, feedback_at, feedback_by, feedback_read_at,
   replier:profiles!feedback_by (display_name),
-  menu:training_menus (name)
+  menu:training_menus (name, name_en)
 ` as const;
 
 export async function listSubmissions(playerId: string) {
@@ -218,7 +235,7 @@ export async function listSubmissions(playerId: string) {
     .eq("player_id", playerId)
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return data;
+  return Promise.all(data.map(inChosenLang));
 }
 
 /** 1つのドリルへの提出（新しい順）。動画には15分だけ有効なURLを付ける */
@@ -238,7 +255,7 @@ export async function listDrillSubmissions(playerId: string, menuId: string) {
       ? await supabase.storage.from("submissions").createSignedUrls(paths, 15 * 60)
       : { data: [], error: null };
   if (signed.error) throw signed.error;
-  return data.map((submission) => ({
+  return (await Promise.all(data.map(inChosenLang))).map((submission) => ({
     ...submission,
     url: signed.data.find(({ path }) => path && path === submission.storage_path)?.signedUrl,
   }));

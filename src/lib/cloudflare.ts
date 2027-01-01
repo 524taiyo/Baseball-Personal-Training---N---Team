@@ -19,3 +19,25 @@ export async function callCloudflare(path: string, body: object, timeoutMs: numb
   if (!response.ok) throw new Error(`Cloudflareの応答 ${response.status}`);
   return (await response.json()) as unknown;
 }
+
+const MODEL = "@cf/google/gemma-4-26b-a4b-it";
+
+/** 文章のAIに聞き、答えの文章を返す */
+export async function askModel(
+  messages: { role: string; content: string }[],
+  maxTokens: number,
+  timeoutMs: number,
+): Promise<unknown> {
+  const body = (await callCloudflare(
+    "v1/chat/completions",
+    {
+      model: MODEL,
+      messages,
+      temperature: 0,
+      max_completion_tokens: maxTokens,
+      chat_template_kwargs: { enable_thinking: false },
+    },
+    timeoutMs,
+  )) as { choices?: { message?: { content?: unknown } }[] };
+  return body.choices?.[0]?.message?.content;
+}

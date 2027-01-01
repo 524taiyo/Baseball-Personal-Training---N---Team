@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { MenuState } from "@/actions/menus";
 import { TextField } from "@/components/account/fields";
 import { OptionGroup, TagChips, type Tag } from "@/components/choices";
+import { MenuEnglishFields } from "@/components/menu/menu-english-fields";
 import { SegmentPlayer } from "@/components/menu/segment-player";
 import { FieldError, inputClass, textareaClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
@@ -34,6 +35,7 @@ export function MenuForm({
   const [videoId, setVideoId] = useState(initial?.video?.id ?? initialVideoId);
   const [startText, setStartText] = useState(toText(initial?.start_seconds));
   const [endText, setEndText] = useState(toText(initial?.end_seconds));
+  const [drafting, setDrafting] = useState(false);
   const errors = state.errors ?? {};
 
   const video = videos.find(({ id }) => id === videoId);
@@ -95,6 +97,12 @@ export function MenuForm({
         />
         <FieldError id="instructions-error" message={errors.instructions} />
       </div>
+      <MenuEnglishFields
+        initial={initial}
+        errors={errors}
+        readJapanese={() => readJapanese(formRef.current!)}
+        onBusy={setDrafting}
+      />
       <TagChips
         legend="タグ（任意・複数選べます）"
         tags={tags}
@@ -173,7 +181,11 @@ export function MenuForm({
 
       <FieldError id="form-error" message={failed ?? state.message} />
       <div className="flex flex-wrap gap-3">
-        <button type="submit" className="btn-primary flex-[1_0_auto]" disabled={pending}>
+        <button
+          type="submit"
+          className="btn-primary flex-[1_0_auto]"
+          disabled={pending || drafting}
+        >
           {pending ? "保存中…" : submitLabel}
         </button>
         <Link href={cancelHref} className="btn-secondary">
@@ -182,6 +194,12 @@ export function MenuForm({
       </div>
     </form>
   );
+}
+
+function readJapanese(form: HTMLFormElement) {
+  const data = new FormData(form);
+  const text = (name: string) => String(data.get(name) ?? "");
+  return { name: text("name"), purpose: text("purpose"), instructions: text("instructions") };
 }
 
 function toText(seconds: number | null | undefined): string {

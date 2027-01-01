@@ -68,21 +68,21 @@ test("1本の動画から2つのドリルを登録し、タグで探して配信
   ];
   for (const [index, drill] of drills.entries()) {
     await page.getByRole("link", { name: "この動画からドリルを追加する" }).click();
-    await page.getByLabel("メニュー名").fill(drill.name);
+    await page.getByLabel("メニュー名", { exact: true }).fill(drill.name);
     if (index === 0) {
       await page.getByRole("button", { name: "メニューを登録する" }).click();
       await expect(page.getByText("分野を1つ以上選んでください。")).toBeVisible();
     }
     for (const area of drill.areas) await page.getByRole("checkbox", { name: area }).check();
-    await page.getByLabel("目的").fill("目的の説明");
-    await page.getByLabel("やり方").fill("立つ\n投げる");
+    await page.getByLabel("目的", { exact: true }).fill("目的の説明");
+    await page.getByLabel("やり方", { exact: true }).fill("立つ\n投げる");
     for (const tag of drill.tags) await page.getByRole("checkbox", { name: tag }).check();
     if (index === 0) {
       await page.getByLabel("開始").fill("0:40");
       await page.getByLabel("終了").fill("0:15");
       await page.getByRole("button", { name: "メニューを登録する" }).click();
       await expect(page.getByText("終了は、開始より後の時間にしてください。")).toBeVisible();
-      await expect(page.getByLabel("メニュー名")).toHaveValue(drill.name);
+      await expect(page.getByLabel("メニュー名", { exact: true })).toHaveValue(drill.name);
     }
     await page.getByLabel("開始").fill(drill.start);
     await page.getByLabel("終了").fill(drill.end);
@@ -140,7 +140,7 @@ test("1本の動画から2つのドリルを登録し、タグで探して配信
   // 編集は配信済みにも反映。「使わない」にしても、配信済みの分は残る
   await page.getByRole("link", { name: drills[1]!.name }).click();
   await expect(page.getByLabel("開始")).toHaveValue("1:05");
-  await page.getByLabel("目的").fill("直した目的");
+  await page.getByLabel("目的", { exact: true }).fill("直した目的");
   await page.getByRole("button", { name: "変更を保存する" }).click();
   await expect(page.getByText("メニューを保存しました。")).toBeVisible();
   await page.getByRole("link", { name: new RegExp(drills[1]!.name) }).click();
@@ -217,10 +217,10 @@ test("InstagramとXの動画を、時間なしでも登録できる", async ({ p
     await page.getByRole("radio", { name: "自分たちの動画" }).check();
     await page.getByRole("button", { name: "動画を登録する" }).click();
     await page.getByRole("link", { name: "この動画からドリルを追加する" }).click();
-    await page.getByLabel("メニュー名").fill(`${service}の練習${key}`);
+    await page.getByLabel("メニュー名", { exact: true }).fill(`${service}の練習${key}`);
     await page.getByRole("checkbox", { name: "守備" }).check();
-    await page.getByLabel("目的").fill("目的の説明");
-    await page.getByLabel("やり方").fill("立つ");
+    await page.getByLabel("目的", { exact: true }).fill("目的の説明");
+    await page.getByLabel("やり方", { exact: true }).fill("立つ");
     await expect(
       page.getByText(`${service}の動画は、指定した時間だけを再生できません。`),
     ).toBeVisible();
@@ -288,10 +288,10 @@ test("コーチが動画とドリルを追加でき、ほかのコーチの分�
 
   const addDrill = async (target: Page, name: string) => {
     await target.getByRole("link", { name: "この動画からドリルを追加する" }).click();
-    await target.getByLabel("メニュー名").fill(name);
+    await target.getByLabel("メニュー名", { exact: true }).fill(name);
     await target.getByRole("checkbox", { name: "守備" }).check();
-    await target.getByLabel("目的").fill("目的の説明");
-    await target.getByLabel("やり方").fill("立つ");
+    await target.getByLabel("目的", { exact: true }).fill("目的の説明");
+    await target.getByLabel("やり方", { exact: true }).fill("立つ");
     await target.getByLabel("開始").fill("0:05");
     await target.getByLabel("終了").fill("0:12");
     await target.getByRole("button", { name: "メニューを登録する" }).click();
@@ -312,7 +312,7 @@ test("コーチが動画とドリルを追加でき、ほかのコーチの分�
   await page.getByLabel("分野").selectOption("守備");
   await expectNoSidewaysScroll(page);
   await menus.getByRole("link", { name: new RegExp(`甲${key}`) }).click();
-  await page.getByLabel("目的").fill("直した目的");
+  await page.getByLabel("目的", { exact: true }).fill("直した目的");
   await page.getByRole("button", { name: "変更を保存する" }).click();
   await expect(page.getByText("メニューを保存しました。")).toBeVisible();
   // 一覧へ戻っても、選んだ条件が残る
@@ -347,7 +347,7 @@ test("コーチが動画とドリルを追加でき、ほかのコーチの分�
     .click();
   await expect(other.getByText("直せるのは、追加した人と管理者だけです。")).toBeVisible();
   await expect(other.getByText("直した目的")).toBeVisible();
-  await expect(other.getByLabel("メニュー名")).toHaveCount(0);
+  await expect(other.getByLabel("メニュー名", { exact: true })).toHaveCount(0);
   if (process.env.SHOTS) await other.screenshot({ path: `${process.env.SHOTS}/lib2.png` });
   await other.goto(videoPath);
   await expect(

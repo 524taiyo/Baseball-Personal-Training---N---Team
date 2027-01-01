@@ -79,6 +79,17 @@ export const commonGuides: Guide[] = [
   },
 ];
 
+const menuEnglish = (side: "coach" | "admin"): Guide => ({
+  id: `${side}-english`,
+  title: "練習メニューを英語でも見せる",
+  note: "英語を選んだ保護者・選手に表示します。英語がないメニューは、日本語のまま表示します。",
+  steps: [
+    { text: "「メニュー」で「英語なし」と出ているメニューを開き、「英語（任意）」まで進みます。" },
+    { text: "「AIで英語の下書きを作る」を押します。メニューの文章だけをAIに送ります。" },
+    { text: "英語を読んで直し、「変更を保存する」を押します。保存するまで保護者には出ません。" },
+  ],
+});
+
 export const roleGuides: { role: Role; title: string; guides: Guide[] }[] = [
   {
     role: "guardian",
@@ -174,6 +185,7 @@ export const roleGuides: { role: Role; title: string; guides: Guide[] }[] = [
         ],
         "追加した分は、ほかのコーチも使えます。直せるのは、自分が追加した分だけです。一覧は、上の欄で追加した人や分野を選ぶと絞り込めます。",
       ),
+      menuEnglish("coach"),
       {
         id: "coach-tag",
         title: "タグを追加する・直す",
@@ -216,6 +228,7 @@ export const roleGuides: { role: Role; title: string; guides: Guide[] }[] = [
         "「この動画からドリルを追加する」を押します。",
         "名前・目的・やり方・動画の時間を入れて、登録します。",
       ]),
+      menuEnglish("admin"),
       withImages(
         "admin-coach",
         "担当コーチを追加する・外す",

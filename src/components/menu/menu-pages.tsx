@@ -32,6 +32,7 @@ export async function MenuListPage({ side, saved }: { side: Side; saved: boolean
       lines: [
         names.length > 0 ? `タグ：${names.join("、")}` : "タグなし",
         segment ? `動画：${timeLabel(segment.time) ?? "全体"}（${menu.video!.title}）` : "動画なし",
+        menu.name_en ? `英語：${menu.name_en}` : "英語なし",
       ],
       words: names,
       mine: menu.created_by === viewer.id,
@@ -135,6 +136,17 @@ export async function MenuPage({ side, menuId }: { side: Side; menuId: string })
             ))}
           </ol>
         </section>
+        {menu.name_en && (
+          <section className="card" lang="en">
+            <h2 className="font-bold">{menu.name_en}</h2>
+            <p className="mt-2">{menu.purpose_en}</p>
+            <ol className="mt-2 list-decimal space-y-2 pl-6">
+              {menu.instructions_en?.map((step, index) => (
+                <li key={index}>{step}</li>
+              ))}
+            </ol>
+          </section>
+        )}
       </div>
     );
   }

@@ -15,6 +15,17 @@ createServer(async (request, response) => {
   const [system, user] = JSON.parse(body).messages.map(({ content }) => content);
   received.push(user);
   if (user.includes("故障")) return response.writeHead(500).end();
+  if (system.includes("英語に訳す")) {
+    const { name, steps } = JSON.parse(user);
+    const answer = JSON.stringify({
+      name: `Draft ${name.match(/[0-9a-f]{6}/)?.[0] ?? ""}`,
+      purpose: "Keep the back leg steady",
+      steps: steps.map((_, index) => `Step number ${index + 1}`),
+    });
+    return response.end(
+      JSON.stringify({ choices: [{ message: { content: `\`\`\`json\n${answer}\n\`\`\`` } }] }),
+    );
+  }
   const numbers = [...system.matchAll(/^(\d+)\. (.+)$/gm)]
     .filter(([, , name]) => user.includes(name))
     .map(([, number]) => number);

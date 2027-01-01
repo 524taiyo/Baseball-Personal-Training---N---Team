@@ -601,6 +601,34 @@ describe("メニュー・動画・タグ", () => {
     expect(data!.areas).toEqual(["pitching", "fielding"]);
   });
 
+  it("メニューの英語は3つそろえて保存し、配信された保護者に見え、ほかのコーチは直せない", async () => {
+    const english = { p_name_en: "Towel", p_purpose_en: "Stay closed", p_instructions_en: ["Swing"] };
+    const half = await coach.client.rpc("save_menu", { ...newMenu(), p_name_en: "Towel" });
+    expect(half.error?.code).toBe("23514");
+    const draft = newMenu();
+    const id = (await coach.client.rpc("save_menu", { ...draft, ...english })).data!;
+    const read = async (user: TestUser) =>
+      (await user.client.from("training_menus").select("name_en, purpose_en, instructions_en").eq("id", id)).data!;
+    expect(await read(guardian)).toEqual([]);
+    await deliver(coach.client, player, 500, [id]);
+    expect(await read(guardian)).toEqual([
+      { name_en: "Towel", purpose_en: "Stay closed", instructions_en: ["Swing"] },
+    ]);
+    for (const user of [otherCoach, guardian]) {
+      const edit = await user.client
+        .from("training_menus")
+        .update({ name_en: "Changed" })
+        .eq("id", id)
+        .select("id");
+      expect(edit.data ?? []).toEqual([]);
+    }
+    // 英語を空にして保存すると、日本語だけに戻る
+    expect((await coach.client.rpc("save_menu", { ...draft, p_menu_id: id })).error).toBeNull();
+    expect(await read(guardian)).toEqual([
+      { name_en: null, purpose_en: null, instructions_en: null },
+    ]);
+  });
+
   it("課題のタグは担当コーチだけが変更でき、保護者にタグの一覧は見えない", async () => {
     const { data: tag } = await admin.from("tags").select("id").limit(1).single();
     const save = (user: TestUser, tagIds: string[]) =>
@@ -817,6 +845,20 @@ describe.each([
     expect((await use(coach.client)).data).toBe(true);
     runSql("delete from private.ai_usage");
   });
+});
+
+it("英語の下書きは、コーチと管理者だけが使え、1日の上限で止まる", async () => {
+  const use = (client: Client) => client.rpc("use_menu_translation");
+  runSql("delete from private.ai_usage");
+  for (const user of [guardian, nobody, { client: anonymous() }]) {
+    expect((await use(user.client)).error?.code).toBe(DENIED);
+  }
+  expect((await use(coach.client)).data).toBe(true);
+  expect((await use(manager.client)).data).toBe(true);
+  runSql("update private.ai_usage set translation_count = 49");
+  expect((await use(coach.client)).data).toBe(true);
+  expect((await use(manager.client)).data).toBe(false);
+  runSql("delete from private.ai_usage");
 });
 
 describe("保護者の同意", () => {

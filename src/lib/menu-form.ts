@@ -1,5 +1,6 @@
 import type { Enums } from "./database.types";
 import { AREAS_REQUIRED, parseAreas, type MenuArea } from "./menu-areas";
+import { ENGLISH_LIMITS, toLines, type MenuEnglish } from "./menu-english";
 import { parseTime, parseVideoUrl, type Segment, type VideoProvider } from "./video";
 
 export const videoSourceLabels: Record<Enums<"video_source">, string> = {
@@ -15,10 +16,22 @@ export type MenuFields = {
   purpose: string;
   instructions: string[];
   tagIds: string[];
+  english: MenuEnglish | null;
   video: { id: string; time: Segment["time"] } | null;
 };
 export type MenuErrors = Partial<
-  Record<"name" | "areas" | "purpose" | "instructions" | "start" | "end", string>
+  Record<
+    | "name"
+    | "areas"
+    | "purpose"
+    | "instructions"
+    | "name_en"
+    | "purpose_en"
+    | "instructions_en"
+    | "start"
+    | "end",
+    string
+  >
 >;
 
 export function parseMenu(form: FormData): Parsed<MenuFields, MenuErrors> {
@@ -36,15 +49,20 @@ export function parseMenu(form: FormData): Parsed<MenuFields, MenuErrors> {
   if (!purpose) errors.purpose = "目的を入力してください。";
   else if (purpose.length > 500) errors.purpose = "目的は500文字以内にしてください。";
 
-  const instructions = text("instructions")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
+  const instructions = toLines(text("instructions"));
   if (instructions.length === 0) errors.instructions = "やり方を入力してください。";
   else if (instructions.length > 20) errors.instructions = "やり方は20行以内にしてください。";
   else if (instructions.some((line) => line.length > 300)) {
     errors.instructions = "やり方は1行300文字以内にしてください。";
   }
+
+  const english = {
+    name: text("name_en"),
+    purpose: text("purpose_en"),
+    instructions: toLines(text("instructions_en")),
+  };
+  const hasEnglish = Boolean(english.name || english.purpose || english.instructions.length > 0);
+  if (hasEnglish) Object.assign(errors, validateEnglish(english));
 
   const videoId = text("video_id");
   const { time, errors: timeErrors } = parseSegmentTimes(
@@ -61,10 +79,30 @@ export function parseMenu(form: FormData): Parsed<MenuFields, MenuErrors> {
       areas: areas!,
       purpose,
       instructions,
+      english: hasEnglish ? english : null,
       tagIds: form.getAll("tags").map(String),
       video: videoId ? { id: videoId, time } : null,
     },
   };
+}
+
+/** 英語は、なくてもよい。入れるなら3つともそろえる */
+function validateEnglish({ name, purpose, instructions }: MenuEnglish): MenuErrors {
+  const { lines, line } = ENGLISH_LIMITS;
+  const errors: MenuErrors = {};
+  if (!name) errors.name_en = "英語のメニュー名も入力してください。";
+  else if (name.length > ENGLISH_LIMITS.name) {
+    errors.name_en = `英語のメニュー名は${ENGLISH_LIMITS.name}文字以内にしてください。`;
+  }
+  if (!purpose) errors.purpose_en = "英語の目的も入力してください。";
+  else if (purpose.length > ENGLISH_LIMITS.purpose) {
+    errors.purpose_en = `英語の目的は${ENGLISH_LIMITS.purpose}文字以内にしてください。`;
+  }
+  if (instructions.length === 0) errors.instructions_en = "英語のやり方も入力してください。";
+  else if (instructions.length > lines || instructions.some((text) => text.length > line)) {
+    errors.instructions_en = `英語のやり方は${lines}行以内、1行${line}文字以内にしてください。`;
+  }
+  return errors;
 }
 
 /** optional: 時間を指定して再生できないサービスでは、空のままでもよい */
