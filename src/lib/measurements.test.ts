@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { changeFromFirst, parseMeasurement, toBars, type Measurement } from "./measurements";
+import { changeFromFirst, parseMeasurement, toLines, type Measurement } from "./measurements";
 
 const records: Measurement[] = [80, 84, 85, 88, 90, 92, 95].map((speed, index) => ({
   measured_on: `2027-01-0${index + 1}`,
@@ -7,14 +7,32 @@ const records: Measurement[] = [80, 84, 85, 88, 90, 92, 95].map((speed, index) =
   weight_kg: 42,
 }));
 
-test("新しい6件を古い順に並べ、高さは0からの割合にする", () => {
-  const { bars, targetHeight } = toBars(records, "current_speed_kmh", 100);
-  expect(bars.map(({ value }) => value)).toEqual([84, 85, 88, 90, 92, 95]);
-  expect(bars.at(-1)!.height).toBe(95);
-  expect(targetHeight).toBe(100);
-  // 目標を超えたら、超えた記録をいちばん高くする
-  expect(toBars(records, "current_speed_kmh", 76).targetHeight).toBe(80);
-  expect(toBars(records, "weight_kg").bars[0]!.height).toBe(100);
+test("新しい6件を古い順に並べ、球速を上、体重を下に置く", () => {
+  const { points, targetY } = toLines(records, 100);
+  expect(points.map((point) => point.current_speed_kmh)).toEqual([84, 85, 88, 90, 92, 95]);
+  expect(targetY).toBe(100);
+  expect(points.every(({ weightY }) => weightY === 0)).toBe(true);
+  expect(points[0]!.speedY).toBe(16);
+  // 目標を超えたら、超えた記録がいちばん上になる
+  const over = toLines(records, 90);
+  expect(over.points.at(-1)!.speedY).toBe(100);
+  expect(over.targetY).toBe(over.points[3]!.speedY);
+});
+
+test("球速と体重が同じ割合で変われば、同じ傾きになる", () => {
+  const grown = [
+    { measured_on: "2027-01-01", current_speed_kmh: 80, weight_kg: 40 },
+    { measured_on: "2027-02-01", current_speed_kmh: 88, weight_kg: 44 },
+  ];
+  const [a, b] = toLines(grown, 100).points;
+  expect(b!.speedY - a!.speedY).toBeCloseTo(b!.weightY - a!.weightY, 0);
+  expect(b!.weightY).toBeGreaterThan(0);
+  expect(a!.speedY).toBeGreaterThan(b!.weightY);
+});
+
+test("1件だけでも位置が決まる", () => {
+  const { points } = toLines(records.slice(0, 1), null);
+  expect(points).toMatchObject([{ x: 50, speedY: 100, weightY: 0 }]);
 });
 
 test("最初の記録からの変化を、符号付きで出す", () => {

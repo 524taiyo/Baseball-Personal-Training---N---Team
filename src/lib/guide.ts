@@ -122,7 +122,7 @@ export const roleGuides: { role: Role; title: string; guides: Guide[] }[] = [
         note: "コーチも記録できます。同じ日にもう一度付けると、上書きします。",
         steps: [
           { text: "「練習」の下の方にある「今日の記録を付ける」を押します。" },
-          { text: "球速と体重を入れて、「記録する」を押します。棒グラフに出ます。" },
+          { text: "球速と体重を入れて、「記録する」を押します。グラフに出ます。" },
         ],
       },
       withImages("family-profile", "身長や球速を直す", [
@@ -166,7 +166,7 @@ export const roleGuides: { role: Role; title: string; guides: Guide[] }[] = [
         note: "保護者・選手も記録できます。まちがえた記録は「すべての記録を見る」から消せます。",
         steps: [
           { text: "選手の画面で「今日の記録を付ける」を押します。" },
-          { text: "球速と体重を入れて、「記録する」を押します。棒グラフに出ます。" },
+          { text: "球速と体重を入れて、「記録する」を押します。グラフに出ます。" },
         ],
       },
       withImages(

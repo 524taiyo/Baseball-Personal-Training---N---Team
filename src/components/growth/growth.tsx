@@ -1,72 +1,112 @@
+import { Fragment } from "react";
 import { DeleteRecordButton, RecordForm } from "@/components/growth/record-form";
 import { formatDate } from "@/lib/assignments";
-import { changeFromFirst, toBars, type MeasureField, type Measurement } from "@/lib/measurements";
+import { changeFromFirst, toLines, type Measurement } from "@/lib/measurements";
 import { listMeasurements } from "@/lib/queries";
 
 const shortDate = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8))}`;
 
-function BarChart({
-  records,
-  field,
-  label,
-  unit,
-  target,
-}: {
-  records: Measurement[];
-  field: MeasureField;
-  label: string;
-  unit: string;
-  target?: number | null;
-}) {
-  const { bars, targetHeight } = toBars(records, field, target);
-  const change = changeFromFirst(records, field);
+function LineChart({ records, target }: { records: Measurement[]; target: number }) {
+  const { points, targetY } = toLines(records, target);
+  const speedChange = changeFromFirst(records, "current_speed_kmh");
+  const weightChange = changeFromFirst(records, "weight_kg");
+  const line = (key: "speedY" | "weightY") =>
+    points.map((point) => `${point.x},${100 - point[key]}`).join(" ");
   return (
     <div>
-      <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 font-bold">
-        <span>
-          {label}
-          <span className="ml-1 text-sm font-normal text-slate-600">（{unit}）</span>
-        </span>
-        {change && (
-          <span className="text-sm text-slate-700">
-            最初の記録から {change} {unit}
-          </span>
-        )}
-      </h3>
-      <div className="relative mt-3">
-        {targetHeight !== null && (
-          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-28">
-            <div
-              className="absolute inset-x-0 border-t-2 border-dashed border-slate-500"
-              style={{ bottom: `${targetHeight}%` }}
-            />
-          </div>
-        )}
-        <ol aria-label={`${label}の記録`} className="relative grid grid-cols-6">
-          {bars.map(({ date, value, height }) => (
-            <li key={date} className="flex flex-col items-center">
-              <span className="sr-only">{formatDate(date)}：</span>
-              <span className="flex h-28 w-full items-end justify-center border-b border-slate-400">
-                <span
-                  className="digits w-9 rounded-t bg-brand pt-1 text-center text-base text-white"
-                  style={{ height: `${height}%` }}
-                >
-                  {value}
-                </span>
-              </span>
-              <span aria-hidden="true" className="mt-1 text-sm text-slate-600 tabular-nums">
-                {shortDate(date)}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </div>
-      {target && (
-        <p className="mt-1 flex items-center gap-2 text-sm text-slate-700">
+      <ul className="space-y-1 text-sm text-slate-700">
+        <li className="flex flex-wrap items-center gap-x-2">
+          <span aria-hidden="true" className="size-3 rounded-full bg-speed" />
+          <span className="font-bold text-slate-900">球速（km/h）</span>
+          {speedChange && <span>最初の記録から {speedChange} km/h</span>}
+        </li>
+        <li className="flex flex-wrap items-center gap-x-2">
+          <span aria-hidden="true" className="size-3 bg-weight" />
+          <span className="font-bold text-slate-900">体重（kg）</span>
+          {weightChange && <span>最初の記録から {weightChange} kg</span>}
+        </li>
+        <li className="flex items-center gap-x-2">
           <span aria-hidden="true" className="w-5 border-t-2 border-dashed border-slate-500" />
-          目標 {target} {unit}
-        </p>
-      )}
+          球速の目標 {target} km/h
+        </li>
+      </ul>
+      <ol className="sr-only" aria-label="グラフの記録">
+        {points.map(({ measured_on, current_speed_kmh, weight_kg }) => (
+          <li key={measured_on}>
+            {formatDate(measured_on)}：球速 {current_speed_kmh} km/h、体重 {weight_kg} kg
+          </li>
+        ))}
+      </ol>
+      {/* 上下の余白は、点に付ける数字の分 */}
+      <div aria-hidden="true" className="mt-2 pt-8">
+        <div className="relative h-48">
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            className="absolute inset-0 size-full overflow-visible fill-none"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          >
+            {targetY !== null && (
+              <path
+                d={`M0 ${100 - targetY}H100`}
+                className="stroke-slate-500"
+                strokeDasharray="6 4"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+            <polyline
+              points={line("speedY")}
+              className="stroke-speed"
+              vectorEffect="non-scaling-stroke"
+            />
+            <polyline
+              points={line("weightY")}
+              className="stroke-weight"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          {points.map(({ measured_on, x, speedY, weightY, current_speed_kmh, weight_kg }) => (
+            <Fragment key={measured_on}>
+              <span
+                className="absolute size-3 -translate-x-1/2 translate-y-1/2 rounded-full bg-speed ring-2 ring-white"
+                style={{ left: `${x}%`, bottom: `${speedY}%` }}
+              />
+              <span
+                className="digits absolute mb-2 -translate-x-1/2 rounded-sm bg-white px-0.5 text-base leading-tight"
+                style={{ left: `${x}%`, bottom: `${speedY}%` }}
+              >
+                {current_speed_kmh}
+              </span>
+              <span
+                className="absolute size-3 -translate-x-1/2 translate-y-1/2 bg-weight ring-2 ring-white"
+                style={{ left: `${x}%`, bottom: `${weightY}%` }}
+              />
+              <span
+                className="digits absolute mt-2 -translate-x-1/2 rounded-sm bg-white px-0.5 text-base leading-tight"
+                style={{ left: `${x}%`, top: `${100 - weightY}%` }}
+              >
+                {weight_kg}
+              </span>
+            </Fragment>
+          ))}
+        </div>
+        <div className="mt-8 flex border-t border-slate-400 pt-1">
+          {points.map(({ measured_on }) => (
+            <span
+              key={measured_on}
+              className="flex-1 text-center text-sm text-slate-600 tabular-nums"
+            >
+              {shortDate(measured_on)}
+            </span>
+          ))}
+        </div>
+      </div>
+      <p className="mt-2 text-sm text-slate-700">
+        {points.length > 1
+          ? "2本の線が同じ向きに動くほど、球速と体重が一緒に変わっています。傾きは、変化の割合です。"
+          : "別の日にもう一度記録すると、線でつながります。"}
+      </p>
     </div>
   );
 }
@@ -85,14 +125,7 @@ export async function Growth({
     <section aria-label="球速と体重の記録" className="space-y-3">
       <h2 className="text-lg font-bold">球速と体重の記録</h2>
       <div className="card space-y-6">
-        <BarChart
-          records={records}
-          field="current_speed_kmh"
-          label="球速"
-          unit="km/h"
-          target={player.target_speed_kmh}
-        />
-        <BarChart records={records} field="weight_kg" label="体重" unit="kg" />
+        <LineChart records={records} target={player.target_speed_kmh} />
         <div className="border-t border-slate-200 pt-2">
           {!player.ended_at && <RecordForm playerId={player.id} latest={latest} />}
           <details>

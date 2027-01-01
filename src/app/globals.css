@@ -7,6 +7,9 @@
   --color-brand: #12613f;
   --color-brand-dark: #0c4a2f;
   --color-brand-soft: #e1efe6;
+  /* グラフの線（色覚によらず見分けられる組み合わせ） */
+  --color-speed: #0a7d45;
+  --color-weight: #2a78d6;
   /* スコアボード（濃い緑の面と、その上の文字・数字） */
   --color-board: #0b3b27;
   --color-board-sub: #bcd6c8;

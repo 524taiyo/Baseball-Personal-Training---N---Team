@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { admin, createPlayer, createUser, dateFromToday, menuIds } from "../tests/local-supabase";
 import { expectNoSidewaysScroll, login, otherDevice } from "./helpers";
 
-test("球速と体重の棒グラフを保護者とコーチが見て、記録を付けて消せる", async ({
+test("球速と体重の折れ線グラフを保護者とコーチが見て、記録を付けて消せる", async ({
   page,
   browser,
 }) => {
@@ -26,12 +26,12 @@ test("球速と体重の棒グラフを保護者とコーチが見て、記録�
   await Promise.all([page.goto("/family"), c.goto(`/coach/players/${player}`)]);
 
   for (const target of [page, c]) {
-    const speeds = target.getByRole("list", { name: "球速の記録" }).getByRole("listitem");
+    const speeds = target.getByRole("list", { name: "グラフの記録" }).getByRole("listitem");
     await expect(speeds).toHaveCount(6);
-    await expect(speeds.last()).toContainText("90");
+    await expect(speeds.last()).toContainText("球速 90 km/h、体重 42 kg");
     await expect(target.getByText("最初の記録から +10 km/h")).toBeVisible();
     await expect(target.getByText("最初の記録から +3 kg")).toBeVisible();
-    await expect(target.getByText("目標 100 km/h")).toBeVisible();
+    await expect(target.getByText("球速の目標 100 km/h")).toBeVisible();
     await target.setViewportSize({ width: 320, height: 640 });
     await expectNoSidewaysScroll(target);
     await target.getByText("すべての記録を見る（7件）").click();
@@ -48,7 +48,7 @@ test("球速と体重の棒グラフを保護者とコーチが見て、記録�
   await page.getByLabel("体重（kg）").fill("42.5");
   await page.getByRole("button", { name: "記録する" }).click();
   await expect(page.getByText("記録しました。")).toBeVisible();
-  const speeds = page.getByRole("list", { name: "球速の記録" }).getByRole("listitem");
+  const speeds = page.getByRole("list", { name: "グラフの記録" }).getByRole("listitem");
   await expect(speeds.last()).toContainText("92.5");
   if (process.env.SHOTS) {
     await page.reload();
@@ -58,7 +58,7 @@ test("球速と体重の棒グラフを保護者とコーチが見て、記録�
   }
   await c.reload();
   await expect(
-    c.getByRole("list", { name: "球速の記録" }).getByRole("listitem").last(),
+    c.getByRole("list", { name: "グラフの記録" }).getByRole("listitem").last(),
   ).toContainText("92.5");
   await c.getByText("すべての記録を見る（7件）").click();
   await c.getByRole("button", { name: "消す", exact: true }).last().click();

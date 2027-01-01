@@ -6,23 +6,37 @@ export type MeasureField = "current_speed_kmh" | "weight_kg";
 /** グラフに出す件数。幅の狭いスマホでも、数字が重ならない数 */
 export const SHOWN_RECORDS = 6;
 
-export type Bar = { date: string; value: number; height: number };
+/** 球速の線と体重の線のあいだの、最小のすき間（%） */
+const GAP = 16;
+/** 変化が小さいときに、差を大きく見せすぎないための下限（%） */
+const MIN_RANGE = 10;
 
 /**
- * 新しい SHOWN_RECORDS 件を、古い順の棒にする。高さは0から始まる割合（%）。
- * 途中から始めると、小さな差が大きく見えてしまうため
+ * 新しい SHOWN_RECORDS 件を、1つのグラフの2本の線にする。位置は下からの割合（%）。
+ * 単位が違うので、どちらも最初の点からの変化の割合で描く。同じ割合で変われば、同じ傾きになる。
+ * 線が重ならないよう、球速を上、体重を下に置く
  */
-export function toBars(records: Measurement[], field: MeasureField, target?: number | null) {
+export function toLines(records: Measurement[], target: number | null) {
   const shown = records.slice(-SHOWN_RECORDS);
-  const max = Math.max(target ?? 0, ...shown.map((record) => record[field]));
-  const percent = (value: number) => Math.round((value / max) * 1000) / 10;
+  const first = shown[0]!;
+  const speed = (value: number) => (value / first.current_speed_kmh - 1) * 100;
+  const weight = (value: number) => (value / first.weight_kg - 1) * 100;
+  const speeds = shown.map((record) => speed(record.current_speed_kmh));
+  const weights = shown.map((record) => weight(record.weight_kg));
+  const top = Math.max(...speeds, target ? speed(target) : 0);
+  const bottom = Math.min(...weights);
+  const range = top - Math.min(...speeds) + Math.max(...weights) - bottom;
+  const scale = (100 - GAP) / Math.max(range, MIN_RANGE);
+  const round = (value: number) => Math.round(value * 10) / 10;
+  const speedY = (value: number) => round(100 - (top - value) * scale);
   return {
-    bars: shown.map((record): Bar => ({
-      date: record.measured_on,
-      value: record[field],
-      height: percent(record[field]),
+    points: shown.map((record, index) => ({
+      ...record,
+      x: round(((index + 0.5) / shown.length) * 100),
+      speedY: speedY(speeds[index]!),
+      weightY: round((weights[index]! - bottom) * scale),
     })),
-    targetHeight: target ? percent(target) : null,
+    targetY: target ? speedY(speed(target)) : null,
   };
 }
 
