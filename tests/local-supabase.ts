@@ -24,7 +24,7 @@ export const admin: Client = createClient<Database>(LOCAL_URL, LOCAL_SECRET_KEY,
 export const anonymous = (): Client =>
   createClient<Database>(LOCAL_URL, LOCAL_PUBLISHABLE_KEY, options);
 
-function must<R extends { data: unknown; error: unknown }>(result: R) {
+export function must<R extends { data: unknown; error: unknown }>(result: R) {
   if (result.error || !result.data) {
     throw new Error(`準備に失敗: ${JSON.stringify(result.error)}`);
   }

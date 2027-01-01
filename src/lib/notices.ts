@@ -43,18 +43,18 @@ export function familyNotice(
 }
 
 /** 担当コーチへ */
-export function coachNotice(event: CoachEvent, player: Player): Notice {
+export function coachNotice(event: CoachEvent, player: Player, t: Translate = japanese): Notice {
   const base = `/coach/players/${player.id}`;
   if (event.kind === "message") {
     return {
-      title: `${player.name}さんから新しい連絡があります`,
-      body: "確認してください。",
+      title: t("{name}さんから新しい連絡があります", { name: player.name }),
+      body: t("確認してください。"),
       url: `${base}/messages`,
     };
   }
   return {
-    title: `${player.name}さんの練習動画が送信されました`,
-    body: "確認して、返信してください。",
+    title: t("{name}さんの練習動画が送信されました", { name: player.name }),
+    body: t("確認して、返信してください。"),
     url: `${base}/videos/${event.menuId}`,
   };
 }

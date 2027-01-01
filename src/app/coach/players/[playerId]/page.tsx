@@ -10,6 +10,7 @@ import { IssueList } from "@/components/player/player-profile";
 import { Notice } from "@/components/ui";
 import { formatPeriod, groupAssignments, todayInTokyo } from "@/lib/assignments";
 import { canTakeOver } from "@/lib/coaches";
+import { getT } from "@/lib/i18n/server";
 import { getCoachPlayer, listAssignments, listTags, type AssignmentDetail } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
@@ -17,6 +18,7 @@ export default async function PlayerPage({
   params,
   searchParams,
 }: PageProps<"/coach/players/[playerId]">) {
+  const t = await getT();
   const viewer = await requireRole("coach");
   const player = await getCoachPlayer(viewer.id, (await params).playerId);
   if (!player) notFound();
@@ -36,7 +38,7 @@ export default async function PlayerPage({
         <CancelButton
           playerId={player.id}
           assignmentId={assignment.id}
-          period={formatPeriod(assignment)}
+          period={formatPeriod(assignment, t.lang)}
         />
       )}
     </article>
@@ -45,17 +47,19 @@ export default async function PlayerPage({
   return (
     <div className="space-y-6">
       <PlayerBoard player={player} current="" />
-      {delivered === "1" && <Notice>{player.name}さんに練習メニューを配信しました。</Notice>}
-      {canceled === "1" && <Notice>配信を取り消しました。</Notice>}
+      {delivered === "1" && (
+        <Notice>{t("{name}さんに練習メニューを配信しました。", { name: player.name })}</Notice>
+      )}
+      {canceled === "1" && <Notice>{t("配信を取り消しました。")}</Notice>}
       <EndedCard player={player} />
       {waiting && (
         <>
           <section className="card space-y-3">
-            <h2 className="font-bold">保護者の同意待ちです</h2>
+            <h2 className="font-bold">{t("保護者の同意待ちです")}</h2>
             <ol className="list-decimal space-y-1 pl-6">
-              <li>下の招待リンクを発行し、保護者に送る</li>
-              <li>保護者が登録し、説明を読んで同意する</li>
-              <li>プロフィール・課題・練習メニューを登録できるようになる</li>
+              <li>{t("下の招待リンクを発行し、保護者に送る")}</li>
+              <li>{t("保護者が登録し、説明を読んで同意する")}</li>
+              <li>{t("プロフィール・課題・練習メニューを登録できるようになる")}</li>
             </ol>
           </section>
           <Guardians player={player} />
@@ -63,28 +67,28 @@ export default async function PlayerPage({
       )}
       {!player.ended_at && !waiting && (
         <Link href={`/coach/players/${player.id}/assign`} className="btn-primary w-full text-lg">
-          練習メニューを作成する
+          {t("練習メニューを作成する")}
         </Link>
       )}
 
       {!waiting && (
         <section className="space-y-3">
-          <h2 className="text-lg font-bold">配信中のメニュー</h2>
+          <h2 className="text-lg font-bold">{t("配信中のメニュー")}</h2>
           {active.map(card)}
           {active.length === 0 && (
-            <p className="card text-slate-700">配信中のメニューはありません。</p>
+            <p className="card text-slate-700">{t("配信中のメニューはありません。")}</p>
           )}
         </section>
       )}
       {upcoming.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-bold">配信予定のメニュー</h2>
+          <h2 className="text-lg font-bold">{t("配信予定のメニュー")}</h2>
           {upcoming.map(card)}
         </section>
       )}
       {!waiting && (
         <Link href={`/coach/players/${player.id}/history`} className="btn-secondary w-full">
-          過去の配信を見る
+          {t("過去の配信を見る")}
         </Link>
       )}
 
@@ -92,7 +96,7 @@ export default async function PlayerPage({
 
       {(!waiting || player.issues.length > 0) && (
         <section className="space-y-3">
-          <h2 className="text-lg font-bold">課題</h2>
+          <h2 className="text-lg font-bold">{t("課題")}</h2>
           {waiting ? (
             <IssueList issues={player.issues} />
           ) : (

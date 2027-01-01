@@ -5,6 +5,7 @@ import {
   createPlayer,
   createUser,
   dateFromToday,
+  must,
   newToken,
   PASSWORD,
   type TestUser,
@@ -16,11 +17,30 @@ const switchTo = (page: Page, lang: "ja" | "en") =>
     .getByRole("button", { name: lang === "en" ? "Switch to English" : "日本語に切り替える" })
     .click();
 
+/** ほかの試験や見本が入れた、メニュー名などの日本語。人が書いた言葉は訳さない */
+async function writtenWords(): Promise<string[]> {
+  const [menus, tags, videos, profiles, players] = await Promise.all([
+    admin.from("training_menus").select("name, purpose, instructions"),
+    admin.from("tags").select("name"),
+    admin.from("videos").select("title"),
+    admin.from("profiles").select("display_name"),
+    admin.from("players").select("name"),
+  ]);
+  return [
+    ...menus.data!.flatMap(({ name, purpose, instructions }) => [name, purpose, ...instructions]),
+    ...tags.data!.map(({ name }) => name),
+    ...videos.data!.map(({ title }) => title),
+    ...players.data!.map(({ name }) => name),
+    ...profiles.data!.map(({ display_name }) => display_name),
+  ].sort((a, b) => b.length - a.length);
+}
+
 /** 画面の文と、読み上げ用の名前に、日本語が残っていないこと。残った文をそのまま返す */
 async function leftInJapanese(page: Page) {
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByText("Loading…")).toHaveCount(0);
-  return page.evaluate(() => {
+  const words = await writtenWords();
+  return page.evaluate((words) => {
     // 「日本語に切り替える」のボタンと、読み込みの途中に残る見えない部品は除く
     const own = '[lang="ja"], [hidden]';
     const texts: string[] = [];
@@ -37,8 +57,10 @@ async function leftInJapanese(page: Page) {
         texts.push(element.getAttribute(name) ?? "");
       }
     }
-    return texts.filter((text) => /[ぁ-んァ-ヶ一-龠]/.test(text));
-  });
+    return texts.filter((text) =>
+      /[ぁ-んァ-ヶ一-龠]/.test(words.reduce((rest, word) => rest.replaceAll(word, ""), text)),
+    );
+  }, words);
 }
 
 async function check(page: Page, url?: string) {
@@ -124,10 +146,9 @@ test("保護者は、ログインから動画の送信まで英語で使える",
   await expect(page.getByText("Only the latest and previous videos are kept.")).toBeVisible();
   await check(page);
 
-  // コーチの画面は日本語のまま。返信と連絡は、英語の通知になる
+  // 日本語を選んでいるコーチの画面は、日本語のまま。返信と連絡は、英語の通知になる
   const c = await otherDevice(browser);
   await login(c, coach);
-  await expect(c.getByRole("button", { name: "Switch to English" })).toHaveCount(0);
   await c.goto(`/coach/players/${player}/videos/${menu!.id}`);
   await c.getByLabel("最新への返信").fill("Nice");
   await c.getByRole("button", { name: "返信を送る" }).first().click();
@@ -231,15 +252,225 @@ test("招待からの登録と同意も英語でできる", async ({ page }) => 
   expect(data?.profile.language).toBe("en");
 });
 
-test("コーチを兼ねる保護者が英語を選んでも、コーチの画面は日本語のまま", async ({ page }) => {
-  const user = await createUser("Ken", ["coach", "guardian"]);
-  await createPlayer("Alex", { coach: user, guardian: user });
-  await loginInEnglish(page, user);
-  await page.goto("/coach");
-  await expect(page.getByRole("heading", { name: "担当選手", exact: true })).toBeVisible();
-  await page.goto("/coach/players/new");
-  await page.getByRole("button", { name: "選手を登録する" }).click();
-  await expect(page.getByText("氏名を入力してください。")).toBeVisible();
-  await page.getByRole("link", { name: "Parent / Player" }).click();
-  await expect(page.getByRole("heading", { name: "Alex’s practice" })).toBeVisible();
+/** 架空の選手。配信・課題・動画・連絡を1つずつ持つ */
+async function createBusyPlayer(coach: TestUser, guardian: TestUser) {
+  const key = String(Date.now());
+  const player = await createPlayer(`Alex ${key}`, { coach, guardian });
+  const video = must(
+    await admin
+      .from("videos")
+      .insert({
+        provider: "youtube",
+        external_id: key.slice(-11).padStart(11, "a"),
+        title: `Form ${key}`,
+        source: "own",
+        created_by: coach.id,
+      })
+      .select("id")
+      .single(),
+  );
+  const menu = must(
+    await admin
+      .from("training_menus")
+      .insert({
+        name: `軸足${key}`,
+        areas: ["pitching"],
+        purpose: "軸足を安定させる",
+        instructions: ["片足で立つ"],
+        name_en: `Balance ${key}`,
+        purpose_en: "Keep the back leg steady",
+        instructions_en: ["Stand on one leg"],
+        video_id: video.id,
+        start_seconds: 1,
+        end_seconds: 5,
+        created_by: coach.id,
+      })
+      .select("id")
+      .single(),
+  );
+  const tag = must(
+    await admin
+      .from("tags")
+      .insert({ name: `Hips ${key}`, created_by: coach.id })
+      .select("id")
+      .single(),
+  );
+  must(
+    await admin.from("training_menu_tags").insert({ menu_id: menu.id, tag_id: tag.id }).select(),
+  );
+  const issue = must(
+    await admin
+      .from("player_issues")
+      .insert({ player_id: player, category: "technical", description: "Opens too early" })
+      .select("id")
+      .single(),
+  );
+  must(
+    await admin.from("player_issue_tags").insert({ issue_id: issue.id, tag_id: tag.id }).select(),
+  );
+  for (const [from, canceled_at] of [
+    [0, null],
+    [10, null],
+    [-20, null],
+    [-9, new Date().toISOString()],
+  ] as const) {
+    const assignment = must(
+      await admin
+        .from("training_assignments")
+        .insert({
+          player_id: player,
+          coach_id: coach.id,
+          start_date: dateFromToday(from),
+          end_date: dateFromToday(from + 6),
+          comment: "Slowly",
+          canceled_at,
+        })
+        .select("id")
+        .single(),
+    );
+    must(
+      await admin
+        .from("training_assignment_items")
+        .insert({ assignment_id: assignment.id, menu_id: menu.id, position: 0 })
+        .select(),
+    );
+  }
+  return { key, player, menu: menu.id, video: video.id, issue: issue.id };
+}
+
+test("コーチと管理者の画面も、すべて英語で使える", async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  const [staff, guardian] = await Promise.all([
+    createUser("Ken", ["coach", "admin"]),
+    createUser("Parent", ["guardian"]),
+  ]);
+  const { key, player, menu, video, issue } = await createBusyPlayer(staff, guardian);
+  const waiting = await createPlayer(`Ben ${key}`, { coach: staff, consent: false });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await loginInEnglish(page, staff);
+
+  // 保護者が日本語で送っても、コーチには英語で届く
+  const family = await otherDevice(browser);
+  await login(family, guardian);
+  await family.goto(`/family/messages/${staff.id}?player=${player}`);
+  await family.getByLabel(/への連絡/).fill("Hello");
+  await family.getByRole("button", { name: "連絡を送る" }).click();
+  await expect(family.getByText("連絡を送りました。")).toBeVisible();
+  await family.goto("/family");
+  await family
+    .getByRole("link", { name: `軸足${key}` })
+    .first()
+    .click();
+  await family
+    .getByLabel("動画を撮る・選ぶ")
+    .setInputFiles(path.join("e2e", "fixtures", "guide.webm"));
+  await family.getByRole("button", { name: "この動画を送る" }).click();
+  await expect(family.getByText("動画を送りました。")).toBeVisible();
+  await expect
+    .poll(async () => {
+      const { data } = await admin.from("notices").select("title").eq("user_id", staff.id);
+      return data!.map(({ title }) => title).sort();
+    })
+    .toEqual([`Alex ${key} sent a practice video`, `New message from Alex ${key}`]);
+
+  const base = `/coach/players/${player}`;
+  const urls = [
+    "/coach",
+    base,
+    `${base}?delivered=1`,
+    `${base}/info`,
+    `${base}/edit`,
+    `${base}/history`,
+    `${base}/videos`,
+    `${base}/videos/${menu}`,
+    `${base}/messages`,
+    `${base}/assign?issue=${issue}`,
+    `/coach/players/${waiting}`,
+    `/coach/players/${waiting}/messages`,
+    "/coach/players/new",
+    "/admin",
+    "/admin/players/new",
+    `/admin/players/${player}`,
+    `/admin/players/${waiting}`,
+    `/admin/players/${player}/videos/${menu}`,
+    `/admin/players/${player}/messages/${staff.id}`,
+    ...["/coach", "/admin"].flatMap((side) => [
+      `${side}/menus`,
+      `${side}/menus/new`,
+      `${side}/menus/new?video=${video}`,
+      `${side}/menus/${menu}`,
+      `${side}/videos`,
+      `${side}/videos/new`,
+      `${side}/videos/${video}`,
+      `${side}/tags`,
+    ]),
+    "/guide",
+    "/notices",
+    "/notifications",
+  ];
+  for (const url of urls) {
+    await page.goto(url);
+    // 直す所を一度に見つけられるよう、最後まで続ける
+    expect.soft(await leftInJapanese(page), url).toEqual([]);
+    await expectNoSidewaysScroll(page);
+    if (process.env.SHOTS && /^\/(coach|admin)$|assign|menus$|players\/[^/]*$/.test(url)) {
+      const name = url.replace(/[^a-z]+/g, "-").slice(1, 30);
+      await page.screenshot({ path: `${process.env.SHOTS}/staff-${name}.png`, fullPage: true });
+    }
+  }
+
+  // 英語の名前でも、日本語の名前でも探せる
+  await page.goto("/coach/menus");
+  for (const word of [`balance ${key}`, `軸足${key}`]) {
+    await page.getByLabel("Search").fill(word);
+    await expect(page.getByRole("link", { name: `Balance ${key}` })).toBeVisible();
+    await expect(page.getByText(/^Showing 1 of \d+$/)).toBeVisible();
+  }
+
+  // 入力の誤りと、確認の画面
+  for (const [url, name, message] of [
+    ["/coach/players/new", "Add a player", "Enter the name."],
+    ["/coach/menus/new", "Add a drill", "Enter the drill name."],
+    ["/coach/videos/new", "Add a video", "Enter the video name."],
+    [`${base}/assign`, `Send to Alex ${key}`, "Choose at least one drill."],
+    ["/coach/tags", "Add", "Enter the tag name."],
+  ] as const) {
+    await page.goto(url);
+    await page.getByRole("button", { name, exact: true }).first().click();
+    await expect(page.getByText(message)).toBeVisible();
+    await check(page);
+  }
+  await page.goto("/coach/tags");
+  await page.getByLabel("Add a tag").fill(`Hips ${key}`);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText(`“Hips ${key}” already exists.`)).toBeVisible();
+
+  // 配信
+  await page.goto(`${base}/assign`);
+  await page.getByRole("checkbox", { name: `Balance ${key}` }).check();
+  await page.getByRole("button", { name: `Send to Alex ${key}` }).click();
+  await expect(page.getByText(/^This overlaps with your plan for/)).toBeVisible();
+  await check(page);
+  await page.getByLabel("Start date").fill(dateFromToday(20));
+  await page.getByText("2 weeks").click();
+  await page.getByRole("button", { name: `Send to Alex ${key}` }).click();
+  await expect(page.getByText(`The practice plan was sent to Alex ${key}.`)).toBeVisible();
+
+  // 返信
+  await page.goto(`${base}/videos/${menu}`);
+  await page.getByLabel("Reply to: Latest").fill("Nice");
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByText("Reply sent.")).toBeVisible();
+  await check(page);
+
+  // 招待リンク
+  await page.goto(`/coach/players/${waiting}`);
+  await page.getByRole("button", { name: "Create a parent invitation link" }).click();
+  await expect(page.getByText(/^Works once, until /)).toBeVisible();
+  await check(page);
+
+  await switchTo(page, "ja");
+  await expect(page.getByRole("button", { name: "ログアウト" })).toBeVisible();
+  await page.goto("/coach/menus");
+  await expect(page.getByRole("heading", { name: "練習メニュー" })).toBeVisible();
 });

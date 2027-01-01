@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { cancelAssignment } from "@/actions/assignments";
 import { ConfirmButton } from "@/components/confirm-button";
+import { useT } from "@/components/lang-provider";
 
 export function CancelButton({
   playerId,
@@ -13,12 +14,15 @@ export function CancelButton({
   assignmentId: string;
   period: string;
 }) {
+  const t = useT();
   const router = useRouter();
   return (
     <ConfirmButton
       label="配信を取り消す"
       title="この配信を取り消しますか？"
-      body={`${period}のメニューが、保護者・選手の画面から消えます。元に戻すことはできません。`}
+      body={t("{period}のメニューが、保護者・選手の画面から消えます。元に戻すことはできません。", {
+        period,
+      })}
       confirmLabel="取り消す"
       keepLabel="配信を続ける"
       onConfirm={async () => {

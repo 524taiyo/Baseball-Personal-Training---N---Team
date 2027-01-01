@@ -8,6 +8,8 @@ import { DeletePlayerButton } from "@/components/player/player-consent";
 import { IssueList, PlayerProfile } from "@/components/player/player-profile";
 import { DrillLinks } from "@/components/video/submissions";
 import { Chevron } from "@/components/ui";
+import { getT } from "@/lib/i18n/server";
+import { joinWords } from "@/lib/i18n/translate";
 import { playerSummary } from "@/lib/player-form";
 import { groupAssignments, todayInTokyo } from "@/lib/assignments";
 import {
@@ -21,6 +23,7 @@ import { formatDateTime } from "@/lib/submissions";
 import { requireRole } from "@/lib/viewer";
 
 export default async function AdminPlayerPage({ params }: PageProps<"/admin/players/[playerId]">) {
+  const t = await getT();
   await requireRole("admin");
   const player = await getPlayer((await params).playerId);
   if (!player) notFound();
@@ -43,21 +46,21 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
     <div className="space-y-8">
       <Board
         title={player.name}
-        back={{ href: "/admin", label: "利用者・選手" }}
-        sub={playerSummary(player)}
+        back={{ href: "/admin", label: t("利用者・選手") }}
+        sub={playerSummary(player, t)}
       />
       <section className="space-y-3">
-        <h2 className="text-lg font-bold">プロフィール</h2>
-        {player.consents.length === 0 && <p className="font-bold">保護者の同意待ちです。</p>}
+        <h2 className="text-lg font-bold">{t("プロフィール")}</h2>
+        {player.consents.length === 0 && <p className="font-bold">{t("保護者の同意待ちです。")}</p>}
         <PlayerProfile player={player} />
       </section>
       <section className="space-y-3">
-        <h2 className="text-lg font-bold">課題</h2>
+        <h2 className="text-lg font-bold">{t("課題")}</h2>
         <IssueList issues={player.issues} />
       </section>
       <section className="space-y-3">
-        <h2 className="text-lg font-bold">配信中・配信予定</h2>
-        {current.length === 0 && <p className="card text-slate-700">配信はありません。</p>}
+        <h2 className="text-lg font-bold">{t("配信中・配信予定")}</h2>
+        {current.length === 0 && <p className="card text-slate-700">{t("配信はありません。")}</p>}
         {current.map((assignment) => (
           <article key={assignment.id} className="card space-y-3">
             <AssignmentSummary assignment={assignment} today={today} />
@@ -65,7 +68,7 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
         ))}
       </section>
       <section className="space-y-3">
-        <h2 className="text-lg font-bold">提出された動画</h2>
+        <h2 className="text-lg font-bold">{t("提出された動画")}</h2>
         <DrillLinks
           submissions={await listSubmissions(player.id)}
           side="admin"
@@ -73,9 +76,9 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
         />
       </section>
       <section className="space-y-3">
-        <h2 className="text-lg font-bold">コーチとの連絡</h2>
+        <h2 className="text-lg font-bold">{t("コーチとの連絡")}</h2>
         {threads.length === 0 ? (
-          <p className="card text-slate-700">連絡はありません。</p>
+          <p className="card text-slate-700">{t("連絡はありません。")}</p>
         ) : (
           <ul className="list-card">
             {threads.map(({ coach_id, coach_name, last_at }) => (
@@ -86,7 +89,7 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
                 >
                   <span className="font-bold">{coach_name}</span>
                   <span className="flex shrink-0 items-center gap-2 text-sm text-slate-700">
-                    {formatDateTime(last_at)}
+                    {formatDateTime(last_at, t.lang)}
                     <Chevron />
                   </span>
                 </Link>
@@ -96,16 +99,16 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
         )}
       </section>
       <section className="space-y-3">
-        <h2 className="text-lg font-bold">過去の配信</h2>
+        <h2 className="text-lg font-bold">{t("過去の配信")}</h2>
         <details>
           <summary className="flex min-h-11 cursor-pointer items-center font-bold text-brand">
-            過去の配信を開く
+            {t("過去の配信を開く")}
           </summary>
           <AssignmentHistory assignments={assignments} today={today} />
         </details>
       </section>
       <section className="space-y-3">
-        <h2 className="text-lg font-bold">担当コーチ</h2>
+        <h2 className="text-lg font-bold">{t("担当コーチ")}</h2>
         <CoachEditor
           playerId={player.id}
           playerName={player.name}
@@ -114,23 +117,27 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/play
         />
       </section>
       <section className="space-y-3">
-        <h2 className="text-lg font-bold">保護者</h2>
+        <h2 className="text-lg font-bold">{t("保護者")}</h2>
         <div className="card space-y-4">
           <p>
-            {player.guardians.map(({ profile }) => profile?.display_name).join("、") ||
-              "まだ登録されていません。"}
+            {joinWords(
+              player.guardians.map(({ profile }) => profile?.display_name ?? ""),
+              t,
+            ) || t("まだ登録されていません。")}
           </p>
           <InviteButton
             target={{ kind: "guardian", playerId: player.id }}
-            label="保護者の招待リンクを発行する"
-            note={`${player.name}さんの保護者に送るリンク`}
+            label={t("保護者の招待リンクを発行する")}
+            note={t("{name}さんの保護者に送るリンク", { name: player.name })}
           />
         </div>
       </section>
       <section className="space-y-3">
-        <h2 className="text-lg font-bold">情報の削除</h2>
+        <h2 className="text-lg font-bold">{t("情報の削除")}</h2>
         <p>
-          保護者から削除を頼まれたときに使います。指導が終わっただけなら、担当コーチの「指導を終了する」を使ってください。
+          {t(
+            "保護者から削除を頼まれたときに使います。指導が終わっただけなら、担当コーチの「指導を終了する」を使ってください。",
+          )}
         </p>
         <DeletePlayerButton playerId={player.id} playerName={player.name} />
       </section>

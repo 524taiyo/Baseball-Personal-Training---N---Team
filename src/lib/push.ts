@@ -158,7 +158,9 @@ function later(task: () => Promise<void>) {
 async function getPlayer(playerId: string) {
   const { data, error } = await createAdminClient()
     .from("players")
-    .select("id, name, guardian_players (guardian_id), coach_players (coach_id)")
+    .select(
+      "id, name, guardian_players (guardian_id), coach_players (coach_id, profile:profiles (language))",
+    )
     .eq("id", playerId)
     .single();
   if (error) throw error;
@@ -197,9 +199,13 @@ export function notifyFamily(playerId: string, coach: Viewer, event: FamilyEvent
 export function notifyCoaches(playerId: string, senderId: string | undefined, event: CoachEvent) {
   later(async () => {
     const player = await getPlayer(playerId);
-    const coaches = player.coach_players
-      .map(({ coach_id }) => coach_id)
-      .filter((id) => id !== senderId && (event.kind !== "message" || id === event.coachId));
-    await send(coaches, playerId, coachNotice(event, player));
+    const coaches = player.coach_players.filter(
+      ({ coach_id: id }) => id !== senderId && (event.kind !== "message" || id === event.coachId),
+    );
+    await Promise.all(
+      coaches.map(({ coach_id, profile }) =>
+        send([coach_id], playerId, coachNotice(event, player, translateFor(profile.language))),
+      ),
+    );
   });
 }

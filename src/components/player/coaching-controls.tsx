@@ -1,9 +1,9 @@
 "use client";
 
-import { useT } from "@/components/lang-provider";
 import { endCoaching, removePlayerFiles, resumeCoaching } from "@/actions/coaching";
 import { ConfirmButton } from "@/components/confirm-button";
 import { useState, useTransition } from "react";
+import { useT } from "@/components/lang-provider";
 
 /** 押すとすぐに実行する。失敗したらその場に表示する */
 function ActionButton({
@@ -76,10 +76,11 @@ export function EndCoachingButton({
   playerId: string;
   playerName: string;
 }) {
+  const t = useT();
   return (
     <ConfirmButton
       label="指導を終了する"
-      title={`${playerName}さんの指導を終了しますか？`}
+      title={t("{name}さんの指導を終了しますか？", { name: playerName })}
       body="動画はすぐに消え、元に戻せません。プロフィール・配信・返信などは1年後に自動で消えます。1年以内なら指導を再開できます。"
       confirmLabel="終了して動画を消す"
       keepLabel="続ける"

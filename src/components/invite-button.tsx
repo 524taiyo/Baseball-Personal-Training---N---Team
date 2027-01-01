@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react";
 import { createInvitation, type InviteTarget } from "@/actions/players";
 import { inputClass } from "./ui";
+import { useT } from "@/components/lang-provider";
 
 export function InviteButton({
   target,
@@ -13,6 +14,7 @@ export function InviteButton({
   label: string;
   note: string;
 }) {
+  const t = useT();
   const [link, setLink] = useState<{ url: string; expires: string }>();
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
@@ -21,16 +23,16 @@ export function InviteButton({
   function issue() {
     startTransition(async () => {
       const result = await createInvitation(target).catch(() => ({
-        error: "リンクを発行できませんでした。もう一度お試しください。",
+        error: t("リンクを発行できませんでした。もう一度お試しください。"),
       }));
       if ("error" in result) {
-        setMessage(result.error);
+        setMessage(t(result.error));
         return;
       }
       setMessage("");
       setLink({
         url: window.location.origin + result.path,
-        expires: new Intl.DateTimeFormat("ja-JP", {
+        expires: new Intl.DateTimeFormat(t.lang === "en" ? "en-US" : "ja-JP", {
           timeZone: "Asia/Tokyo",
           month: "long",
           day: "numeric",
@@ -44,16 +46,16 @@ export function InviteButton({
   async function copy() {
     try {
       await navigator.clipboard.writeText(link!.url);
-      setMessage("リンクをコピーしました。");
+      setMessage(t("リンクをコピーしました。"));
     } catch {
-      setMessage("コピーできませんでした。リンクを長押しして選んでください。");
+      setMessage(t("コピーできませんでした。リンクを長押しして選んでください。"));
     }
   }
 
   return (
     <div className="space-y-3">
       <button type="button" className="btn-secondary" disabled={pending} onClick={issue}>
-        {pending ? "発行中…" : label}
+        {pending ? t("発行中…") : label}
       </button>
       {link && (
         <div>
@@ -68,10 +70,12 @@ export function InviteButton({
             className={inputClass}
           />
           <p className="mt-2 text-sm text-slate-700">
-            {link.expires}まで、1回だけ使えます。送る相手を間違えないよう確認してください。
+            {t("{expires}まで、1回だけ使えます。送る相手を間違えないよう確認してください。", {
+              expires: link.expires,
+            })}
           </p>
           <button type="button" className="btn-primary mt-3" onClick={copy}>
-            リンクをコピーする
+            {t("リンクをコピーする")}
           </button>
         </div>
       )}

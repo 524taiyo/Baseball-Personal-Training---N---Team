@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { MenuState } from "@/actions/menus";
 import { TextField } from "@/components/account/fields";
 import { OptionGroup, TagChips, type Tag } from "@/components/choices";
+import { useT } from "@/components/lang-provider";
 import { MenuEnglishFields } from "@/components/menu/menu-english-fields";
 import { SegmentPlayer } from "@/components/menu/segment-player";
 import { FieldError, inputClass, textareaClass } from "@/components/ui";
@@ -31,6 +32,7 @@ export function MenuForm({
   submitLabel: string;
   cancelHref: string;
 }) {
+  const t = useT();
   const { state, pending, onSubmit, failed, formRef } = useFormAction(action, {} as MenuState);
   const [videoId, setVideoId] = useState(initial?.video?.id ?? initialVideoId);
   const [startText, setStartText] = useState(toText(initial?.start_seconds));
@@ -63,10 +65,10 @@ export function MenuForm({
       />
       <div>
         <label htmlFor="purpose" className="font-bold">
-          目的
+          {t("目的")}
         </label>
         <p id="purpose-hint" className="text-sm text-slate-600">
-          「何のための練習？」として、選手に表示されます。
+          {t("「何のための練習？」として、選手に表示されます。")}
         </p>
         <textarea
           id="purpose"
@@ -81,10 +83,10 @@ export function MenuForm({
       </div>
       <div>
         <label htmlFor="instructions" className="font-bold">
-          やり方
+          {t("やり方")}
         </label>
         <p id="instructions-hint" className="text-sm text-slate-600">
-          1行に1つずつ書くと、番号が付きます。
+          {t("1行に1つずつ書くと、番号が付きます。")}
         </p>
         <textarea
           id="instructions"
@@ -104,16 +106,16 @@ export function MenuForm({
         onBusy={setDrafting}
       />
       <TagChips
-        legend="タグ（任意・複数選べます）"
+        legend={t("タグ（任意・複数選べます）")}
         tags={tags}
         defaultIds={initial?.tags.map((tag) => tag.tag_id)}
       />
 
       <fieldset className="space-y-4">
-        <legend className="font-bold">動画（任意）</legend>
+        <legend className="font-bold">{t("動画（任意）")}</legend>
         <div>
           <label htmlFor="video_id" className="text-sm font-bold">
-            使う動画
+            {t("使う動画")}
           </label>
           <select
             id="video_id"
@@ -122,7 +124,7 @@ export function MenuForm({
             onChange={(event) => setVideoId(event.target.value)}
             className={inputClass}
           >
-            <option value="">動画なし</option>
+            <option value="">{t("動画なし")}</option>
             {videos.map(({ id, title }) => (
               <option key={id} value={id}>
                 {title}
@@ -131,7 +133,7 @@ export function MenuForm({
           </select>
           {videos.length === 0 && (
             <p className="mt-2 text-sm text-slate-700">
-              動画を付けるには、先に「動画」画面でURLを登録してください。
+              {t("動画を付けるには、先に「動画」画面でURLを登録してください。")}
             </p>
           )}
         </div>
@@ -140,8 +142,10 @@ export function MenuForm({
             <input type="hidden" name="video_provider" value={video.provider} />
             {guideOnly && (
               <p className="text-sm text-slate-700">
-                {providerLabels[video.provider]}
-                の動画は、指定した時間だけを再生できません。時間を入れると「見る場面」として表示します。全体を見せるときは空のままにします。
+                {t(
+                  "{service}の動画は、指定した時間だけを再生できません。時間を入れると「見る場面」として表示します。全体を見せるときは空のままにします。",
+                  { service: providerLabels[video.provider] },
+                )}
               </p>
             )}
             <div className="grid grid-cols-2 gap-4">
@@ -168,11 +172,11 @@ export function MenuForm({
               <SegmentPlayer
                 key={`${video.id}-${startText}-${endText}`}
                 segment={segment}
-                title="確認用"
+                title={t("確認用")}
               />
             ) : (
               <p className="text-sm text-slate-700">
-                開始と終了を正しく入れると、ここで再生して確かめられます。
+                {t("開始と終了を正しく入れると、ここで再生して確かめられます。")}
               </p>
             )}
           </>
@@ -186,10 +190,10 @@ export function MenuForm({
           className="btn-primary flex-[1_0_auto]"
           disabled={pending || drafting}
         >
-          {pending ? "保存中…" : submitLabel}
+          {pending ? t("保存中…") : submitLabel}
         </button>
         <Link href={cancelHref} className="btn-secondary">
-          保存せずに戻る
+          {t("保存せずに戻る")}
         </Link>
       </div>
     </form>

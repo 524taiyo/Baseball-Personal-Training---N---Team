@@ -6,6 +6,7 @@ import { useRef, useState, useTransition, type FormEvent } from "react";
 import { deliverAssignment, type DeliverResult } from "@/actions/assignments";
 import { TagChips, type Tag } from "@/components/choices";
 import { AiSearch } from "@/components/coach/ai-search";
+import { useT } from "@/components/lang-provider";
 import { SegmentPlayer } from "@/components/menu/segment-player";
 import { FieldError, inputClass, textareaClass } from "@/components/ui";
 import { CONNECTION_FAILED } from "@/components/use-form-action";
@@ -18,6 +19,7 @@ import {
   type DraftErrors,
   type PreviousDraft,
 } from "@/lib/assignments";
+import { joinParts } from "@/lib/i18n/translate";
 import { areaLabels, areaNames, countAreas, type MenuArea } from "@/lib/menu-areas";
 import { searchMenus, type MenuFilter } from "@/lib/menu-search";
 import type { MenuSummary } from "@/lib/queries";
@@ -48,6 +50,7 @@ export function AssignForm({
   /** 自分が最後に配信した内容 */
   previous: PreviousDraft | null;
 }) {
+  const t = useT();
   const [pending, startTransition] = useTransition();
   const form = useRef<HTMLFormElement>(null);
   const [menuIds, setMenuIds] = useState<string[]>([]);
@@ -86,8 +89,10 @@ export function AssignForm({
     setErrors({});
     const left = old.length - usable.length;
     setCopied(
-      `前回の${usable.length}件を選び、コメントも入れました。開始日は${formatDate(startDate)}です。` +
-        (left > 0 ? `いま選べない${left}件は除きました。` : ""),
+      t("前回の{count}件を選び、コメントも入れました。開始日は{date}です。", {
+        count: usable.length,
+        date: formatDate(startDate, t.lang),
+      }) + (left > 0 ? t("いま選べない{left}件は除きました。", { left }) : ""),
     );
   }
 
@@ -125,7 +130,7 @@ export function AssignForm({
       className="space-y-8 [&_:focus]:scroll-mb-32"
     >
       <section className="space-y-4">
-        <h2 className="text-lg font-bold">1. メニューを選ぶ</h2>
+        <h2 className="text-lg font-bold">{t("1. メニューを選ぶ")}</h2>
         {previous && (
           <div className="space-y-2">
             <button
@@ -133,10 +138,14 @@ export function AssignForm({
               className="btn-secondary w-full"
               onClick={() => copyPrevious(previous)}
             >
-              前回と同じ内容にする
+              {t("前回と同じ内容にする")}
             </button>
             <p role="status" className="text-sm text-slate-700">
-              {copied || `前回：${previous.period}・${previous.menuIds.length}件`}
+              {copied ||
+                t("前回：{period}・{count}件", {
+                  period: formatPeriod(previous.period, t.lang),
+                  count: previous.menuIds.length,
+                })}
             </p>
           </div>
         )}
@@ -153,11 +162,11 @@ export function AssignForm({
           className="card"
         >
           <summary className="flex min-h-11 cursor-pointer items-center font-bold">
-            タグで絞り込む
+            {t("タグで絞り込む")}
           </summary>
           <div className="space-y-4 pt-2">
             <TagChips
-              legend="タグ（どれか1つでも合うもの）"
+              legend={t("タグ（どれか1つでも合うもの）")}
               tags={usefulTags}
               isChecked={(id) => filter.tagIds.includes(id)}
               onToggle={toggleTag}
@@ -166,7 +175,7 @@ export function AssignForm({
         </details>
         {areas.length > 1 ? (
           <fieldset>
-            <legend className="sr-only">分野</legend>
+            <legend className="sr-only">{t("分野")}</legend>
             <div className="flex overflow-hidden rounded-lg border border-slate-400 bg-white">
               {[null, ...areas].map((area) => (
                 <label
@@ -180,28 +189,28 @@ export function AssignForm({
                     onChange={() => setFilter({ ...filter, area })}
                     className="absolute inset-0 cursor-pointer opacity-0"
                   />
-                  {area ? areaLabels[area] : "すべて"}
+                  {t(area ? areaLabels[area] : "すべて")}
                 </label>
               ))}
             </div>
           </fieldset>
         ) : (
-          <p className="font-bold">担当の分野：{areaNames(areas)}</p>
+          <p className="font-bold">{t("担当の分野：{areas}", { areas: areaNames(areas, t) })}</p>
         )}
         <FieldError id="menu-error" message={errors.menuIds} />
         <p role="status" className="text-sm text-slate-700">
-          {found.length}件のメニューを表示中
+          {t("{count}件のメニューを表示中", { count: found.length })}
         </p>
         {found.length === 0 && (
           <div className="card space-y-3">
             <p className="font-bold">
               {menus.length === 0
-                ? "担当の分野に、使えるメニューがありません。"
-                : "条件に合うメニューがありません。"}
+                ? t("担当の分野に、使えるメニューがありません。")
+                : t("条件に合うメニューがありません。")}
             </p>
             {menus.length === 0 && (
               <Link href="/coach/menus/new" className="btn-secondary">
-                メニューを登録する
+                {t("メニューを登録する")}
               </Link>
             )}
             {menus.length > 0 && (
@@ -210,13 +219,13 @@ export function AssignForm({
                 className="btn-secondary"
                 onClick={() => setFilter({ area: null, tagIds: [] })}
               >
-                絞り込みをやめる
+                {t("絞り込みをやめる")}
               </button>
             )}
           </div>
         )}
         <fieldset aria-describedby={errors.menuIds ? "menu-error" : undefined}>
-          <legend className="sr-only">練習メニュー</legend>
+          <legend className="sr-only">{t("練習メニュー")}</legend>
           <ul className="space-y-2">
             {found.map((menu) => (
               <MenuChoice
@@ -234,10 +243,10 @@ export function AssignForm({
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-lg font-bold">2. 期間を決める</h2>
+        <h2 className="text-lg font-bold">{t("2. 期間を決める")}</h2>
         <div>
           <label htmlFor="start-date" className="font-bold">
-            開始日
+            {t("開始日")}
           </label>
           <input
             id="start-date"
@@ -256,7 +265,7 @@ export function AssignForm({
           <FieldError id="date-error" message={errors.startDate} />
         </div>
         <fieldset>
-          <legend className="font-bold">長さ</legend>
+          <legend className="font-bold">{t("長さ")}</legend>
           <div className="mt-2 grid grid-cols-2 gap-3">
             {weekOptions.map((option) => (
               <label
@@ -273,16 +282,19 @@ export function AssignForm({
                   }}
                   className="size-5 accent-brand"
                 />
-                {option}週間
+                {t(`${option}週間`)}
               </label>
             ))}
           </div>
         </fieldset>
         {isValidDate(startDate) && (
           <p>
-            配信期間：
+            {t("配信期間：")}
             <strong>
-              {formatPeriod({ start_date: startDate, end_date: endDateFor(startDate, weeks) })}
+              {formatPeriod(
+                { start_date: startDate, end_date: endDateFor(startDate, weeks) },
+                t.lang,
+              )}
             </strong>
           </p>
         )}
@@ -290,10 +302,10 @@ export function AssignForm({
 
       <section className="space-y-2">
         <h2 className="text-lg font-bold">
-          <label htmlFor="comment">3. コメントを書く（任意）</label>
+          <label htmlFor="comment">{t("3. コメントを書く（任意）")}</label>
         </h2>
         <p id="comment-hint" className="text-sm text-slate-600">
-          保護者と選手に表示されます。{COMMENT_MAX_LENGTH}文字まで。
+          {t(`保護者と選手に表示されます。${COMMENT_MAX_LENGTH}文字まで。`)}
         </p>
         <textarea
           id="comment"
@@ -314,22 +326,26 @@ export function AssignForm({
       <div className="sticky bottom-0 z-10 -mx-4 space-y-2 border-t border-slate-300 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {saveError && (
           <p role="alert" className="font-bold text-red-700">
-            {saveError}
+            {t(saveError)}
           </p>
         )}
         {menuIds.length > 0 && (
           <p className="text-sm text-slate-700">
-            {countAreas(menus.filter(({ id }) => menuIds.includes(id)))
-              .map(({ area, count }) => `${areaLabels[area]}${count}`)
-              .join("・")}
+            {joinParts(
+              countAreas(menus.filter(({ id }) => menuIds.includes(id))).map(({ area, count }) =>
+                t("{area}{count}", { area: t(areaLabels[area]), count }),
+              ),
+              t,
+            )}
           </p>
         )}
         <div className="flex items-center gap-4">
           <p role="status" className="shrink-0 text-sm font-bold">
-            <span className="digits text-3xl text-brand">{menuIds.length}</span>件を選択中
+            <span className="digits text-3xl text-brand">{menuIds.length}</span>
+            {t("件を選択中")}
           </p>
           <button type="submit" className="btn-primary min-w-0 flex-1" disabled={pending}>
-            {pending ? "配信中…" : `${playerName}さんに配信する`}
+            {pending ? t("配信中…") : t("{name}さんに配信する", { name: playerName })}
           </button>
         </div>
       </div>
@@ -348,6 +364,7 @@ function MenuChoice({
   checked: boolean;
   onToggle: () => void;
 }) {
+  const t = useT();
   const segment = menuSegment(menu);
   return (
     <li className="card has-checked:border-brand has-checked:bg-brand-soft">
@@ -362,13 +379,13 @@ function MenuChoice({
         <span>
           <span className="block font-bold">{menu.name}</span>
           <span className="mt-1 block text-sm text-slate-600">
-            {[areaNames(menu.areas), ...tagNames].join("・")}
+            {joinParts([areaNames(menu.areas, t), ...tagNames], t)}
           </span>
         </span>
       </label>
       <details className="pl-8">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-brand">
-          目的とやり方{segment && "・動画"}を見る
+          {t(segment ? "目的とやり方・動画を見る" : "目的とやり方を見る")}
         </summary>
         <div className="space-y-3">
           <p>{menu.purpose}</p>

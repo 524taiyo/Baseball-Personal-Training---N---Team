@@ -100,7 +100,7 @@ test("AIの下書きをコーチが直して保存すると、英語を選んだ
   await parent.getByRole("button", { name: "日本語に切り替える" }).click();
   await expect(parent.getByRole("heading", { name: `軸足ドリル${key}` })).toBeVisible();
 
-  // コーチの画面は日本語のまま
+  // 日本語を選んでいるコーチには、日本語の名前で出す
   await page.goto(`/coach/players/${player}`);
   await expect(page.getByText(`軸足ドリル${key}`).first()).toBeVisible();
   await expect(page.getByText(`Draft ${key}`)).toHaveCount(0);

@@ -1,4 +1,4 @@
-import type { Lang } from "./i18n/translate";
+import { japanese, type Lang, type Translate } from "./i18n/translate";
 
 export const COMMENT_MAX_LENGTH = 500;
 
@@ -93,6 +93,7 @@ export function validateDraft(
   draft: AssignmentDraft,
   existing: AssignmentLike[],
   today: string,
+  t: Translate = japanese,
 ): DraftErrors {
   const errors: DraftErrors = {};
   if (draft.menuIds.length === 0) {
@@ -108,7 +109,10 @@ export function validateDraft(
       end_date: endDateFor(draft.startDate, draft.weeks),
     });
     if (overlap) {
-      errors.startDate = `${formatPeriod(overlap)}の、自分の配信と重なっています。期間を変えるか、選手の画面で先に配信を取り消してください。`;
+      errors.startDate = t(
+        "{period}の、自分の配信と重なっています。期間を変えるか、選手の画面で先に配信を取り消してください。",
+        { period: formatPeriod(overlap, t.lang) },
+      );
     }
   }
   if (draft.comment.trim().length > COMMENT_MAX_LENGTH) {
@@ -118,7 +122,7 @@ export function validateDraft(
 }
 
 export type PreviousDraft = {
-  period: string;
+  period: Period;
   menuIds: string[];
   comment: string;
   weeks: 1 | 2;
@@ -145,7 +149,7 @@ export function previousDraft(
   if (!last) return null;
   const nextDay = new Date(Date.parse(last.end_date) + 86_400_000).toISOString().slice(0, 10);
   return {
-    period: formatPeriod(last),
+    period: { start_date: last.start_date, end_date: last.end_date },
     menuIds: last.items.map(({ menu }) => menu.id),
     comment: last.comment,
     weeks: last.end_date === endDateFor(last.start_date, 1) ? 1 : 2,

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useT } from "@/components/lang-provider";
 import { Chevron, inputClass } from "@/components/ui";
 import {
   filterLibrary,
@@ -26,6 +27,7 @@ function Pulldown({
   options: [value: string, label: string][];
   onChange: (value: string) => void;
 }) {
+  const t = useT();
   return (
     <label className="block text-sm font-bold">
       {label}
@@ -34,7 +36,7 @@ function Pulldown({
         onChange={(event) => onChange(event.target.value)}
         className={`${inputClass} mt-1! px-2! font-normal ${value ? "border-brand! bg-brand-soft!" : ""}`}
       >
-        <option value="">すべて</option>
+        <option value="">{t("すべて")}</option>
         {options.map(([id, name]) => (
           <option key={id} value={id}>
             {name}
@@ -59,6 +61,7 @@ export function LibraryList({
   /** だれが追加したかでも絞り込める */
   byOwner: boolean;
 }) {
+  const t = useT();
   const [filter, setFilter] = useState(() => remembered.get(kind) ?? NO_FILTER);
   const change = (next: LibraryFilter) => {
     remembered.set(kind, next);
@@ -77,38 +80,38 @@ export function LibraryList({
 
   return (
     <div className="space-y-3">
-      <div role="search" aria-label={`${kind}の絞り込み`} className="card">
+      <div role="search" aria-label={t("{kind}の絞り込み", { kind: t(kind) })} className="card">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <label className={`block text-sm font-bold ${byOwner ? "" : "col-span-2"}`}>
-            言葉で探す
+            {t("言葉で探す")}
             <input
               type="search"
               value={filter.text}
               onChange={(event) => set({ text: event.target.value })}
-              placeholder={kind === "動画" ? "例：ゴロ捕球" : "例：股関節"}
+              placeholder={kind === "動画" ? t("例：ゴロ捕球") : t("例：股関節")}
               className={`${inputClass} mt-1! px-2! font-normal`}
             />
           </label>
           {byOwner && (
             <Pulldown
-              label="追加した人"
+              label={t("追加した人")}
               value={filter.owner}
               options={[
-                ["mine", "自分"],
-                ["others", "ほかの人"],
+                ["mine", t("自分")],
+                ["others", t("ほかの人")],
               ]}
               onChange={(owner) => set({ owner: owner as LibraryFilter["owner"] })}
             />
           )}
           <Pulldown
-            label="分野"
+            label={t("分野")}
             value={filter.area}
-            options={areas.map((area) => [area, areaLabels[area]])}
+            options={areas.map((area) => [area, t(areaLabels[area])])}
             onChange={(area) => set({ area: area as LibraryFilter["area"] })}
           />
           {usedTags && (
             <Pulldown
-              label="タグ"
+              label={t("タグ")}
               value={filter.tagId}
               options={usedTags.map(({ id, name }) => [id, name])}
               onChange={(tagId) => set({ tagId })}
@@ -116,7 +119,7 @@ export function LibraryList({
           )}
           {kind === "動画" && (
             <Pulldown
-              label="動画のサイト"
+              label={t("動画のサイト")}
               value={filter.provider}
               options={providers}
               onChange={(provider) => set({ provider })}
@@ -127,7 +130,9 @@ export function LibraryList({
 
       <div className="flex min-h-11 items-center justify-between gap-3">
         <p role="status" className="font-bold">
-          {filtering ? `${items.length}件中 ${found.length}件を表示` : `全${items.length}件`}
+          {filtering
+            ? t("{total}件中 {count}件を表示", { total: items.length, count: found.length })
+            : t("全{count}件", { count: items.length })}
         </p>
         {filtering && (
           <button
@@ -135,15 +140,19 @@ export function LibraryList({
             onClick={() => change(NO_FILTER)}
             className="min-h-11 cursor-pointer px-2 text-sm font-bold text-brand underline"
           >
-            絞り込みをやめる
+            {t("絞り込みをやめる")}
           </button>
         )}
       </div>
 
       {found.length === 0 ? (
-        <p className="card font-bold">条件に合う{kind}がありません。</p>
+        <p className="card font-bold">{t("条件に合う{kind}がありません。", { kind: t(kind) })}</p>
       ) : (
-        <LibraryRows items={found} label={`${kind}の一覧`} showMine={byOwner} />
+        <LibraryRows
+          items={found}
+          label={t("{kind}の一覧", { kind: t(kind) })}
+          showMine={byOwner}
+        />
       )}
     </div>
   );
@@ -158,6 +167,7 @@ export function LibraryRows({
   label: string;
   showMine: boolean;
 }) {
+  const t = useT();
   return (
     <ul aria-label={label} className="list-card">
       {items.map(({ id, href, name, areas, lines, mine }) => (
@@ -168,8 +178,8 @@ export function LibraryRows({
           >
             <span className="min-w-0">
               <span className="block text-sm font-bold text-brand">
-                {areaNames(areas) || "ドリルなし"}
-                {showMine && mine && <span className="text-slate-600">・自分が追加</span>}
+                {areaNames(areas, t) || t("ドリルなし")}
+                {showMine && mine && <span className="text-slate-600">{t("・自分が追加")}</span>}
               </span>
               <span className="block text-lg leading-snug font-bold">{name}</span>
               {lines.map((line) => (

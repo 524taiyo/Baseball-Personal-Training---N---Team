@@ -1,35 +1,23 @@
 import "server-only";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { cache } from "react";
-import { en, enLong } from "@/lib/i18n/en";
+import { en, enLong, enStaff } from "@/lib/i18n/en";
 import { isLang, japanese, makeTranslate, type Lang, type Translate } from "@/lib/i18n/translate";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 
 const COOKIE = "lang";
-const english = makeTranslate("en", { ...en, ...enLong });
+const english = makeTranslate("en", { ...en, ...enStaff, ...enLong });
 export const translateFor = (lang: string): Translate => (lang === "en" ? english : japanese);
 
-/** 保護者・選手と、ログイン前の人だけが言語を選べる。コーチと管理者の画面は、まだ日本語だけ */
-export const canChooseLang = cache(async (): Promise<boolean> => {
-  const viewer = await getViewer();
-  return !viewer || viewer.roles.length === 0 || viewer.roles.includes("guardian");
-});
-
-/** この人が選んだ言語。見出しなど、どの画面にも出る部分に使う */
-export const getOwnLang = cache(async (): Promise<Lang> => {
-  if (!(await canChooseLang())) return "ja";
+/** この人が選んだ言語 */
+export const getLang = cache(async (): Promise<Lang> => {
   const chosen = (await cookies()).get(COOKIE)?.value;
   if (isLang(chosen)) return chosen;
   return (await getViewer())?.language === "en" ? "en" : "ja";
 });
 
-/** 開いている画面の言語 */
-export const getT = cache(async (): Promise<Translate> => {
-  // proxy.ts が入れる、画面の場所
-  const japaneseOnly = (await headers()).get("x-side") === "staff";
-  return translateFor(japaneseOnly ? "ja" : await getOwnLang());
-});
+export const getT = async (): Promise<Translate> => translateFor(await getLang());
 
 export async function rememberLang(lang: Lang) {
   (await cookies()).set(COOKIE, lang, {

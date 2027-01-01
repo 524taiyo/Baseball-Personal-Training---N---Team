@@ -56,8 +56,7 @@ async function GuideItem({ guide }: { guide: Guide }) {
 
 async function Step({ step, number }: { step: GuideStep; number: number }) {
   const t = await getT();
-  // 英語の画面の画像があるのは、保護者・選手の分だけ
-  const folder = t.lang === "en" && step.image?.startsWith("family-") ? "en/" : "";
+  const folder = t.lang === "en" ? "en/" : "";
   return (
     <li className="flex gap-3">
       <span aria-hidden="true" className="digits w-5 shrink-0 text-2xl text-brand">

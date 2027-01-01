@@ -28,6 +28,13 @@ export function makeTranslate(lang: Lang, dictionary: Dictionary | null): Transl
   );
 }
 
+/** 名前やタグを並べる */
+export const joinWords = (words: string[], { lang }: Translate) =>
+  words.join(lang === "en" ? ", " : "、");
+/** 短い説明を並べる */
+export const joinParts = (parts: string[], { lang }: Translate) =>
+  parts.join(lang === "en" ? " · " : "・");
+
 export const isLang = (value: unknown): value is Lang => value === "ja" || value === "en";
 
 export const japanese = makeTranslate("ja", null);

@@ -1,6 +1,6 @@
-import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { daysLeft, formatPeriod, groupAssignments, statusOf } from "@/lib/assignments";
+import { getT } from "@/lib/i18n/server";
 import type { AssignmentDetail } from "@/lib/queries";
 
 /** 誰の配信・返信・評価か。担当を外れたコーチの名前は、権限がなく出ない */
@@ -40,7 +40,9 @@ export async function AssignmentSummary({
         <CoachName profile={assignment.coach} />
       </div>
       {assignment.canceled_at && (
-        <p className="text-sm font-bold text-red-700">取り消した配信（保護者には表示されません）</p>
+        <p className="text-sm font-bold text-red-700">
+          {t("取り消した配信（保護者には表示されません）")}
+        </p>
       )}
       <ul className="list-disc space-y-1 pl-5">
         {assignment.items.map((item) => (

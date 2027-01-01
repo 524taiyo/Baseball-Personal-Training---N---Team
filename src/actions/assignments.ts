@@ -8,6 +8,7 @@ import {
   type AssignmentDraft,
   type DraftErrors,
 } from "@/lib/assignments";
+import { getT } from "@/lib/i18n/server";
 import { notifyFamily } from "@/lib/push";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/viewer";
@@ -28,7 +29,7 @@ export async function deliverAssignment(
     .eq("coach_id", viewer.id);
   if (existing.error) return { message: "配信できませんでした。もう一度お試しください。" };
 
-  const errors = validateDraft(draft, existing.data, todayInTokyo());
+  const errors = validateDraft(draft, existing.data, todayInTokyo(), await getT());
   if (Object.keys(errors).length > 0) return { errors };
 
   const { error } = await supabase.rpc("create_assignment", {

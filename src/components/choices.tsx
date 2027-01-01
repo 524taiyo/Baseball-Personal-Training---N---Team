@@ -1,7 +1,7 @@
 "use client";
 
-import { useT } from "@/components/lang-provider";
 import { FieldError } from "./ui";
+import { useT } from "@/components/lang-provider";
 
 export const optionClass =
   "flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-slate-400 bg-white px-3 font-bold has-checked:border-brand has-checked:bg-brand-soft";
@@ -25,10 +25,11 @@ export function TagChips({
   onToggle?: (id: string) => void;
   defaultIds?: string[];
 }) {
+  const t = useT();
   return (
     <fieldset>
       <legend className="font-bold">{legend}</legend>
-      {tags.length === 0 && <p className="mt-2 text-slate-700">タグはまだありません。</p>}
+      {tags.length === 0 && <p className="mt-2 text-slate-700">{t("タグはまだありません。")}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
         {tags.map(({ id, name }) => (
           <label key={id} className={chipClass}>

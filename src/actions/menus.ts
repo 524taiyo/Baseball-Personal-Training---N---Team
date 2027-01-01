@@ -9,6 +9,7 @@ import {
   type MenuErrors,
   type VideoErrors,
 } from "@/lib/menu-form";
+import { getT } from "@/lib/i18n/server";
 import type { Side } from "@/lib/library";
 import { createClient } from "@/lib/supabase/server";
 
@@ -118,7 +119,8 @@ export async function saveTag(
   const { error } = await (tagId ? tags.update({ name }).eq("id", tagId) : tags.insert({ name }))
     .select("id")
     .single();
-  if (error?.code === DUPLICATE) return { error: `「${name}」は登録済みです。` };
+  if (error?.code === DUPLICATE)
+    return { error: (await getT())("「{name}」は登録済みです。", { name }) };
   if (error) return { error: SAVE_FAILED };
   revalidatePath("/admin/tags");
   revalidatePath("/coach/tags");

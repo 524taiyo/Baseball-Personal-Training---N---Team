@@ -1,6 +1,6 @@
 import { LangProvider } from "@/components/lang-provider";
-import { en } from "@/lib/i18n/en";
-import { getOwnLang, translateFor } from "@/lib/i18n/server";
+import { en, enStaff } from "@/lib/i18n/en";
+import { getLang, translateFor } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
@@ -27,12 +27,15 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const viewer = await getViewer();
-  const lang = await getOwnLang();
+  const lang = await getLang();
   const t = translateFor(lang);
+  // 端末に送る訳は、その人が使う画面の分だけにする
+  const staff = viewer?.roles.some((role) => role !== "guardian");
+  const english = staff ? { ...en, ...enStaff } : en;
   return (
     <html lang={lang} className={digits.variable}>
       <body className="flex min-h-dvh flex-col">
-        <LangProvider lang={lang} dictionary={lang === "en" ? en : null}>
+        <LangProvider lang={lang} dictionary={lang === "en" ? english : null}>
           <Header />
           <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">{children}</main>
           {viewer && (

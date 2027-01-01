@@ -1,9 +1,9 @@
 "use client";
 
-import { useT } from "@/components/lang-provider";
 import { useEffect } from "react";
 import { deleteSubmission, markFeedbackRead, saveFeedback } from "@/actions/submissions";
 import { ConfirmButton } from "@/components/confirm-button";
+import { useT } from "@/components/lang-provider";
 import { FieldError, textareaClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 
@@ -16,11 +16,12 @@ export function FeedbackForm({
   label: string;
   feedback: string | null;
 }) {
+  const t = useT();
   const { state, pending, onSubmit, failed } = useFormAction(saveFeedback.bind(null, id), {});
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-2">
       <label htmlFor={`feedback-${id}`} className="font-bold">
-        {label}への返信
+        {t("{label}への返信", { label })}
       </label>
       <textarea
         id={`feedback-${id}`}
@@ -37,11 +38,11 @@ export function FeedbackForm({
         className={feedback ? "btn-secondary" : "btn-primary"}
         disabled={pending}
       >
-        {pending ? "送信中…" : feedback ? "返信を直して送る" : "返信を送る"}
+        {pending ? t("送信中…") : feedback ? t("返信を直して送る") : t("返信を送る")}
       </button>
       {state.savedAt && !state.error && !failed && (
         <p role="status" className="font-bold text-brand-dark">
-          返信を送りました。
+          {t("返信を送りました。")}
         </p>
       )}
     </form>
@@ -64,8 +65,8 @@ export function DeleteSubmissionButton({
       title={t("{label}の動画を消しますか？", { label })}
       body={
         hasFeedback
-          ? "元に戻すことはできません。コーチの返信は残ります。"
-          : "元に戻すことはできません。"
+          ? t("元に戻すことはできません。コーチの返信は残ります。")
+          : t("元に戻すことはできません。")
       }
       confirmLabel="消す"
       keepLabel="残す"

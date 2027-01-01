@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { VideoState } from "@/actions/menus";
 import { TextField } from "@/components/account/fields";
 import { optionClass } from "@/components/choices";
+import { useT } from "@/components/lang-provider";
 import { FieldError } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import { videoSourceLabels } from "@/lib/menu-form";
@@ -19,6 +20,7 @@ export function VideoForm({
   initial?: VideoDetail;
   submitLabel: string;
 }) {
+  const t = useT();
   const { state, pending, onSubmit, failed, formRef } = useFormAction(action, {} as VideoState);
   const [source, setSource] = useState<string | undefined>(initial?.source);
   const errors = state.errors ?? {};
@@ -42,7 +44,7 @@ export function VideoForm({
         error={errors.title}
       />
       <fieldset aria-describedby={errors.source ? "source-error" : undefined}>
-        <legend className="font-bold">動画の種類</legend>
+        <legend className="font-bold">{t("動画の種類")}</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {Object.entries(videoSourceLabels).map(([value, label]) => (
             <label key={value} className={optionClass}>
@@ -55,7 +57,7 @@ export function VideoForm({
                 data-invalid={Boolean(errors.source)}
                 className="size-5 accent-brand"
               />
-              {label}
+              {t(label)}
             </label>
           ))}
         </div>
@@ -72,17 +74,17 @@ export function VideoForm({
               aria-describedby={errors.terms ? "terms-error" : undefined}
               className="mt-0.5 size-5 shrink-0 accent-brand"
             />
-            指導で使ってよい動画か、利用条件を確認した
+            {t("指導で使ってよい動画か、利用条件を確認した")}
           </label>
           <p className="text-sm text-slate-700">
-            投稿した人が削除や設定変更をすると、突然見られなくなることがあります。
+            {t("投稿した人が削除や設定変更をすると、突然見られなくなることがあります。")}
           </p>
           <FieldError id="terms-error" message={errors.terms} />
         </div>
       )}
       <FieldError id="form-error" message={failed ?? state.message} />
       <button type="submit" className="btn-primary w-full" disabled={pending}>
-        {pending ? "保存中…" : submitLabel}
+        {pending ? t("保存中…") : submitLabel}
       </button>
     </form>
   );

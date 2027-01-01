@@ -1,13 +1,14 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { validateAccount, validatePassword } from "../account-form";
-import { daysLeft, formatDate, formatPeriod } from "../assignments";
+import { daysLeft, formatDate, formatPeriod, validateDraft } from "../assignments";
 import { PLAYER_CONSENT_VERSION, playerConsentText } from "../consent";
 import { commonGuides, roleGuides } from "../guide";
 import { parseMeasurement } from "../measurements";
 import { areaLabels, areaNames } from "../menu-areas";
+import { parseMenu, parseVideo, validateTagName, videoSourceLabels } from "../menu-form";
 import { validateMessage } from "../messages";
-import { familyNotice } from "../notices";
+import { coachNotice, familyNotice } from "../notices";
 import {
   batsLabels,
   categoryLabels,
@@ -18,10 +19,11 @@ import {
   throwsLabels,
 } from "../player-form";
 import { formatDateTime, validateChoice, validateDuration, validateFile } from "../submissions";
-import { en, enLong } from "./en";
+import { en, enLong, enStaff } from "./en";
 import { japanese, makeTranslate } from "./translate";
 
-const t = makeTranslate("en", en);
+const all = { ...en, ...enStaff, ...enLong };
+const t = makeTranslate("en", all);
 const isJapanese = (text: string) => /[ぁ-んァ-ヶ一-龠]/.test(text);
 
 test("画面に書いた文は、すべて英語がある", () => {
@@ -33,7 +35,7 @@ test("画面に書いた文は、すべて英語がある", () => {
       // t(a ? "…" : "…") の中の文も調べる
       .flatMap(([, inside]) => [...inside!.matchAll(/"((?:[^"\\]|\\.)*)"/g)])
       .map(([, text]) => text!)
-      .filter((text) => isJapanese(text) && !Object.hasOwn(en, text))
+      .filter((text) => isJapanese(text) && !Object.hasOwn(all, text))
       .map((text) => `${file}: ${text}`),
   );
   expect(missing).toEqual([]);
@@ -41,7 +43,7 @@ test("画面に書いた文は、すべて英語がある", () => {
 
 test("差し込む言葉と数字が、日本語と英語でそろっている", () => {
   const names = (text: string) => [...new Set(text.match(/\{\w+\}/g))].sort();
-  for (const [ja, english] of Object.entries({ ...en, ...enLong })) {
+  for (const [ja, english] of Object.entries(all)) {
     expect(names(english), ja).toEqual(names(ja));
     expect(isJapanese(english), ja).toBe(false);
   }
@@ -81,6 +83,26 @@ test("入力の誤りの案内と、選ぶ言葉は、すべて英語になる",
     ...[areaLabels, throwsLabels, batsLabels, categoryLabels].flatMap(Object.values),
     ...POSITIONS,
   ];
+  const draft = { menuIds: [], startDate: "", weeks: 1, comment: "あ".repeat(501) } as const;
+  const period = { start_date: "2027-01-01", end_date: "2027-01-07", canceled_at: null };
+  messages.push(
+    ...Object.values(validateDraft({ ...draft, menuIds: [] }, [], "2027-01-02", t)),
+    ...["2027-01-01", "2027-01-02"].flatMap((startDate) =>
+      Object.values(validateDraft({ ...draft, menuIds: [], startDate }, [period], "2027-01-02", t)),
+    ),
+    ...[
+      {},
+      { name: "あ", name_en: "a", start: "1", video_id: "v", video_provider: "youtube" },
+      { name_en: "a".repeat(999), purpose_en: "a".repeat(9999), instructions_en: "a".repeat(999) },
+      { name: "あ".repeat(101), purpose: "あ".repeat(501), instructions: "あ".repeat(301) },
+      { instructions: "あ\n".repeat(21), start: "0:20", end: "0:10", video_id: "v" },
+    ].flatMap((values) => Object.values(parseMenu(form(values as Record<string, string>)).errors!)),
+    ...Object.values(parseVideo(form({})).errors!),
+    ...Object.values(parseVideo(form({ title: "あ".repeat(101), source: "other" })).errors!),
+    validateTagName(""),
+    validateTagName("あ".repeat(31)),
+    ...Object.values(videoSourceLabels),
+  );
   const left = messages.map((text) => t(text ?? "文がない")).filter(isJapanese);
   expect(left).toEqual([]);
 });
@@ -121,14 +143,29 @@ test("英語を選んだ人への通知は、英語の文になる", () => {
   );
 });
 
-test("保護者・選手の使い方と同意の説明は、すべて英語がある", () => {
-  const guides = [...commonGuides, ...roleGuides.find(({ role }) => role === "guardian")!.guides];
+test("英語を選んだコーチへの通知は、英語の文になる", () => {
+  const player = { id: "p", name: "見本 太郎" };
+  expect(coachNotice({ kind: "video", menuId: "m" }, player, t)).toMatchObject({
+    title: "見本 太郎 sent a practice video",
+    body: "Please review it and reply.",
+  });
+  expect(coachNotice({ kind: "message", coachId: "c" }, player, t).title).toBe(
+    "New message from 見本 太郎",
+  );
+});
+
+test("保護者・選手の端末に送る訳に、コーチと管理者だけの文を混ぜない", () => {
+  expect(Object.keys(enStaff).filter((text) => Object.hasOwn(en, text))).toEqual([]);
+});
+
+test("使い方と同意の説明は、すべて英語がある", () => {
+  const guides = [...commonGuides, ...roleGuides.flatMap(({ guides }) => guides)];
   const texts = guides.flatMap(({ title, note, steps }) => [
     title,
     ...(note ? [note] : []),
     ...steps.map(({ text }) => text),
   ]);
-  expect(texts.filter((text) => !Object.hasOwn({ ...en, ...enLong }, text))).toEqual([]);
+  expect(texts.filter((text) => !Object.hasOwn(all, text))).toEqual([]);
 
   const consent = playerConsentText(PLAYER_CONSENT_VERSION, "en");
   expect(consent).toHaveLength(playerConsentText(PLAYER_CONSENT_VERSION).length);

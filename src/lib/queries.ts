@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 // 見える範囲はRLSで決まる。ただし管理者を兼ねる人には全選手が見えるため、
 // コーチ・保護者の画面では担当・自分の子への絞り込みも行う。
 
-/** メニューを、開いている画面の言語にする。コーチと管理者の画面では、いつも日本語 */
+/** メニューを、選んだ言語にする */
 async function inChosenLang<T extends { menu: Parameters<typeof localizeMenu>[0] | null }>(
   row: T,
 ): Promise<T> {
@@ -99,19 +99,18 @@ export async function listAssignments(playerId: string) {
     .eq("player_id", playerId)
     .order("position", { referencedTable: "training_assignment_items" });
   if (error) throw error;
-  return data;
+  return Promise.all(
+    data.map(async (assignment) => ({
+      ...assignment,
+      items: await Promise.all(assignment.items.map(inChosenLang)),
+    })),
+  );
 }
 export type AssignmentDetail = Awaited<ReturnType<typeof listAssignments>>[number];
 
 /** 保護者向け。取り消した配信は、管理者を兼ねる人にも見せない */
 export async function listFamilyAssignments(playerId: string) {
-  const assignments = (await listAssignments(playerId)).filter(({ canceled_at }) => !canceled_at);
-  return Promise.all(
-    assignments.map(async (assignment) => ({
-      ...assignment,
-      items: await Promise.all(assignment.items.map(inChosenLang)),
-    })),
-  );
+  return (await listAssignments(playerId)).filter((assignment) => !assignment.canceled_at);
 }
 
 export async function getFamilyItem(guardianId: string, itemId: string) {
@@ -193,7 +192,7 @@ export async function listTagsWithUsage() {
 
 const VIDEO = `
   id, provider, external_id, title, source, created_by,
-  menus:training_menus (id, name, areas, start_seconds, end_seconds, archived_at, created_by)
+  menus:training_menus (id, name, name_en, areas, start_seconds, end_seconds, archived_at, created_by)
 ` as const;
 
 export async function listVideos() {
@@ -268,7 +267,7 @@ export async function listUnreviewed(coachId: string) {
     .from("video_submissions")
     .select(
       `id, menu_id, created_at,
-       menu:training_menus (name),
+       menu:training_menus (name, name_en),
        player:players!inner (id, name, coach_players!inner (coach_id))`,
     )
     .eq("player.coach_players.coach_id", coachId)
@@ -276,7 +275,7 @@ export async function listUnreviewed(coachId: string) {
     .not("storage_path", "is", null)
     .order("created_at");
   if (error) throw error;
-  return data;
+  return Promise.all(data.map(inChosenLang));
 }
 
 /** 指導を終えた選手の動画ファイルが、消し切れずに残っているか */

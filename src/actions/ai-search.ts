@@ -9,7 +9,6 @@ import { getViewer } from "@/lib/viewer";
 
 const MAX_TOKENS = 200;
 const TIMEOUT_MS = 15_000;
-const MANUAL = "下のタグから選んで探せます。";
 
 export type TagSuggestion = { tagIds?: string[]; message?: string };
 
@@ -33,18 +32,23 @@ export async function suggestTags(input: string): Promise<TagSuggestion> {
     const allowed = await supabase.rpc("use_ai_search");
     if (allowed.error) throw new Error(`上限の確認に失敗: ${allowed.error.code}`);
     if (!allowed.data) {
-      return { message: `AIは1日の上限まで使いました。明日また使えます。${MANUAL}` };
+      return {
+        message: "AIは1日の上限まで使いました。明日また使えます。下のタグから選んで探せます。",
+      };
     }
     const tagIds = parseTagIds(
       await askModel(buildMessages(maskNames(text, names), tags), MAX_TOKENS, TIMEOUT_MS),
       tags,
     );
     if (!tagIds) throw new Error("AIの答えを読み取れない");
-    if (tagIds.length === 0) return { message: `合うタグが見つかりませんでした。${MANUAL}` };
+    if (tagIds.length === 0)
+      return { message: "合うタグが見つかりませんでした。下のタグから選んで探せます。" };
     return { tagIds };
   } catch (error) {
     // 課題の文章やAIの答えは記録に残さない
     console.error("AI検索に失敗", error instanceof Error ? error.message : "不明");
-    return { message: `AIで探せませんでした。少し待ってからもう一度押すか、${MANUAL}` };
+    return {
+      message: "AIで探せませんでした。少し待ってからもう一度押すか、下のタグから選んで探せます。",
+    };
   }
 }

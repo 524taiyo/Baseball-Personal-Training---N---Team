@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { JapaneseOnly } from "@/components/japanese-only";
 import { SideNav } from "@/components/side-nav";
 import { requireRole } from "@/lib/viewer";
 
@@ -7,9 +6,9 @@ import { requireRole } from "@/lib/viewer";
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   await requireRole("admin");
   return (
-    <JapaneseOnly>
+    <>
       <SideNav side="admin" />
       <div className="pt-6">{children}</div>
-    </JapaneseOnly>
+    </>
   );
 }

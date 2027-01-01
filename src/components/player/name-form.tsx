@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { PlayerState } from "@/actions/players";
 import { TextField } from "@/components/account/fields";
 import { OptionGroup } from "@/components/choices";
+import { useT } from "@/components/lang-provider";
 import { FieldError, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import { areaLabels } from "@/lib/menu-areas";
@@ -23,11 +24,12 @@ export function NameForm({
   submitLabel: string;
   cancelHref: string;
 }) {
+  const t = useT();
   const { state, pending, onSubmit, formRef, failed } = useFormAction(action, {} as PlayerState);
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-6">
       <p className="text-slate-700">
-        登録できるのは名前だけです。身長・球速・怪我などは、保護者が同意した後に入力します。
+        {t("登録できるのは名前だけです。身長・球速・怪我などは、保護者が同意した後に入力します。")}
       </p>
       <TextField
         name="name"
@@ -39,7 +41,7 @@ export function NameForm({
       {coaches && (
         <div>
           <label htmlFor="coach_id" className="font-bold">
-            担当コーチ
+            {t("担当コーチ")}
           </label>
           <select id="coach_id" name="coach_id" className={inputClass}>
             {coaches.map(({ id, display_name }) => (
@@ -62,10 +64,10 @@ export function NameForm({
       <FieldError id="form-error" message={failed ?? state.message} />
       <div className="flex flex-wrap gap-3">
         <button type="submit" className="btn-primary flex-[1_0_auto]" disabled={pending}>
-          {pending ? "保存中…" : submitLabel}
+          {pending ? t("保存中…") : submitLabel}
         </button>
         <Link href={cancelHref} className="btn-secondary">
-          保存せずに戻る
+          {t("保存せずに戻る")}
         </Link>
       </div>
     </form>

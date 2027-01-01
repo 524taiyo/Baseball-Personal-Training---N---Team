@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import { Board } from "@/components/board";
 import { Submissions } from "@/components/video/submissions";
 import { canTakeOver } from "@/lib/coaches";
+import { getT } from "@/lib/i18n/server";
 import { getCoachPlayer, listDrillSubmissions, listUnreviewed } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
 export default async function CoachDrillVideosPage({
   params,
 }: PageProps<"/coach/players/[playerId]/videos/[menuId]">) {
+  const t = await getT();
   const viewer = await requireRole("coach");
   const { playerId, menuId } = await params;
   const player = await getCoachPlayer(viewer.id, playerId);
@@ -22,7 +24,7 @@ export default async function CoachDrillVideosPage({
   return (
     <div className="space-y-6">
       <Board
-        title={submissions[0]!.menu?.name ?? "動画"}
+        title={submissions[0]!.menu?.name ?? t("動画")}
         back={{ href: `/coach/players/${player.id}/videos`, label: player.name }}
       />
       <Submissions
@@ -37,7 +39,7 @@ export default async function CoachDrillVideosPage({
           href={`/coach/players/${next.player.id}/videos/${next.menu_id}`}
           className="btn-secondary w-full"
         >
-          次の未確認の動画を見る
+          {t("次の未確認の動画を見る")}
         </Link>
       )}
     </div>

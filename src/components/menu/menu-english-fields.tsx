@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { draftMenuEnglish } from "@/actions/menu-english";
 import { TextField } from "@/components/account/fields";
+import { useT } from "@/components/lang-provider";
 import { FieldError, textareaClass } from "@/components/ui";
 import { CONNECTION_FAILED } from "@/components/use-form-action";
 import type { MenuEnglishText } from "@/lib/menu-english";
@@ -23,6 +24,7 @@ export function MenuEnglishFields({
   /** 下書きの途中で保存されないようにする */
   onBusy: (busy: boolean) => void;
 }) {
+  const t = useT();
   const [english, setEnglish] = useState<MenuEnglishText>({
     name: initial?.name_en ?? "",
     purpose: initial?.purpose_en ?? "",
@@ -55,25 +57,31 @@ export function MenuEnglishFields({
 
   return (
     <fieldset className="card space-y-4">
-      <legend className="sr-only">英語（任意）</legend>
+      <legend className="sr-only">{t("英語（任意）")}</legend>
       <div>
         <p aria-hidden="true" className="font-bold">
-          英語（任意）
+          {t("英語（任意）")}
         </p>
         <p className="text-sm text-slate-600">
-          英語を選んだ保護者・選手に表示します。空のままなら、日本語で表示します。日本語を直したときは、英語も直してください。
+          {t(
+            "英語を選んだ保護者・選手に表示します。空のままなら、日本語で表示します。日本語を直したときは、英語も直してください。",
+          )}
         </p>
       </div>
       <div className="space-y-2">
         <button type="button" className="btn-secondary w-full" disabled={pending} onClick={draft}>
-          {pending ? "英語にしています…" : filled ? "AIで英語を作り直す" : "AIで英語の下書きを作る"}
+          {pending
+            ? t("英語にしています…")
+            : filled
+              ? t("AIで英語を作り直す")
+              : t("AIで英語の下書きを作る")}
         </button>
         <p className="text-sm text-slate-600">
-          メニューの文章を外部のAIに送ります。選手の名前は書かないでください。
+          {t("メニューの文章を外部のAIに送ります。選手の名前は書かないでください。")}
         </p>
         <FieldError id="english-error" message={message} />
         <p role="status" className="font-bold text-brand-dark empty:hidden">
-          {drafted ? "下書きを入れました。読んで直してから、保存してください。" : ""}
+          {drafted ? t("下書きを入れました。読んで直してから、保存してください。") : ""}
         </p>
       </div>
       <TextField
@@ -88,8 +96,8 @@ export function MenuEnglishFields({
       />
       {(
         [
-          ["purpose", "英語の目的", 3],
-          ["instructions", "英語のやり方（1行に1つずつ）", 6],
+          ["purpose", t("英語の目的"), 3],
+          ["instructions", t("英語のやり方（1行に1つずつ）"), 6],
         ] as const
       ).map(([key, label, rows]) => (
         <div key={key}>

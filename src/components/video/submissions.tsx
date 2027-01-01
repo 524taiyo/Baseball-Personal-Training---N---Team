@@ -1,7 +1,7 @@
-import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { CoachName } from "@/components/player/assignment-summary";
 import { Chevron } from "@/components/ui";
+import { getT } from "@/lib/i18n/server";
 import type { Submission } from "@/lib/queries";
 import { formatDateTime, groupByMenu, isUnread, isUnreviewed } from "@/lib/submissions";
 import { DeleteSubmissionButton, FeedbackForm, MarkRead } from "./feedback-form";
@@ -136,7 +136,7 @@ export async function DrillLinks({
                         ? t("確認済み")
                         : side === "family"
                           ? t("返信待ち")
-                          : `未確認${waiting}件`}
+                          : t("未確認{waiting}件", { waiting })}
                   </span>
                 </span>
                 <span className="text-sm text-slate-600">

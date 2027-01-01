@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { transcribeVoice } from "@/actions/voice";
+import { useT } from "@/components/lang-provider";
 import { FieldError } from "@/components/ui";
 import { encodeWav, isSilent, VOICE_MAX_SECONDS, VOICE_SAMPLE_RATE } from "@/lib/voice";
 
@@ -9,6 +10,7 @@ type State = "idle" | "starting" | "recording" | "converting";
 
 /** 話した内容を文字にして渡す。録音は30秒まで */
 export function VoiceInput({ onText }: { onText: (text: string) => void }) {
+  const t = useT();
   const [state, setState] = useState<State>("idle");
   const [left, setLeft] = useState(VOICE_MAX_SECONDS);
   const [message, setMessage] = useState("");
@@ -69,7 +71,7 @@ export function VoiceInput({ onText }: { onText: (text: string) => void }) {
     try {
       const samples = await readSamples(recorded);
       if (!samples || isSilent(samples)) {
-        setMessage("声を録音できませんでした。マイクに近づいて、もう一度話してください。");
+        setMessage(t("声を録音できませんでした。マイクに近づいて、もう一度話してください。"));
         return;
       }
       const form = new FormData();
@@ -79,7 +81,7 @@ export function VoiceInput({ onText }: { onText: (text: string) => void }) {
       if (result.text) onText(result.text);
       setMessage(result.message ?? "");
     } catch {
-      setMessage("文字にできませんでした。電波を確かめるか、文字で入力してください。");
+      setMessage(t("文字にできませんでした。電波を確かめるか、文字で入力してください。"));
     } finally {
       setState("idle");
     }
@@ -97,21 +99,23 @@ export function VoiceInput({ onText }: { onText: (text: string) => void }) {
       >
         {
           {
-            idle: "話して入力",
-            starting: "マイクを準備しています…",
-            recording: "止める",
-            converting: "文字にしています…",
+            idle: t("話して入力"),
+            starting: t("マイクを準備しています…"),
+            recording: t("止める"),
+            converting: t("文字にしています…"),
           }[state]
         }
       </button>
       {recording && (
         <p className="font-bold text-red-700">
-          <span role="status">録音しています。</span>残り{left}秒
+          <span role="status">{t("録音しています。")}</span>
+          {t("残り{left}秒", { left })}
         </p>
       )}
       <p id="voice-note" className="text-sm text-slate-700">
-        声をそのまま外部のAIへ送ります。
-        <strong>選手や保護者の名前を言わないでください。</strong>1回{VOICE_MAX_SECONDS}秒まで。
+        {t("声をそのまま外部のAIへ送ります。")}
+        <strong>{t("選手や保護者の名前を言わないでください。")}</strong>
+        {t(`1回${VOICE_MAX_SECONDS}秒まで。`)}
       </p>
       <FieldError id="voice-error" message={message} />
     </div>

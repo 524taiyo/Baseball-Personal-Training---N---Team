@@ -1,6 +1,7 @@
 "use server";
 
 import { callCloudflare } from "@/lib/cloudflare";
+import { getLang } from "@/lib/i18n/server";
 import { listTags } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
@@ -21,7 +22,7 @@ export async function transcribeVoice(form: FormData): Promise<Transcription> {
     if (!bytes || !isVoiceWav(bytes)) {
       return { message: "音声を読み取れませんでした。もう一度話してください。" };
     }
-    const [tags, supabase] = await Promise.all([listTags(), createClient()]);
+    const [tags, supabase, lang] = await Promise.all([listTags(), createClient(), getLang()]);
     const allowed = await supabase.rpc("use_voice_input");
     if (allowed.error) throw new Error(`上限の確認に失敗: ${allowed.error.code}`);
     if (!allowed.data) {
@@ -31,11 +32,12 @@ export async function transcribeVoice(form: FormData): Promise<Transcription> {
       `run/${MODEL}`,
       {
         audio: Buffer.from(bytes).toString("base64"),
-        language: "ja",
+        // 選んだ言語で話しているものとして聞き取る
+        language: lang,
         // 声のない部分を除き、話していない文が作られるのを防ぐ
         vad_filter: true,
         // 野球の言葉を正しい表記にしやすくする
-        initial_prompt: `野球の指導で、選手の課題を話しています。${tags.map(({ name }) => name).join("、")}。`,
+        initial_prompt: `${lang === "en" ? "A baseball coach is describing what a player needs to work on." : "野球の指導で、選手の課題を話しています。"}${tags.map(({ name }) => name).join("、")}。`,
       },
       TIMEOUT_MS,
     )) as { result?: { text?: unknown } };

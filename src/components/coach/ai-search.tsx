@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { suggestTags } from "@/actions/ai-search";
 import { VoiceInput } from "@/components/coach/voice-input";
+import { useT } from "@/components/lang-provider";
 import { FieldError, textareaClass } from "@/components/ui";
 import { AI_TEXT_MAX_LENGTH } from "@/lib/ai-search";
 import { appendText } from "@/lib/voice";
@@ -15,6 +16,7 @@ export function AiSearch({
   issues: string[];
   onFound: (tagIds: string[]) => void;
 }) {
+  const t = useT();
   const [text, setText] = useState("");
   const [message, setMessage] = useState("");
   const [found, setFound] = useState(0);
@@ -27,7 +29,7 @@ export function AiSearch({
     startTransition(async () => {
       const result = await suggestTags(text).catch(() => ({
         tagIds: undefined,
-        message: "AIで探せませんでした。電波を確かめるか、下のタグから選んで探してください。",
+        message: t("AIで探せませんでした。電波を確かめるか、下のタグから選んで探してください。"),
       }));
       setMessage(result.message ?? "");
       if (!result.tagIds) return;
@@ -39,21 +41,21 @@ export function AiSearch({
   return (
     <details className="card">
       <summary className="flex min-h-11 cursor-pointer items-center font-bold">
-        課題の文章や声で探す
+        {t("課題の文章や声で探す")}
       </summary>
       <div className="space-y-3 pt-2">
         <div>
           <label htmlFor="ai-text" className="font-bold">
-            課題からAIで探す
+            {t("課題からAIで探す")}
           </label>
           <p id="ai-note" className="mt-1 text-sm text-slate-700">
-            課題の文章を外部のAIへ送ります。登録済みの名前は自動で伏せますが、
-            <strong>愛称や学校名など、個人が分かることは書かないでください。</strong>
+            {t("課題の文章を外部のAIへ送ります。登録済みの名前は自動で伏せますが、")}
+            <strong>{t("愛称や学校名など、個人が分かることは書かないでください。")}</strong>
           </p>
         </div>
         {issues.length > 0 && (
           <div>
-            <p className="text-sm font-bold">登録済みの課題を使う</p>
+            <p className="text-sm font-bold">{t("登録済みの課題を使う")}</p>
             <ul className="mt-1 flex flex-wrap gap-2">
               {issues.map((issue, index) => (
                 <li key={index}>
@@ -74,7 +76,7 @@ export function AiSearch({
           rows={2}
           value={text}
           maxLength={AI_TEXT_MAX_LENGTH}
-          placeholder="例：投げるときに体が早く開いてしまう"
+          placeholder={t("例：投げるときに体が早く開いてしまう")}
           onChange={(event) => setText(event.target.value)}
           aria-invalid={Boolean(message)}
           aria-describedby={message ? "ai-note ai-error" : "ai-note"}
@@ -83,11 +85,11 @@ export function AiSearch({
         <FieldError id="ai-error" message={message} />
         <VoiceInput onText={(spoken) => setText((current) => appendText(current, spoken))} />
         <button type="button" className="btn-primary w-full" disabled={pending} onClick={search}>
-          {pending ? "探しています…" : "AIで探す"}
+          {pending ? t("探しています…") : t("AIで探す")}
         </button>
         {found > 0 && (
           <p role="status" className="font-bold text-brand-dark">
-            AIがタグを{found}件選びました。合わないタグは下で外せます。
+            {t("AIがタグを{found}件選びました。合わないタグは下で外せます。", { found })}
           </p>
         )}
       </div>

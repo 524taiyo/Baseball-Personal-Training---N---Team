@@ -4,8 +4,10 @@ import Link from "next/link";
 import { deleteIssue, saveIssue } from "@/actions/players";
 import { TagChips, type Tag } from "@/components/choices";
 import { ConfirmButton } from "@/components/confirm-button";
+import { useT } from "@/components/lang-provider";
 import { FieldError, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
+import { joinWords } from "@/lib/i18n/translate";
 import { categoryLabels } from "@/lib/player-form";
 import type { PlayerDetail } from "@/lib/queries";
 
@@ -20,10 +22,11 @@ export function IssueEditor({
   issues: Issue[];
   tags: Tag[];
 }) {
+  const t = useT();
   return (
     <div className="card space-y-4">
       <p className="text-sm text-slate-600">
-        保護者と選手にも表示されます（タグはコーチと管理者だけに表示）。
+        {t("保護者と選手にも表示されます（タグはコーチと管理者だけに表示）。")}
       </p>
       {issues.length > 0 && (
         <ul className="divide-y divide-slate-200">
@@ -33,33 +36,40 @@ export function IssueEditor({
               <li key={issue.id} className="space-y-2 py-3">
                 <p>
                   <span className="block text-sm text-slate-600">
-                    {categoryLabels[issue.category]}
+                    {t(categoryLabels[issue.category])}
                   </span>
                   {issue.description}
                 </p>
                 {names.length > 0 && (
                   <>
                     <p className="text-sm text-slate-700">
-                      タグ：{names.map(({ name }) => name).join("、")}
+                      {t("タグ：{list}", {
+                        list: joinWords(
+                          names.map(({ name }) => name),
+                          t,
+                        ),
+                      })}
                     </p>
                     <Link
                       href={`/coach/players/${playerId}/assign?issue=${issue.id}`}
                       className="btn-secondary"
                     >
-                      この課題に合うメニューを探す
+                      {t("この課題に合うメニューを探す")}
                     </Link>
                   </>
                 )}
                 <details>
                   <summary className="flex min-h-11 cursor-pointer items-center font-bold text-brand">
-                    編集・タグ付け
+                    {t("編集・タグ付け")}
                   </summary>
                   <div className="space-y-4 pt-2">
                     <IssueForm playerId={playerId} issue={issue} tags={tags} />
                     <ConfirmButton
                       label="この課題を削除する"
                       title="この課題を削除しますか？"
-                      body={`「${issue.description}」を削除します。元に戻すことはできません。`}
+                      body={t("「{description}」を削除します。元に戻すことはできません。", {
+                        description: issue.description,
+                      })}
                       confirmLabel="削除する"
                       keepLabel="残す"
                       onConfirm={() => deleteIssue(playerId, issue.id)}
@@ -73,7 +83,7 @@ export function IssueEditor({
       )}
       <details>
         <summary className="flex min-h-11 cursor-pointer items-center font-bold text-brand">
-          新しい課題を書く
+          {t("新しい課題を書く")}
         </summary>
         <div className="pt-2">
           <IssueForm playerId={playerId} tags={tags} />
@@ -84,6 +94,7 @@ export function IssueEditor({
 }
 
 function IssueForm({ playerId, issue, tags }: { playerId: string; issue?: Issue; tags: Tag[] }) {
+  const t = useT();
   const { state, pending, onSubmit, failed } = useFormAction(
     saveIssue.bind(null, playerId, issue?.id ?? null),
     {},
@@ -98,7 +109,7 @@ function IssueForm({ playerId, issue, tags }: { playerId: string; issue?: Issue;
       className="space-y-3"
     >
       <fieldset>
-        <legend className="font-bold">{issue ? "課題を編集" : "課題を追加"}</legend>
+        <legend className="font-bold">{issue ? t("課題を編集") : t("課題を追加")}</legend>
         <div className="mt-2 flex gap-4">
           {Object.entries(categoryLabels).map(([value, label], index) => (
             <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2">
@@ -109,17 +120,17 @@ function IssueForm({ playerId, issue, tags }: { playerId: string; issue?: Issue;
                 defaultChecked={issue ? issue.category === value : index === 0}
                 className="size-5 accent-brand"
               />
-              {label}
+              {t(label)}
             </label>
           ))}
         </div>
         <label htmlFor={id} className="text-sm font-bold">
-          課題の内容
+          {t("課題の内容")}
         </label>
         <input
           id={id}
           name="description"
-          placeholder="例：上半身が早く開く"
+          placeholder={t("例：上半身が早く開く")}
           defaultValue={issue?.description}
           aria-invalid={Boolean(state.error)}
           aria-describedby={state.error ? `${id}-error` : undefined}
@@ -128,16 +139,16 @@ function IssueForm({ playerId, issue, tags }: { playerId: string; issue?: Issue;
         <FieldError id={`${id}-error`} message={failed ?? state.error} />
       </fieldset>
       <TagChips
-        legend="タグ（任意）"
+        legend={t("タグ（任意）")}
         tags={tags}
         defaultIds={issue?.tags.map((tag) => tag.tag_id)}
       />
       <button type="submit" className="btn-secondary" disabled={pending}>
-        {pending ? "保存中…" : issue ? "課題を保存する" : "課題を追加する"}
+        {pending ? t("保存中…") : issue ? t("課題を保存する") : t("課題を追加する")}
       </button>
       {issue && state.savedAt && !state.error && !failed && (
         <p role="status" className="font-bold text-brand-dark">
-          保存しました。
+          {t("保存しました。")}
         </p>
       )}
     </form>

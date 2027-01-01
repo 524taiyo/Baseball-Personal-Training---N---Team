@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Board } from "@/components/board";
 import { Thread } from "@/components/message/thread";
+import { getT } from "@/lib/i18n/server";
 import { getPlayer, listMessageThreads } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";
 
@@ -8,6 +9,7 @@ export default async function AdminMessagesPage({
   params,
   searchParams,
 }: PageProps<"/admin/players/[playerId]/messages/[coachId]">) {
+  const t = await getT();
   await requireRole("admin");
   const { playerId, coachId } = await params;
   const player = await getPlayer(playerId);
@@ -17,8 +19,8 @@ export default async function AdminMessagesPage({
   return (
     <div className="space-y-6">
       <Board
-        title={`${thread.coach_name}さんとの連絡`}
-        sub="見るだけの画面です。開いても既読にはなりません。"
+        title={t("{name}さんとの連絡", { name: thread.coach_name })}
+        sub={t("見るだけの画面です。開いても既読にはなりません。")}
         back={{ href: `/admin/players/${player.id}`, label: player.name }}
       />
       <Thread
