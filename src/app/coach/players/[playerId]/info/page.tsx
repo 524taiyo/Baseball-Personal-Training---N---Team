@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Guardians } from "@/components/coach/guardians";
 import { EndedCard, PlayerBoard } from "@/components/coach/player-board";
-import { EndCoachingButton } from "@/components/photo/photo-controls";
+import { EndCoachingButton } from "@/components/player/coaching-controls";
 import { PlayerProfile } from "@/components/player/player-profile";
 import { getCoachPlayer } from "@/lib/queries";
 import { requireRole } from "@/lib/viewer";

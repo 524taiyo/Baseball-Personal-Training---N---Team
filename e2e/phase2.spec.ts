@@ -237,7 +237,7 @@ test("URLを直接開いても、関わりのない選手は表示されない",
 
   // 管理者を兼ねるコーチでも、担当外の選手はコーチ画面で操作できない
   await login(page, otherCoach);
-  for (const path of ["", "/videos", "/photos", "/info", "/edit", "/assign", "/history"]) {
+  for (const path of ["", "/videos", "/info", "/edit", "/assign", "/history"]) {
     await page.goto(`/coach/players/${player}${path}`);
     await expect(page.getByText("ページが見つかりません")).toBeVisible();
   }

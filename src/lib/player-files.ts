@@ -4,7 +4,7 @@ import type { Database } from "@/lib/database.types";
 
 type Supabase = SupabaseClient<Database>;
 
-export async function removeFolder(supabase: Supabase, bucketName: string, folder: string) {
+async function removeFolder(supabase: Supabase, bucketName: string, folder: string) {
   const bucket = supabase.storage.from(bucketName);
   for (;;) {
     const { data, error } = await bucket.list(folder, { limit: 100 });
@@ -15,11 +15,10 @@ export async function removeFolder(supabase: Supabase, bucketName: string, folde
   }
 }
 
-/** 選手の写真と動画のファイルをすべて消す。1つでも失敗したら false */
+/** 選手の動画のファイルをすべて消す。1つでも失敗したら false */
 export async function removeAllFiles(supabase: Supabase, playerId: string): Promise<boolean> {
   const menus = await supabase.storage.from("submissions").list(playerId, { limit: 1000 });
   const removed = await Promise.all([
-    removeFolder(supabase, "photos", playerId),
     // 動画は「選手ID/メニューID/」の下にある
     ...(menus.data ?? []).map(({ name }) =>
       removeFolder(supabase, "submissions", `${playerId}/${name}`),

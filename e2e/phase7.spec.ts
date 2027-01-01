@@ -13,7 +13,6 @@ test("管理者が、頼まれた選手の情報をすべて消す", async ({ pa
   const player = await createPlayer(name, { coach, guardian });
   const { data: menu } = await admin.from("training_menus").select("id").limit(1).single();
   const files = [
-    ["photos", `${player}/${randomUUID()}.jpg`, "image/jpeg"],
     ["submissions", `${player}/${menu!.id}/${randomUUID()}.mp4`, "video/mp4"],
   ] as const;
   for (const [bucket, path, type] of files) {

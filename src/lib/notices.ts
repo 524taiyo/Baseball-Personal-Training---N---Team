@@ -6,10 +6,8 @@ export type Notice = { title: string; body: string; url: string };
 export type FamilyEvent =
   | { kind: "delivered"; startDate: string }
   | { kind: "feedback"; menuId: string }
-  | { kind: "evaluated" }
   | { kind: "message"; coachId: string };
-export type CoachEvent =
-  { kind: "video"; menuId: string } | { kind: "photo" } | { kind: "message"; coachId: string };
+export type CoachEvent = { kind: "video"; menuId: string } | { kind: "message"; coachId: string };
 
 type Player = { id: string; name: string };
 
@@ -32,9 +30,7 @@ export function familyNotice(
         ]
       : event.kind === "feedback"
         ? ["練習動画に返信がありました。", `/family/videos/${event.menuId}${query}`]
-        : event.kind === "evaluated"
-          ? ["写真の評価がありました。", `/family/photos${query}`]
-          : ["新しい連絡があります。", `/family/messages/${event.coachId}${query}`];
+        : ["新しい連絡があります。", `/family/messages/${event.coachId}${query}`];
   return {
     title: `${coachName}${coachName.endsWith("コーチ") ? "" : "コーチ"}から`,
     body: many ? `${player.name}さん：${text}` : text,
@@ -52,17 +48,11 @@ export function coachNotice(event: CoachEvent, player: Player): Notice {
       url: `${base}/messages`,
     };
   }
-  return event.kind === "video"
-    ? {
-        title: `${player.name}さんの練習動画が送信されました`,
-        body: "確認して、返信してください。",
-        url: `${base}/videos/${event.menuId}`,
-      }
-    : {
-        title: `${player.name}さんの写真が登録されました`,
-        body: "確認してください。",
-        url: `${base}/photos`,
-      };
+  return {
+    title: `${player.name}さんの練習動画が送信されました`,
+    body: "確認して、返信してください。",
+    url: `${base}/videos/${event.menuId}`,
+  };
 }
 
 export type PushSubscriptionInput = { endpoint: string; p256dh: string; auth: string };

@@ -14,7 +14,6 @@ const tabs = [
   { path: "/family", label: "練習" },
   { path: "/family/history", label: "これまで" },
   { path: "/family/videos", label: "動画" },
-  { path: "/family/photos", label: "写真" },
   { path: "/family/messages", label: "連絡" },
   { path: "/family/profile", label: "情報" },
 ] as const;
@@ -106,7 +105,7 @@ export async function FamilyFrame({
         <>
           {player.ended_at && (
             <Notice>
-              指導は終了しました。写真と動画は消去し、その他の情報は終了から1年後に消えます。
+              指導は終了しました。動画は消去し、その他の情報は終了から1年後に消えます。
             </Notice>
           )}
           {!player.ended_at && !player.positions && (

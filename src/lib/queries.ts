@@ -262,48 +262,7 @@ export async function listUnreviewed(coachId: string) {
   return data;
 }
 
-export async function getPhotoConsent(playerId: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("photo_consents")
-    .select("version, agreed_at")
-    .eq("player_id", playerId)
-    .is("withdrawn_at", null)
-    .maybeSingle();
-  if (error) throw error;
-  return data;
-}
-
-/** 撮影日ごとの写真と評価（新しい順）。写真には15分だけ有効なURLを付ける */
-export async function listPhotoSessions(playerId: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("photo_sessions")
-    .select(
-      `id, taken_on, evaluation, evaluated_by,
-       evaluator:profiles!evaluated_by (display_name),
-       photos:body_photos (angle, storage_path)`,
-    )
-    .eq("player_id", playerId)
-    .order("taken_on", { ascending: false });
-  if (error) throw error;
-  const paths = data.flatMap(({ photos }) => photos.map(({ storage_path }) => storage_path));
-  const signed =
-    paths.length > 0
-      ? await supabase.storage.from("photos").createSignedUrls(paths, 15 * 60)
-      : { data: [], error: null };
-  if (signed.error) throw signed.error;
-  return data.map((session) => ({
-    ...session,
-    photos: session.photos.map(({ angle, storage_path }) => ({
-      angle,
-      url: signed.data.find(({ path }) => path === storage_path)?.signedUrl,
-    })),
-  }));
-}
-export type PhotoSession = Awaited<ReturnType<typeof listPhotoSessions>>[number];
-
-/** 指導を終えた選手の写真・動画ファイルが、消し切れずに残っているか */
+/** 指導を終えた選手の動画ファイルが、消し切れずに残っているか */
 export async function playerFilesRemain(playerId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("player_files_remain", { p_player_id: playerId });

@@ -48,7 +48,7 @@ async function turnOn(page: Page) {
   await expect(page.getByText("この端末で通知を受け取っています。")).toBeVisible();
 }
 
-test("配信・動画・返信・写真・評価を、相手の端末だけに知らせる", async ({ page, browser }) => {
+test("配信・動画・返信・連絡を、相手の端末だけに知らせる", async ({ page, browser }) => {
   test.setTimeout(90_000);
   const key = randomUUID().slice(0, 6);
   const [coach, second, outsider, guardian] = await Promise.all([
@@ -128,40 +128,20 @@ test("配信・動画・返信・写真・評価を、相手の端末だけに�
   await page.goto((await family!.read())[2]!.url);
   await expect(page.getByText("書き直した返信です。")).toBeVisible();
 
-  // 写真は、同じ日の2枚目からは知らせない
-  await page.goto("/family/photos");
-  await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "同意する" }).click();
-  await page.getByLabel(/（正面）$/).setInputFiles(fixture("photo.jpg"));
-  await page.getByLabel(/（背面）$/).setInputFiles(fixture("photo.jpg"));
-  await page.getByRole("button", { name: /^登録する$/ }).click();
-  await expect(page.getByText("写真を登録しました。")).toBeVisible();
-  const photo = `${name}さんの写真が登録されました`;
-  await expect.poll(tanaka!.titles).toEqual(["BASE ONE", sent, photo]);
-  await c!.goto((await tanaka!.read())[2]!.url);
-  await c!
-    .getByLabel(/の評価$/)
-    .first()
-    .fill("よい姿勢です。");
-  await c!.getByRole("button", { name: "評価を保存する" }).first().click();
-  await expect
-    .poll(async () => (await family!.read()).slice(3).map(({ body }) => body))
-    .toEqual(["写真の評価がありました。"]);
-
   // 連絡は、相手のコーチだけに届く
   await page.goto(`/family/messages/${coach.id}?player=${player}`);
   await page.getByLabel(`田中${key}さんへの連絡`).fill("来週は休みます。");
   await page.getByRole("button", { name: "連絡を送る" }).click();
   await expect(page.getByText("連絡を送りました。")).toBeVisible();
   const message = `${name}さんから新しい連絡があります`;
-  await expect.poll(tanaka!.titles).toEqual(["BASE ONE", sent, photo, message]);
-  expect(await suzuki!.titles()).toEqual(["BASE ONE", sent, photo]);
-  expect(JSON.stringify((await tanaka!.read())[3])).not.toContain("来週は休みます。");
-  await c!.goto((await tanaka!.read())[3]!.url);
+  await expect.poll(tanaka!.titles).toEqual(["BASE ONE", sent, message]);
+  expect(await suzuki!.titles()).toEqual(["BASE ONE", sent]);
+  expect(JSON.stringify((await tanaka!.read())[2])).not.toContain("来週は休みます。");
+  await c!.goto((await tanaka!.read())[2]!.url);
   await c!.getByLabel(/への連絡$/).fill("分かりました。");
   await c!.getByRole("button", { name: "連絡を送る" }).click();
   await expect
-    .poll(async () => (await family!.read())[4])
+    .poll(async () => (await family!.read())[3])
     .toEqual({
       title: `田中${key}コーチから`,
       body: "新しい連絡があります。",

@@ -23,27 +23,7 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "body_photos": {
-                  Row: {
-                    "angle": Database["public"]['Enums']["photo_angle"],"created_at": string,"session_id": string,"storage_path": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "angle": Database["public"]['Enums']["photo_angle"],"created_at"?: string,"session_id": string,"storage_path": string
-                  }
-                  Update: {
-                    "angle"?: Database["public"]['Enums']["photo_angle"],"created_at"?: string,"session_id"?: string,"storage_path"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "body_photos_session_id_fkey"
-      columns: ["session_id"]
-isOneToOne: false
-      referencedRelation: "photo_sessions"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"coach_players": {
+            "coach_players": {
                   Row: {
                     "areas": (Database["public"]['Enums']["menu_area"])[],"coach_id": string,"player_id": string
                   }
@@ -208,58 +188,6 @@ isOneToOne: false
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"photo_consents": {
-                  Row: {
-                    "agreed_at": string,"agreed_by": string | null,"id": string,"player_id": string,"version": number,"withdrawn_at": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "agreed_at"?: string,"agreed_by"?: string | null,"id"?: string,"player_id": string,"version": number,"withdrawn_at"?: string | null
-                  }
-                  Update: {
-                    "agreed_at"?: string,"agreed_by"?: string | null,"id"?: string,"player_id"?: string,"version"?: number,"withdrawn_at"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "photo_consents_agreed_by_fkey"
-      columns: ["agreed_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "photo_consents_player_id_fkey"
-      columns: ["player_id"]
-isOneToOne: false
-      referencedRelation: "players"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"photo_sessions": {
-                  Row: {
-                    "created_at": string,"evaluated_at": string | null,"evaluated_by": string | null,"evaluation": string | null,"id": string,"player_id": string,"taken_on": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"evaluated_at"?: string | null,"evaluated_by"?: string | null,"evaluation"?: string | null,"id"?: string,"player_id": string,"taken_on": string
-                  }
-                  Update: {
-                    "created_at"?: string,"evaluated_at"?: string | null,"evaluated_by"?: string | null,"evaluation"?: string | null,"id"?: string,"player_id"?: string,"taken_on"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "photo_sessions_evaluated_by_fkey"
-      columns: ["evaluated_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "photo_sessions_player_id_fkey"
-      columns: ["player_id"]
-isOneToOne: false
-      referencedRelation: "players"
       referencedColumns: ["id"]
     }
                   ]
@@ -643,9 +571,6 @@ isOneToOne: false
 "delete_player":
 { Args: { "p_player_id": string }; Returns: undefined
                            },
-"delete_session_photos":
-{ Args: { "p_session_id": string }; Returns: undefined
-                           },
 "delete_submission":
 { Args: { "p_submission_id": string }; Returns: undefined
                            },
@@ -664,9 +589,6 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
-"give_photo_consent":
-{ Args: { "p_player_id": string,"p_version": number }; Returns: undefined
-                           },
 "give_player_consent":
 { Args: { "p_player_id": string,"p_version": number }; Returns: undefined
                            },
@@ -696,9 +618,6 @@ isOneToOne: false
 "resume_coaching":
 { Args: { "p_player_id": string }; Returns: undefined
                            },
-"save_evaluation":
-{ Args: { "p_evaluation": string,"p_session_id": string }; Returns: undefined
-                           },
 "save_feedback":
 { Args: { "p_feedback": string,"p_submission_id": string }; Returns: undefined
                            },
@@ -707,9 +626,6 @@ isOneToOne: false
                            },
 "save_menu":
 { Args: { "p_areas": (Database["public"]['Enums']["menu_area"])[],"p_end_seconds"?: number,"p_instructions": (string)[],"p_menu_id"?: string,"p_name": string,"p_purpose": string,"p_start_seconds"?: number,"p_tag_ids": (string)[],"p_video_id"?: string }; Returns: string
-                           },
-"save_photo":
-{ Args: { "p_angle": Database["public"]['Enums']["photo_angle"],"p_path": string,"p_taken_on": string }; Returns: string
                            },
 "send_message":
 { Args: { "p_body": string,"p_coach_id": string,"p_player_id": string }; Returns: undefined
@@ -728,13 +644,10 @@ isOneToOne: false
                            },
 "use_voice_input":
 { Args: Record<PropertyKey, never>; Returns: boolean
-                           },
-"withdraw_photo_consent":
-{ Args: { "p_player_id": string }; Returns: undefined
                            }
           }
           Enums: {
-            "app_role": "admin"|"coach"|"guardian","batting_side": "right"|"left"|"both","invitation_kind": "owner"|"coach"|"guardian"|"password_reset","menu_area": "pitching"|"conditioning"|"batting"|"fielding","menu_category": "technical"|"physical","photo_angle": "front"|"side"|"back","throwing_hand": "right"|"left","video_provider": "youtube"|"instagram"|"x","video_source": "own"|"other"
+            "app_role": "admin"|"coach"|"guardian","batting_side": "right"|"left"|"both","invitation_kind": "owner"|"coach"|"guardian"|"password_reset","menu_area": "pitching"|"conditioning"|"batting"|"fielding","menu_category": "technical"|"physical","throwing_hand": "right"|"left","video_provider": "youtube"|"instagram"|"x","video_source": "own"|"other"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -854,7 +767,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["admin", "coach", "guardian"],"batting_side": ["right", "left", "both"],"invitation_kind": ["owner", "coach", "guardian", "password_reset"],"menu_area": ["pitching", "conditioning", "batting", "fielding"],"menu_category": ["technical", "physical"],"photo_angle": ["front", "side", "back"],"throwing_hand": ["right", "left"],"video_provider": ["youtube", "instagram", "x"],"video_source": ["own", "other"]
+            "app_role": ["admin", "coach", "guardian"],"batting_side": ["right", "left", "both"],"invitation_kind": ["owner", "coach", "guardian", "password_reset"],"menu_area": ["pitching", "conditioning", "batting", "fielding"],"menu_category": ["technical", "physical"],"throwing_hand": ["right", "left"],"video_provider": ["youtube", "instagram", "x"],"video_source": ["own", "other"]
           }
         }
 } as const

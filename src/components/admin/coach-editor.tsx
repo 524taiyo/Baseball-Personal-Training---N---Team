@@ -80,7 +80,7 @@ export function CoachEditor({
             <ConfirmButton
               label="担当に追加する"
               title={`${selected.display_name}さんを担当に追加しますか？`}
-              body={`配信できるのは「${areaNames(newAreas)}」のメニューです。${playerName}さんのプロフィール・動画・写真などは、すべて見られるようになります。`}
+              body={`配信できるのは「${areaNames(newAreas)}」のメニューです。${playerName}さんのプロフィールや動画などは、すべて見られるようになります。`}
               confirmLabel="追加する"
               keepLabel="やめる"
               onConfirm={async () => {

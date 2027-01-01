@@ -1,5 +1,5 @@
 import { Board, BoardTabs, SpeedGauge } from "@/components/board";
-import { EndedActions } from "@/components/photo/photo-controls";
+import { EndedActions } from "@/components/player/coaching-controls";
 import { playerSummary } from "@/lib/player-form";
 import { playerFilesRemain, type PlayerDetail } from "@/lib/queries";
 import { formatDateTime } from "@/lib/submissions";
@@ -7,7 +7,6 @@ import { formatDateTime } from "@/lib/submissions";
 const tabs = [
   { path: "", label: "練習" },
   { path: "/videos", label: "動画" },
-  { path: "/photos", label: "写真" },
   { path: "/messages", label: "連絡" },
   { path: "/info", label: "情報" },
 ] as const;
@@ -52,8 +51,8 @@ export async function EndedCard({ player }: { player: PlayerDetail }) {
       <p>
         {formatDateTime(player.ended_at)}に終了しました。
         {filesRemain
-          ? "写真か動画の一部が、まだ消えていません。下のボタンでもう一度消してください。"
-          : "写真と動画は消去済みです。その他の情報は、終了から1年後に自動で消えます。"}
+          ? "動画の一部が、まだ消えていません。下のボタンでもう一度消してください。"
+          : "動画は消去済みです。その他の情報は、終了から1年後に自動で消えます。"}
       </p>
       <EndedActions playerId={player.id} filesRemain={filesRemain} />
     </section>

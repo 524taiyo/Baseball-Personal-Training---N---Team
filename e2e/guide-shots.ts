@@ -106,21 +106,6 @@ test("保護者とコーチ", async ({ page, browser }) => {
   await link(page, `${menuName}の返信を読む`).click();
   await shoot(page, "family-reply-2", page.getByText("軸足が安定してきました。"));
 
-  await page.goto("/family");
-  await shoot(page, "family-photo-1", link(page, "写真", true));
-  await link(page, "写真", true).click();
-  await page.getByRole("checkbox").check();
-  await shoot(page, "family-photo-2", button(page, "同意する"));
-  await button(page, "同意する").click();
-  await shoot(page, "family-photo-3", page.locator("label[for$='-front']"));
-  for (const day of [-30, 0]) {
-    await page.getByLabel("撮影日").fill(dateFromToday(day));
-    await page.getByLabel(/（正面）$/).setInputFiles(fixture("guide.jpg"));
-    await expect(page.getByAltText("選んだ正面の写真")).toBeVisible();
-    if (day === 0) await shoot(page, "family-photo-4", button(page, /^登録する$/));
-    await button(page, /^登録する$/).click();
-    await expect(page.getByText("写真を登録しました。")).toBeVisible();
-  }
   await page.goto("/family/profile");
   await shoot(page, "family-profile-1", link(page, "プロフィールを編集する"));
   await link(page, "プロフィールを編集する").click();
@@ -129,18 +114,10 @@ test("保護者とコーチ", async ({ page, browser }) => {
   const c = coachPage;
   await c.goto(`/coach/players/${player}`);
   await shoot(c, "coach-assign-1", link(c, "練習メニューを作成する"));
-  await shoot(c, "coach-photo-1", link(c, "写真", true));
   await shoot(c, "coach-issue-1", c.getByText("新しい課題を書く"));
   await c.getByText("新しい課題を書く").click();
   await c.getByLabel("課題の内容").last().fill("投げるときに、上半身が早く開く");
   await shoot(c, "coach-issue-2", button(c, "課題を追加する"));
-  await c.goto(`/coach/players/${player}/photos`);
-  await shoot(c, "coach-photo-2", button(c, "この2日を比べる"));
-  await c
-    .getByLabel(/の評価$/)
-    .first()
-    .fill("立ち姿勢がよくなりました。");
-  await shoot(c, "coach-photo-3", button(c, "評価を保存する").first());
   await c.goto(`/coach/players/${player}/assign`);
   const menu = c.getByRole("group", { name: "練習メニュー" }).getByRole("checkbox").first();
   await menu.check();

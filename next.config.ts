@@ -19,8 +19,8 @@ const nextConfig: NextConfig = {
   ],
   experimental: {
     agentUpgrade: false,
-    // 縮小した身体写真（3MBまで）をサーバーで受け取る
-    serverActions: { bodySizeLimit: "4mb" },
+    // コーチの声（30秒で約1MB）をサーバーで受け取る
+    serverActions: { bodySizeLimit: "2mb" },
   },
 };
 
