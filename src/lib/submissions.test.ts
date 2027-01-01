@@ -4,6 +4,7 @@ import {
   isUnread,
   isUnreviewed,
   MAX_BYTES,
+  validateChoice,
   validateDuration,
   validateFile,
   videoFormat,
@@ -22,6 +23,9 @@ describe("提出できる動画", () => {
     const file = { name: "a.mp4", type: "video/mp4", size: MAX_BYTES };
     expect(validateFile(file)).toBeNull();
     expect(validateFile({ ...file, size: MAX_BYTES + 1 })).toContain("50MB");
+    // 選ぶときは、大きくてもよい（送る前に小さくするため）
+    expect(validateChoice({ ...file, size: MAX_BYTES + 1 })).toBeNull();
+    expect(validateChoice({ ...file, size: 0 })).not.toBeNull();
     expect(validateFile({ ...file, size: 0 })).not.toBeNull();
     expect(validateFile({ ...file, name: "a.mp4", type: "image/png" })).not.toBeNull();
     expect(validateFile({ ...file, name: "constructor", type: "" })).not.toBeNull();

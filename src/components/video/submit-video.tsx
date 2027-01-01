@@ -1,22 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ChangeEvent,
-} from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { completeUpload, prepareUpload } from "@/actions/submissions";
 import { FieldError, Notice } from "@/components/ui";
 import { usePrepared } from "@/components/use-prepared";
-import { MAX_SECONDS, validateDuration, validateFile } from "@/lib/submissions";
+import { compressVideo } from "@/lib/compress-video";
+import { MAX_SECONDS, validateChoice, validateDuration } from "@/lib/submissions";
 
 type State =
   | { step: "idle" | "checking" | "done" }
   | { step: "ready"; file: File; url: string }
-  | { step: "sending"; file: File; url: string; percent: number };
+  | { step: "compressing" | "sending"; file: File; url: string; percent: number };
 
 const FAILED = "送信できませんでした。電波のよい場所で、もう一度「送る」を押してください。";
 
@@ -25,6 +20,8 @@ export function SubmitVideo({ itemId, replaces }: { itemId: string; replaces?: s
   const inputId = useId();
   const prepared = usePrepared();
   const previewUrl = useRef<string>(undefined);
+  // 通信が切れて送り直すときに、もう一度小さくしなくて済むように残す
+  const compressed = useRef<{ from: File; to: File }>(undefined);
   const [state, setState] = useState<State>({ step: "idle" });
   const [error, setError] = useState<string>();
 
@@ -39,26 +36,31 @@ export function SubmitVideo({ itemId, replaces }: { itemId: string; replaces?: s
     setState({ step: "checking" });
     const url = URL.createObjectURL(file);
     previewUrl.current = url;
-    const problem = validateFile(file) ?? validateDuration(await readDuration(url));
+    const problem = validateChoice(file) ?? validateDuration(await readDuration(url));
     setError(problem ?? undefined);
     setState(problem ? { step: "idle" } : { step: "ready", file, url });
   }
 
   async function send(file: File, url: string) {
     setError(undefined);
-    setState({ step: "sending", file, url, percent: 0 });
     try {
-      const upload = await prepareUpload(itemId, {
-        name: file.name,
-        type: file.type,
-        size: file.size,
-      });
+      if (compressed.current?.from !== file) {
+        setState({ step: "compressing", file, url, percent: 0 });
+        const smaller = await compressVideo(file, (percent) =>
+          setState({ step: "compressing", file, url, percent }),
+        );
+        compressed.current = { from: file, to: smaller ?? file };
+      }
+      const { to } = compressed.current;
+      setState({ step: "sending", file, url, percent: 0 });
+      const upload = await prepareUpload(itemId, { name: to.name, type: to.type, size: to.size });
       if ("error" in upload) throw new SubmitError(upload.error);
-      await put(upload.url, upload.contentType, file, (percent) =>
+      await put(upload.url, upload.contentType, to, (percent) =>
         setState({ step: "sending", file, url, percent }),
       );
       const result = await completeUpload(upload.path);
       if (result.error) throw new SubmitError(result.error);
+      compressed.current = undefined;
       releasePreview();
       setState({ step: "done" });
       router.refresh();
@@ -68,8 +70,8 @@ export function SubmitVideo({ itemId, replaces }: { itemId: string; replaces?: s
     }
   }
 
-  const sending = state.step === "sending";
-  const chosen = state.step === "ready" || state.step === "sending" ? state : null;
+  const sending = state.step === "sending" || state.step === "compressing";
+  const chosen = state.step === "ready" || sending ? state : null;
   return (
     <div className="card space-y-4">
       <h2 className="font-bold">練習動画を送る</h2>
@@ -77,7 +79,8 @@ export function SubmitVideo({ itemId, replaces }: { itemId: string; replaces?: s
       <p className="text-slate-700">{MAX_SECONDS}秒以内で、体全体がうつるように撮ってください。</p>
       {replaces && (
         <p className="text-slate-700">
-          残るのは最新と前回の2本です。送ると、{replaces}の動画は消えます（コーチの返信は残ります）。
+          残るのは最新と前回の2本です。送ると、{replaces}
+          の動画は消えます（コーチの返信は残ります）。
         </p>
       )}
       <FieldError id="video-error" message={error} />
@@ -95,11 +98,12 @@ export function SubmitVideo({ itemId, replaces }: { itemId: string; replaces?: s
           <progress
             value={state.percent}
             max={100}
-            aria-label="送信の進み具合"
+            aria-label={state.step === "sending" ? "送信の進み具合" : "準備の進み具合"}
             className="h-3 w-full accent-brand"
           />
           <p role="status" className="font-bold">
-            送信中… {state.percent}%（この画面を開いたままにしてください）
+            {state.step === "sending" ? "送信中" : "動画を小さくしています"}… {state.percent}
+            %（この画面を開いたままにしてください）
           </p>
         </div>
       )}

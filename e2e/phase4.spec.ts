@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { statSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import {
@@ -199,4 +200,48 @@ test("関係のない人は動画の画面を開けず、期間が終わると�
   await page.reload();
   await expect(page.getByLabel("最新の動画", { exact: true })).toBeVisible();
   await expect(page.getByText("練習動画を送る")).toHaveCount(0);
+});
+
+test("スマホの大きな動画を、送る前に小さくする。小さくできなければ元のまま送る", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const { guardian, player, menu, item } = await setUp();
+  const original = statSync(fixture("phone.mov")).size;
+  const stored = async () =>
+    (await admin.storage.from("submissions").list(`${player}/${menu}`)).data!.map((file) => ({
+      name: file.name,
+      size: file.metadata!.size as number,
+    }));
+  await login(page, guardian);
+  await page.goto(`/family/menus/${item}`);
+  await chooser(page).setInputFiles(fixture("phone.mov"));
+  await page.route("**/storage/v1/object/upload/**", (route) => route.abort());
+  await page.getByRole("button", { name: "この動画を送る" }).click();
+  await expect(page.getByText(/動画を小さくしています/)).toBeVisible();
+  await expect(page.getByText("送信できませんでした。")).toBeVisible({ timeout: 40_000 });
+  await page.unroute("**/storage/v1/object/upload/**");
+  await page.getByRole("button", { name: "この動画を送る" }).click();
+  await expect(page.getByText("動画を送りました。")).toBeVisible();
+  await expectPlayable(page, "最新の動画");
+  const shape = await page
+    .getByLabel("最新の動画", { exact: true })
+    .evaluate((video: HTMLVideoElement) => [video.videoWidth, video.videoHeight, video.duration]);
+  expect(shape.slice(0, 2)).toEqual([720, 1280]);
+  expect(shape[2]).toBeCloseTo(2, 0);
+  const [small] = await stored();
+  expect(small!.name).toMatch(/\.mp4$/);
+  expect(small!.size).toBeLessThan(original / 2);
+  const file = await admin.storage.from("submissions").download(`${player}/${menu}/${small!.name}`);
+  const bytes = Buffer.from(await file.data!.arrayBuffer());
+  expect(bytes.includes("GPS-SECRET")).toBe(false);
+  expect(bytes.includes("mp4a")).toBe(true); // 音も残る
+
+  await page.addInitScript(() => Reflect.deleteProperty(window, "VideoEncoder"));
+  await page.reload();
+  await chooser(page).setInputFiles(fixture("phone.mov"));
+  await page.getByRole("button", { name: "この動画を送る" }).click();
+  await expect(page.getByText("動画を送りました。")).toBeVisible();
+  const files = await stored();
+  expect(files.find(({ name }) => name !== small!.name)).toMatchObject({ size: original });
 });

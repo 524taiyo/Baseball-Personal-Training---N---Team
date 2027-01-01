@@ -21,9 +21,19 @@ export function videoFormat(file: { name: string; type: string }) {
   return extension ? { extension, contentType: contentTypes[extension]! } : null;
 }
 
-export function validateFile(file: { name: string; type: string; size: number }) {
+type FileLike = { name: string; type: string; size: number };
+
+/** 選んだとき。大きさは、送る前に小さくしてから調べる */
+export function validateChoice(file: FileLike) {
   if (!videoFormat(file)) return "この形式は送れません。スマートフォンで撮った動画を選んでください。";
   if (file.size === 0) return "動画の中身が空です。別の動画を選んでください。";
+  return null;
+}
+
+/** 送るとき */
+export function validateFile(file: FileLike) {
+  const problem = validateChoice(file);
+  if (problem) return problem;
   if (file.size > MAX_BYTES) {
     return "動画が大きすぎます（50MBまで）。短く切るか、カメラの画質を下げて撮り直してください。";
   }
