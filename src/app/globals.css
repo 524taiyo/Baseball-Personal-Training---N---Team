@@ -19,6 +19,13 @@
     @apply bg-[#f0f3ee] text-slate-900 antialiased;
     overflow-wrap: anywhere;
   }
+  /* お知らせが下に出ている間も、下のボタンまで送って押せるようにする */
+  html:has([data-notice-popup]) {
+    scroll-padding-bottom: 18rem;
+    body {
+      padding-bottom: 18rem;
+    }
+  }
   /* summary を flex にすると標準の印が消えるため付け直す。"/" の後ろは読み上げない指定 */
   summary::before {
     content: "▶" / "";

@@ -130,8 +130,14 @@ export async function sendPush(userIds: string[], notice: Notice): Promise<void>
   );
 }
 
-/** アプリの通知は全員に、LINEはつないだ人にも送る。片方の失敗で、もう片方を止めない */
-async function send(userIds: string[], notice: Notice): Promise<void> {
+/** アプリの中のお知らせと通知は全員に、LINEはつないだ人にも送る。片方の失敗で、もう片方を止めない */
+async function send(userIds: string[], playerId: string, notice: Notice): Promise<void> {
+  if (userIds.length === 0) return;
+  // 通知を開いたときに中身があるよう、先にアプリの中のお知らせへ入れる
+  const saved = await createAdminClient()
+    .from("notices")
+    .insert(userIds.map((user_id) => ({ user_id, player_id: playerId, ...notice })));
+  if (saved.error) console.error("お知らせを保存できませんでした", saved.error.code);
   const results = await Promise.allSettled([sendPush(userIds, notice), sendLine(userIds, notice)]);
   const failed = results.find((result) => result.status === "rejected");
   if (failed) throw failed.reason;
@@ -173,7 +179,7 @@ export function notifyFamily(playerId: string, coach: Viewer, event: FamilyEvent
     await Promise.all(
       guardians.map((id) => {
         const many = data.filter(({ guardian_id }) => guardian_id === id).length > 1;
-        return send([id], familyNotice(event, coach.name, player, many, todayInTokyo()));
+        return send([id], playerId, familyNotice(event, coach.name, player, many, todayInTokyo()));
       }),
     );
   });
@@ -186,6 +192,6 @@ export function notifyCoaches(playerId: string, senderId: string | undefined, ev
     const coaches = player.coach_players
       .map(({ coach_id }) => coach_id)
       .filter((id) => id !== senderId && (event.kind !== "message" || id === event.coachId));
-    await send(coaches, coachNotice(event, player));
+    await send(coaches, playerId, coachNotice(event, player));
   });
 }

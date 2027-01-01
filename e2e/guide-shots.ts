@@ -7,6 +7,8 @@ const fixture = (name: string) => path.join("e2e", "fixtures", name);
 
 /** target を画面の中央に出し、赤い枠で囲んで撮る */
 async function shoot(page: Page, name: string, target?: Locator) {
+  // お知らせが、撮りたい場所に重ならないようにする
+  await page.addStyleTag({ content: `[aria-label="新しいお知らせ"]{display:none}` });
   if (target) {
     // 読み込みの途中では、対象が隠れたまま見つかることがある
     await expect(target).toBeVisible();

@@ -185,6 +185,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notices": {
+                  Row: {
+                    "body": string,"created_at": string,"id": string,"player_id": string,"read_at": string | null,"title": string,"url": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"id"?: string,"player_id": string,"read_at"?: string | null,"title": string,"url": string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"id"?: string,"player_id"?: string,"read_at"?: string | null,"title"?: string,"url"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notices_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: false
+      referencedRelation: "players"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notices_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"photo_consents": {
                   Row: {
                     "agreed_at": string,"agreed_by": string | null,"id": string,"player_id": string,"version": number,"withdrawn_at": string | null
@@ -629,6 +655,9 @@ isOneToOne: false
                            },
 "mark_messages_read":
 { Args: { "p_coach_id": string,"p_player_id": string,"p_until": string }; Returns: undefined
+                           },
+"mark_notices_read":
+{ Args: { "p_ids": (string)[] }; Returns: undefined
                            },
 "message_threads":
 { Args: { "p_player_id": string }; Returns: {

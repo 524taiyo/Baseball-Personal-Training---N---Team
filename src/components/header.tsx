@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { logout } from "@/actions/account";
+import { listNotices } from "@/lib/queries";
 import { getViewer, type Role } from "@/lib/viewer";
 import { Logo } from "./logo";
+import { NoticeBell } from "./notice/notice-bell";
 import { NavLink } from "./nav-link";
 
 const sides: { role: Role; href: string; label: string; person: string }[] = [
@@ -14,6 +16,7 @@ const menuClass = "min-h-11 rounded-lg px-2 text-sm font-bold text-board-sub hov
 
 export async function Header() {
   const viewer = await getViewer();
+  const unread = viewer ? (await listNotices(viewer.id)).filter(({ read_at }) => !read_at) : [];
   const own = sides.filter(({ role }) => viewer?.roles.includes(role));
   return (
     <header className="site-header bg-board text-white">
@@ -21,10 +24,12 @@ export async function Header() {
         <div className="flex items-center justify-between gap-2">
           <Link href="/" className="flex min-h-11 items-center gap-2">
             <Logo className="size-7 shrink-0" />
-            <span className="digits text-2xl tracking-wide">BASE ONE</span>
+            {/* 幅の狭い画面では、ロゴだけにする */}
+            <span className="digits text-2xl tracking-wide max-[359px]:sr-only">BASE ONE</span>
           </Link>
           {viewer && (
             <div className="-mr-2 flex shrink-0">
+              <NoticeBell unread={unread} />
               <Link href="/guide" className={`${menuClass} flex items-center`}>
                 使い方
               </Link>

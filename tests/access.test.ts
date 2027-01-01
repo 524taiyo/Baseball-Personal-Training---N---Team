@@ -79,6 +79,7 @@ const TABLES = [
   "push_keys",
   "messages",
   "line_links",
+  "notices",
 ] as const;
 
 describe("未ログイン", () => {
@@ -1127,5 +1128,33 @@ describe("コーチと保護者の連絡", () => {
     expect(await send(guardian, coach2.id)).toBe(DENIED);
     await admin.from("players").delete().eq("id", child);
     expect((await admin.from("messages").select("id").eq("player_id", child)).data).toEqual([]);
+  });
+});
+
+describe("アプリの中のお知らせ", () => {
+  it("本人だけが読めて、既読にできる。担当から外れると読めず、選手の情報と一緒に消える", async () => {
+    const child = await createPlayer("お知らせの選手", { coach, guardian });
+    const base = { player_id: child, title: "題", body: "文", url: "/coach" };
+    const { data } = await admin
+      .from("notices")
+      .insert([{ ...base, user_id: coach.id }])
+      .select("id");
+    const ids = data!.map(({ id }) => id);
+    const read = async (user: TestUser) =>
+      (await user.client.from("notices").select("read_at").eq("player_id", child)).data!;
+    for (const user of [guardian, manager, otherCoach]) {
+      expect(await read(user)).toEqual([]);
+      await user.client.rpc("mark_notices_read", { p_ids: ids });
+    }
+    expect(await read(coach)).toEqual([{ read_at: null }]);
+    const forged = await coach.client.from("notices").insert({ ...base, user_id: guardian.id });
+    expect(forged.error?.code).toBe(DENIED);
+    await coach.client.rpc("mark_notices_read", { p_ids: ids });
+    expect((await read(coach))[0]!.read_at).not.toBeNull();
+    await admin.from("coach_players").delete().eq("player_id", child);
+    expect(await read(coach)).toEqual([]);
+    await admin.from("players").delete().eq("id", child);
+    expect((await admin.from("notices").select("id").in("id", ids)).data).toEqual([]);
+    expect(runSql("select count(*) from cron.job where jobname = 'purge-old-notices'")).toBe("1");
   });
 });

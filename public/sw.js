@@ -5,12 +5,17 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
 self.addEventListener("push", (event) => {
   const { title, body, url } = event.data.json();
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      icon: "/icon-192.png",
-      lang: "ja",
-      data: { url },
-    }),
+    (async () => {
+      await self.registration.showNotification(title, {
+        body,
+        icon: "/icon-192.png",
+        lang: "ja",
+        data: { url },
+      });
+      // 開いている画面に、お知らせを出し直してもらう
+      const windows = await self.clients.matchAll({ type: "window" });
+      windows.forEach((client) => client.postMessage("notice"));
+    })(),
   );
 });
 

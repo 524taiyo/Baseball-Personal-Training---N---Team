@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
 // 見える範囲はRLSで決まる。ただし管理者を兼ねる人には全選手が見えるため、
@@ -352,6 +353,19 @@ export async function listMessageThreads(playerId: string) {
   if (error) throw error;
   return data;
 }
+
+/** 新しい順。通知と同じ内容で、30日で消える */
+export const listNotices = cache(async (userId: string) => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("notices")
+    .select("id, title, body, url, created_at, read_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return data;
+});
 
 /** 自分あての未読の連絡がある選手 */
 export async function listUnreadPlayers(coachId: string): Promise<Set<string>> {

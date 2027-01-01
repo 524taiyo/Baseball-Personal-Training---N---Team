@@ -90,3 +90,9 @@ export function parsePushSubscription(input: unknown): PushSubscriptionInput | n
   if (typeof auth !== "string" || !/^[A-Za-z0-9_-]{22}(==)?$/.test(auth)) return null;
   return { endpoint, p256dh, auth };
 }
+
+/** 開いている画面が、そのお知らせの行き先か */
+export function isNoticePage(url: string, pathname: string, player: string | null): boolean {
+  const target = new URL(url, "https://example.com");
+  return target.pathname === pathname && target.searchParams.get("player") === player;
+}

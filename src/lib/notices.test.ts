@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { coachNotice, familyNotice, parsePushSubscription } from "./notices";
+import { describe, expect, it, test } from "vitest";
+import { coachNotice, familyNotice, isNoticePage, parsePushSubscription } from "./notices";
 
 const player = { id: "p", name: "見本 太郎" };
 const today = "2026-12-29";
@@ -65,4 +65,11 @@ describe("通知の送り先", () => {
     expect(parsePushSubscription({ endpoint: "https://web.push.apple.com/a" })).toBeNull();
     expect(parsePushSubscription(null)).toBeNull();
   });
+});
+
+test("お知らせの行き先と同じ画面かを、選手も含めて見分ける", () => {
+  expect(isNoticePage("/family?player=a", "/family", "a")).toBe(true);
+  expect(isNoticePage("/family?player=a", "/family", "b")).toBe(false);
+  expect(isNoticePage("/family?player=a", "/family", null)).toBe(false);
+  expect(isNoticePage("/coach/players/a/messages", "/coach/players/a/messages", null)).toBe(true);
 });

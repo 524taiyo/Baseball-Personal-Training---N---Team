@@ -193,7 +193,7 @@ test("指導を終了すると写真と動画が消え、再開できる", async
   await expect(page.getByText("指導は終了しました。")).toBeVisible();
   await expect(page.getByRole("button", { name: "同意する" })).toHaveCount(0);
 
-  await coachPage.getByRole("link", { name }).click();
+  await coachPage.getByRole("main").getByRole("link", { name }).click();
   await coachPage.getByRole("button", { name: "指導を再開する" }).click();
   await expect(coachPage.getByRole("link", { name: "練習メニューを作成する" })).toBeVisible();
 });
